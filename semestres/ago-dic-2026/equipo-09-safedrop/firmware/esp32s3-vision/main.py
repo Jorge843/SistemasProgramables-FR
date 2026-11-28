@@ -17,7 +17,7 @@ from umqtt.simple import MQTTClient
 # ==========================================
 # SAFEDROP - ESP32-S3 CAM
 # OV3660 + MQTT + INTERFAZ WEB
-# VERSION 3.6 - SOLO CAPTURAS QR E IA; VISTA SIN CAMBIOS
+# VERSION 3.7 - LIBERACION TEMPRANA DEL BUFFER Y BMP EN RAM
 # ==========================================
 
 # Red local: credenciales solo en config.py privado, ignorado por Git.
@@ -43,6 +43,11 @@ ALTO_VISTA = 72
 # Tablas de conversion exacta: evitan divisiones por cada pixel.
 COLOR5 = bytes([i * 255 // 31 for i in range(32)])
 COLOR6 = bytes([i * 255 // 63 for i in range(64)])
+# Tablas por byte: misma conversion RGB565 -> BGR888, menos operaciones.
+ROJO_ALTO = bytes([COLOR5[i >> 3] for i in range(256)])
+AZUL_BAJO = bytes([COLOR5[i & 31] for i in range(256)])
+VERDE_ALTO = bytes([(i & 7) << 3 for i in range(256)])
+VERDE_BAJO = bytes([i >> 5 for i in range(256)])
 
 ARCHIVO_FOTO = "ultima_foto.bmp"
 ARCHIVO_IA = "ultima_ia.bmp"
@@ -157,107 +162,88 @@ def conectar_mqtt():
 # CAPTURAR Y GUARDAR FOTOGRAFIA
 # ==========================================
 
+def crear_bmp_completo(raw):
+    # raw es una copia independiente; el buffer DMA ya fue liberado.
+    if len(raw) != ANCHO * ALTO * 2:
+        raise ValueError("Fotograma incompleto")
+    paso = (ANCHO * 3 + 3) & ~3
+    tamano = paso * ALTO
+    bmp = bytearray(54 + tamano)
+    bmp[:14] = struct.pack("<2sIHHI", b"BM", len(bmp), 0, 0, 54)
+    bmp[14:54] = struct.pack("<IiiHHIIiiII", 40, ANCHO, -ALTO, 1, 24,
+                             0, tamano, 2835, 2835, 0, 0)
+    rojo, azul = ROJO_ALTO, AZUL_BAJO
+    verde_a, verde_b, verde = VERDE_ALTO, VERDE_BAJO, COLOR6
+    # Conversión lineal, sin crear 240 objetos de fila ni escribir flash
+    # mientras el fotograma esta en uso. Se conserva la orientacion.
+    origen = 0
+    for y in range(ALTO):
+        k = 54 + y * paso
+        for x in range(ANCHO):
+            a = raw[origen]
+            b = raw[origen + 1]
+            bmp[k] = azul[b]
+            bmp[k + 1] = verde[verde_a[a] | verde_b[b]]
+            bmp[k + 2] = rojo[a]
+            origen += 2
+            k += 3
+    return bmp
+
+
 def guardar_fotografia(cam, ruta=ARCHIVO_FOTO):
     global numero_foto
-
-    print("Capturando fotografia...")
-
-    inicio_captura = time.ticks_ms()
+    print("Capturando fotografia...", ruta)
+    foto = None
+    inicio = time.ticks_ms()
     try:
         foto = cam.capture()
-        print("Captura QR/IA:", time.ticks_diff(time.ticks_ms(), inicio_captura), "ms")
+        fin_captura = time.ticks_ms()
+        if foto is None:
+            raise ValueError("Camara sin fotograma")
+        if len(foto) != ANCHO * ALTO * 2:
+            raise ValueError("Tamano incorrecto: {} bytes".format(len(foto)))
+        # bytearray crea una copia real incluso si capture devuelve memoryview.
+        raw = bytearray(foto)
+        fin_copia = time.ticks_ms()
     except Exception as error:
-        print("Error de captura:", repr(error))
-        return False
-
-    if foto is None:
-        print("ERROR: cam.capture devolvio None")
-        return False
-
-    inicio_conversion = time.ticks_ms()
-    try:
-        esperado = ANCHO * ALTO * 2
-
-        if len(foto) != esperado:
-            print("ERROR: tamano incorrecto")
-            print("Recibido:", len(foto))
-            print("Esperado:", esperado)
-            return False
-
-        # BMP RGB de 24 bits
-        tamano_pixeles = ANCHO * ALTO * 3
-
-        cabecera = struct.pack(
-            "<2sIHHI",
-            b"BM",
-            54 + tamano_pixeles,
-            0,
-            0,
-            54
-        )
-
-        informacion = struct.pack(
-            "<IiiHHIIiiII",
-            40,
-            ANCHO,
-            -ALTO,
-            1,
-            24,
-            0,
-            tamano_pixeles,
-            2835,
-            2835,
-            0,
-            0
-        )
-
-        # Convertir por filas para ahorrar RAM
-        with open(ruta, "wb") as archivo:
-
-            archivo.write(cabecera)
-            archivo.write(informacion)
-
-            for y in range(ALTO):
-
-                fila = bytearray(ANCHO * 3)
-
-                for x in range(ANCHO):
-
-                    posicion = (y * ANCHO + x) * 2
-
-                    # CORRECCION RGB565 COMPROBADA
-                    b0 = foto[posicion] & 0xFF
-                    b1 = foto[posicion + 1] & 0xFF
-
-                    valor = (b0 << 8) | b1
-
-                    r = COLOR5[(valor >> 11) & 31]
-                    g = COLOR6[(valor >> 5) & 63]
-                    b = COLOR5[valor & 31]
-
-                    k = x * 3
-
-                    # BMP utiliza BGR
-                    fila[k] = b
-                    fila[k + 1] = g
-                    fila[k + 2] = r
-
-                archivo.write(fila)
-    except Exception as error:
-        print("Error al guardar foto:", repr(error))
+        print("Error de captura/copia:", repr(error))
         return False
     finally:
-        liberar_foto(cam)
-        del foto
+        if foto is not None:
+            liberar_foto(cam)
+            del foto
+    fin_liberacion = time.ticks_ms()
+    print("Foto ms: captura", time.ticks_diff(fin_captura, inicio),
+          "copia", time.ticks_diff(fin_copia, fin_captura),
+          "liberacion", time.ticks_diff(fin_liberacion, fin_copia))
+    try:
+        # ~384 KB para RGB565 + BMP completo (QVGA). La placa tiene PSRAM.
         gc.collect()
-
-    print("Conversion y guardado BMP:", time.ticks_diff(time.ticks_ms(), inicio_conversion), "ms")
+        inicio_conversion = time.ticks_ms()
+        bmp = crear_bmp_completo(raw)
+        del raw
+        fin_conversion = time.ticks_ms()
+        # Una escritura grande en vez de 240 escrituras por fila.
+        with open(ruta, "wb") as archivo:
+            escritos = archivo.write(bmp)
+            if escritos != len(bmp):
+                raise OSError("Escritura BMP incompleta")
+        if os.stat(ruta)[6] != len(bmp):
+            raise OSError("Tamano BMP guardado incorrecto")
+        fin_guardado = time.ticks_ms()
+        del bmp
+        print("Foto ms: conversion", time.ticks_diff(fin_conversion, inicio_conversion),
+              "guardado", time.ticks_diff(fin_guardado, fin_conversion),
+              "total", time.ticks_diff(fin_guardado, inicio))
+    except Exception as error:
+        print("Error al convertir/guardar foto:", repr(error))
+        return False
+    finally:
+        gc.collect()
     if ruta != ARCHIVO_IA:
         numero_foto += 1
-
     print("Fotografia guardada:", ruta)
     print("Numero de foto:", numero_foto)
-
     return True
 
 
@@ -458,6 +444,7 @@ def enviar_archivo(cliente, ruta=ARCHIVO_FOTO):
         enviar_error(cliente, "404 Not Found")
         return
 
+    inicio_envio = time.ticks_ms()
     try:
         tamano = os.stat(ruta)[6]
 
@@ -478,6 +465,9 @@ def enviar_archivo(cliente, ruta=ARCHIVO_FOTO):
                 break
 
             enviar_bytes(cliente, bloque)
+
+        print("Foto HTTP:", ruta, tamano, "bytes; envio",
+              time.ticks_diff(time.ticks_ms(), inicio_envio), "ms")
 
     finally:
         archivo.close()
@@ -503,7 +493,7 @@ def main():
     ultimo_intento_wifi = time.ticks_ms()
 
     print("==============================")
-    print(" SAFEDROP CAMARA MQTT + WEB V3.6")
+    print(" SAFEDROP CAMARA MQTT + WEB V3.7")
     print("==============================")
 
     try:
@@ -527,6 +517,8 @@ def main():
 
         cam.set_colorbar(0)
 
+        gc.collect()
+        print("RAM libre antes de iniciar MQTT:", gc.mem_free(), "bytes")
         print("Sensor:", cam.get_sensor_name())
 
         print(

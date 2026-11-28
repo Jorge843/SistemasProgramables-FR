@@ -23,3 +23,12 @@ runs/
 prueba_ia.py
 ia_mqtt_prueba.py
 servidor_ia_qr.py
+
+# Credenciales Firebase y pruebas locales anteriores
+firebase_key*.json
+*firebase-adminsdk*.json
+serviceAccountKey*.json
+SafeDrop_privado/
+prueba_firebase.py
+monitor_firebase.py
+monitor_firebase_v2.py

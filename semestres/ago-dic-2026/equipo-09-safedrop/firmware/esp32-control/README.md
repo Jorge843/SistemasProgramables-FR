@@ -2,7 +2,7 @@
 
 Objetivo: integrar los sensores y actuadores por MQTT. Integrantes: Alan Medina Rivas (23240436), Victor Hugo Ojeda Cabrera (23240390).
 
-Ejecutar solo safedrop_integrado.py (V3.4), con hx711.py actualizado y config.py privado en la placa. Báscula vacía al arrancar. Ver [tabla HAL](../../hardware/tabla_hal.md) para GPIO y [aviso de seguridad](../../media/README.md).
+Ejecutar solo safedrop_integrado.py (V3.5), con hx711.py actualizado y config.py privado en la placa. Báscula vacía al arrancar. Ver [tabla HAL](../../hardware/tabla_hal.md) para GPIO y [aviso de seguridad](../../media/README.md).
 
 - PIR GPIO27; LDR AO GPIO34; HC-SR04 TRIG GPIO18 / ECHO GPIO19 con divisor; relé activo bajo GPIO26; buzzer GPIO25; SG90 GPIO23; HX711 DT GPIO32 / SCK GPIO33.
 - AUTO: oscuridad >=3000 y movimiento reciente (30 s); claridad <=2500 apaga sin esperar. Orientar LDR fuera de luz directa del foco.
@@ -21,3 +21,7 @@ Las pruebas individuales (servo_mqtt.py, hx711_mqtt_prueba.py y las de otros com
 El SG90 acciona únicamente el seguro (no mueve la puerta). Después del depósito confirmado por HX711 y del pitido largo, espera 10 s y ordena bajar el seguro. Sin depósito, permanece desbloqueado. El comando CERRAR manual cancela la espera; si se detecta error de conexión/E/S durante la espera, se cancela el bloqueo automático y se requiere CERRAR manual. El equipo confirmó que puede cerrar manualmente la puerta incluso con el seguro abajo y que queda bloqueada. Sin sensor de posición, el sistema no verifica electrónicamente que la puerta esté cerrada ni que el seguro haya encajado.
 
 `TIEMPO_BLOQUEO_MS = 10000`. Temporizador mediante ticks_ms/ticks_diff, sin sleep de 10 s. El evento de depósito conserva el comportamiento anterior. Si se recibe ABRIR durante una espera activa, se reinicia la cuenta. Pruebas de apertura, permanencia sin depósito, detección de peso, pitido, bloqueo tras la espera, cierre manual con seguro abajo y bloqueo efectivo: 7/7 reportadas. Mantener manos alejadas del mecanismo durante las pruebas; no se verificó la detección de obstáculos.
+
+## Telemetría V3.5
+
+Publica el PIR al conectar, al cambiar de estado y en cada ciclo nominal de 2 s. Conserva la detección IA por flanco ascendente. Antes de DEPOSITO_DETECTADO publica en safedrop/eventos/paquete_datos el JSON con peso_base_g y peso_total_g calculados por el firmware. No cambia los umbrales ni el temporizador del seguro. El equipo comprobó el depósito y bloqueo, incluido el peso estimado en Firestore. Pendientes: validar PIR durante inactividad prolongada y calibración de masa.

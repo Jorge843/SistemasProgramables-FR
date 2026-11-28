@@ -1,6 +1,6 @@
 # ============================================
 # Proyecto:  SafeDrop
-# Archivo:   safedrop_integrado_v3_4.py
+# Archivo:   safedrop_integrado_v3_5.py
 # Objetivo:  Integrar PIR, LDR, HC-SR04, rele, buzzer, SG90 y HX711 por MQTT.
 # Equipo:    09
 # Integrantes:
@@ -18,7 +18,7 @@
 # HX711: usa la misma libreria hx711.py de la prueba unitaria exitosa.
 # El QR aun se valida en el servidor; este programa solo recibe
 # comandos. No publicar ABRIR basandose unicamente en un QR leido.
-print(">>> ARRANCANDO SAFEDROP INTEGRADO V3.4 <<<")
+print(">>> ARRANCANDO SAFEDROP INTEGRADO V3.5 <<<")
 import network
 import time
 import machine
@@ -75,6 +75,7 @@ TOPICO_QR = b"safedrop/eventos/qr"
 TOPICO_PESO_CMD = b"safedrop/peso/cmd"
 TOPICO_PESO_ESTADO = b"safedrop/estado/peso"
 TOPICO_PAQUETE = b"safedrop/eventos/paquete"
+TOPICO_PAQUETE_DATOS = b"safedrop/eventos/paquete_datos"
 # Umbrales iniciales, ajustables tras las pruebas con masas conocidas.
 PAQUETE_MIN_G = 20.0
 PAQUETE_ESTABILIDAD_G = 5.0
@@ -489,6 +490,9 @@ def iniciar():
 
                 if time.ticks_diff(ahora, ultima_lectura) >= 2000:
                     ultima_lectura = ahora
+                    # Estado periodico del PIR, ademas de cambios inmediatos.
+                    # YOLO sigue reaccionando solo al flanco ascendente.
+                    publicar(cliente, TOPICO_PIR, estado_pir)
                     nivel_ldr = ldr.read()
                     publicar(cliente, TOPICO_LDR, nivel_ldr)
 
@@ -535,6 +539,11 @@ def iniciar():
                             print("HX711 RAW:", peso_raw, "Peso:", peso_g, "g")
                             ultimo_peso = peso_g
                             if detectar_paquete(peso_g):
+                                # Referencia real usada por la deteccion de deposito.
+                                # Publicar datos antes del evento original, sin cambiarlo.
+                                detalle = ('{"peso_base_g":%.2f,"peso_total_g":%.2f}'
+                                           % (base_entrega, peso_g))
+                                publicar(cliente, TOPICO_PAQUETE_DATOS, detalle)
                                 publicar(cliente, TOPICO_PAQUETE, "DEPOSITO_DETECTADO")
                                 print("Deposito detectado; aumento de peso:", round(peso_g - base_entrega, 1), "g")
                                 patron_buzzer("PAQUETE")

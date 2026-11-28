@@ -82,7 +82,7 @@ que confirme que la puerta alcanzó el ángulo ordenado.
 - [ ] Agregar fotos del circuito, esquema y evidencia de MQTT
 
 La cámara ESP32-S3 se alimenta por USB aparte y envía imágenes
-por Wi-Fi al servidor Python. El flujo MQTT/HTTP y QR está probado; Firebase sigue pendiente.
+por Wi-Fi al servidor Python. El flujo MQTT/HTTP, QR y registro Firebase están probados según el equipo; dashboard pendiente.
 
 ## Actualizacion de integracion reportada
 
@@ -97,3 +97,5 @@ por Wi-Fi al servidor Python. El flujo MQTT/HTTP y QR está probado; Firebase si
 - IA: PIR → captura independiente de la ESP32-S3 → YOLO11n en PC → `safedrop/ia/resultado` → aviso PERSONA por MQTT. No modifica la autorización QR.
 
 - Seguro SG90: El SG90 acciona únicamente el seguro (no mueve la puerta). Después del depósito confirmado por HX711 y del pitido largo, espera 10 s y ordena bajar el seguro. Sin depósito, permanece desbloqueado. El comando CERRAR manual cancela la espera; si se detecta error de conexión/E/S durante la espera, se cancela el bloqueo automático y se requiere CERRAR manual. El equipo confirmó que puede cerrar manualmente la puerta incluso con el seguro abajo y que queda bloqueada. Sin sensor de posición, el sistema no verifica electrónicamente que la puerta esté cerrada ni que el seguro haya encajado.
+
+- V3.5: PIR periódico y `safedrop/eventos/paquete_datos` con peso_base_g y peso_total_g. El monitor V3 registra ambos y estima el peso individual; no cambia el control físico.
