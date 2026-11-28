@@ -1,35 +1,11 @@
-# ESP32-S3 OV3660: camara MQTT y servidor web
+# SafeDrop — ESP32-S3 OV3660 V3.4
 
-Esta version (MicroPython con modulo camera: Camera, PixelFormat y FrameSize)
-captura imagenes RGB565 en QVGA 320x240, las guarda como BMP de 24 bits
-y las publica en HTTP por la red local. Se ha reportado funcionamiento en
-la placa real, pero este commit no sustituye las pruebas de campo.
+Objetivo: proporcionar vista previa, capturas QR y evidencia separada. Integrantes: Alan Medina Rivas (23240436), Victor Hugo Ojeda Cabrera (23240390), equipo 09.
 
-## Configuracion
+1. Mantener MicroPython compatible con camera (Camera, PixelFormat, FrameSize).
+2. Copiar config.example.py como config.py privado con Wi-Fi, IP del broker y MQTT_USER/MQTT_PASS.
+3. Ejecutar main.py en Thonny. Abrir la IP impresa por la cámara.
 
-1. Copiar config.example.py como config.py en la **ESP32-S3**, con Wi-Fi
-   y direccion IPv4 actual de la PC que ejecuta Mosquitto.
-2. Dejar config.py fuera de Git; la .gitignore del proyecto lo excluye.
-3. Instalar firmware MicroPython compatible con OV3660 y el modulo camera.
-4. Subir main.py y config.py a la placa y ejecutarlo desde Thonny.
+Vista previa HTTP /vista.bmp a 96x72 RGB888 (20790 bytes), sin publicar autorización. Foto QR 320x240 RGB565 convertida a BMP 24 bits (230454 bytes), ruta /foto.bmp. Evidencia /evidencia.bmp separada. FOTO o botón Tomar fotografía QR publica safedrop/camara/foto; EVIDENCIA publica safedrop/camara/evidencia. La página permite pausar la vista previa antes de tomar QR. PING cada 20 s, reconexión MQTT y ahorro de energía Wi-Fi desactivado.
 
-## Topicos MQTT
-
-- safedrop/camara/cmd: recibe FOTO
-- safedrop/camara/estado: CONECTADA / DESCONECTADA
-- safedrop/camara/foto: publica http://IP_CAMARA/foto.bmp
-
-Enviar desde una computadora en la misma LAN:
-
-```cmd
-"C:\Program Files\mosquitto\mosquitto_pub.exe" -h localhost -t safedrop/camara/cmd -m FOTO
-```
-
-Visitar http://IP_CAMARA/ en un navegador para ver la foto o tomar una nueva.
-
-**Nota:** la pagina web de prueba no tiene autenticacion. Usarla solo en
-una red local controlada; no abrir el puerto 80 a Internet.
-
-La captura/visualizacion de fotografias NO equivale a validar QR ni a
-entrenar un modelo de inteligencia artificial. El acceso por QR
-debe validarse antes de ordenar la apertura al servo.
+Prueba física de integración reportada aprobada. La vista previa no es video fluido; transmisión HTTP variable y estabilidad prolongada pendientes. LAN de pruebas sin autenticación; no exponer a Internet. No guardar credenciales ni fotos privadas en Git.

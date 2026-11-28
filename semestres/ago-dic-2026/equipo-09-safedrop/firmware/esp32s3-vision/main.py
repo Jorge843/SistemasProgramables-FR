@@ -1,3 +1,9 @@
+# Proyecto: SafeDrop | Equipo 09
+# Archivo: main.py (ESP32-S3 CAM)
+# Objetivo: Captura QR y evidencia separadas por MQTT/HTTP; vista previa para encuadre.
+# Integrantes: Alan Medina Rivas - 23240436; Victor Hugo Ojeda Cabrera - 23240390
+# Sistemas Programables - ISC TecNM Leon | ago-dic-2026
+
 import network
 import socket
 import time
@@ -11,32 +17,47 @@ from umqtt.simple import MQTTClient
 # ==========================================
 # SAFEDROP - ESP32-S3 CAM
 # OV3660 + MQTT + INTERFAZ WEB
-# VERSION 2 - RECONEXION MQTT
+# VERSION 3.4 - VISTA LIGERA A COLOR Y DIAGNOSTICO HTTP
 # ==========================================
 
 # Red local: credenciales solo en config.py privado, ignorado por Git.
 from config import WIFI_SSID as WIFI_NOMBRE
 from config import WIFI_PASSWORD as WIFI_CLAVE
 from config import BROKER_IP as MQTT_BROKER
+from config import MQTT_USER, MQTT_PASS
+
 MQTT_PUERTO = 1883
 
 # TOPICOS MQTT
 TOPICO_CMD = b"safedrop/camara/cmd"
 TOPICO_ESTADO = b"safedrop/camara/estado"
 TOPICO_FOTO = b"safedrop/camara/foto"
+TOPICO_EVIDENCIA = b"safedrop/camara/evidencia"
 
 # CAMARA OV3660
 ANCHO = 320
 ALTO = 240
+ANCHO_VISTA = 96
+ALTO_VISTA = 72
+
+# Tablas de conversion exacta: evitan divisiones por cada pixel.
+COLOR5 = bytes([i * 255 // 31 for i in range(32)])
+COLOR6 = bytes([i * 255 // 63 for i in range(64)])
 
 ARCHIVO_FOTO = "ultima_foto.bmp"
+ARCHIVO_EVIDENCIA = "ultima_evidencia.bmp"
 
 # TIEMPOS MQTT EN MILISEGUNDOS
 INTERVALO_RECONEXION = 5000
 INTERVALO_PING = 20000
+HTTP_ESPERA_SOLICITUD_S = 3
+HTTP_ESPERA_ENVIO_S = 15
+HTTP_BLOQUE = 2048
+HTTP_MAX_CABECERA = 8192
 
 # VARIABLES GLOBALES
 foto_pendiente = False
+evidencia_pendiente = False
 numero_foto = 0
 
 
@@ -47,6 +68,8 @@ numero_foto = 0
 def conectar_wifi():
     wifi = network.WLAN(network.STA_IF)
     wifi.active(True)
+    wifi.config(pm=network.WLAN.PM_NONE)
+
 
     if not wifi.isconnected():
         print("Conectando a WiFi...")
@@ -72,7 +95,7 @@ def conectar_wifi():
 # ==========================================
 
 def recibir_mensaje(topico, mensaje):
-    global foto_pendiente
+    global foto_pendiente, evidencia_pendiente
 
     print("MQTT recibido:", topico, mensaje)
 
@@ -82,6 +105,9 @@ def recibir_mensaje(topico, mensaje):
             foto_pendiente = True
 
             print("Orden FOTO recibida")
+        elif mensaje.strip().upper() == b"EVIDENCIA":
+            evidencia_pendiente = True
+            print("Orden EVIDENCIA recibida")
 
 
 # ==========================================
@@ -95,6 +121,8 @@ def conectar_mqtt():
         b"safedrop_camara_s3",
         MQTT_BROKER,
         port=MQTT_PUERTO,
+        user=MQTT_USER,
+        password=MQTT_PASS,
         keepalive=60
     )
 
@@ -127,96 +155,104 @@ def conectar_mqtt():
 # CAPTURAR Y GUARDAR FOTOGRAFIA
 # ==========================================
 
-def guardar_fotografia(cam):
+def guardar_fotografia(cam, ruta=ARCHIVO_FOTO):
     global numero_foto
 
     print("Capturando fotografia...")
 
-    foto = cam.capture()
+    inicio_captura = time.ticks_ms()
+    try:
+        foto = cam.capture()
+        print("Captura QR/evidencia:", time.ticks_diff(time.ticks_ms(), inicio_captura), "ms")
+    except Exception as error:
+        print("Error de captura:", repr(error))
+        return False
 
     if foto is None:
         print("ERROR: cam.capture devolvio None")
         return False
 
-    esperado = ANCHO * ALTO * 2
-
-    if len(foto) != esperado:
-        print("ERROR: tamano incorrecto")
-        print("Recibido:", len(foto))
-        print("Esperado:", esperado)
-        return False
-
-    # BMP RGB de 24 bits
-    tamano_pixeles = ANCHO * ALTO * 3
-
-    cabecera = struct.pack(
-        "<2sIHHI",
-        b"BM",
-        54 + tamano_pixeles,
-        0,
-        0,
-        54
-    )
-
-    informacion = struct.pack(
-        "<IiiHHIIiiII",
-        40,
-        ANCHO,
-        -ALTO,
-        1,
-        24,
-        0,
-        tamano_pixeles,
-        2835,
-        2835,
-        0,
-        0
-    )
-
-    # Convertir por filas para ahorrar RAM
-    with open(ARCHIVO_FOTO, "wb") as archivo:
-
-        archivo.write(cabecera)
-        archivo.write(informacion)
-
-        for y in range(ALTO):
-
-            fila = bytearray(ANCHO * 3)
-
-            for x in range(ANCHO):
-
-                posicion = (y * ANCHO + x) * 2
-
-                # CORRECCION RGB565 COMPROBADA
-                b0 = foto[posicion] & 0xFF
-                b1 = foto[posicion + 1] & 0xFF
-
-                valor = (b0 << 8) | b1
-
-                r = ((valor >> 11) & 31) * 255 // 31
-                g = ((valor >> 5) & 63) * 255 // 63
-                b = (valor & 31) * 255 // 31
-
-                k = x * 3
-
-                # BMP utiliza BGR
-                fila[k] = b
-                fila[k + 1] = g
-                fila[k + 2] = r
-
-            archivo.write(fila)
-
-    # En esta implementacion de camera el fotograma debe liberar su buffer.
+    inicio_conversion = time.ticks_ms()
     try:
-        cam.free_buffer()
-    except Exception as e:
-        print("Aviso al liberar buffer:", repr(e))
-    del foto
-    gc.collect()
+        esperado = ANCHO * ALTO * 2
 
+        if len(foto) != esperado:
+            print("ERROR: tamano incorrecto")
+            print("Recibido:", len(foto))
+            print("Esperado:", esperado)
+            return False
+
+        # BMP RGB de 24 bits
+        tamano_pixeles = ANCHO * ALTO * 3
+
+        cabecera = struct.pack(
+            "<2sIHHI",
+            b"BM",
+            54 + tamano_pixeles,
+            0,
+            0,
+            54
+        )
+
+        informacion = struct.pack(
+            "<IiiHHIIiiII",
+            40,
+            ANCHO,
+            -ALTO,
+            1,
+            24,
+            0,
+            tamano_pixeles,
+            2835,
+            2835,
+            0,
+            0
+        )
+
+        # Convertir por filas para ahorrar RAM
+        with open(ruta, "wb") as archivo:
+
+            archivo.write(cabecera)
+            archivo.write(informacion)
+
+            for y in range(ALTO):
+
+                fila = bytearray(ANCHO * 3)
+
+                for x in range(ANCHO):
+
+                    posicion = (y * ANCHO + x) * 2
+
+                    # CORRECCION RGB565 COMPROBADA
+                    b0 = foto[posicion] & 0xFF
+                    b1 = foto[posicion + 1] & 0xFF
+
+                    valor = (b0 << 8) | b1
+
+                    r = COLOR5[(valor >> 11) & 31]
+                    g = COLOR6[(valor >> 5) & 63]
+                    b = COLOR5[valor & 31]
+
+                    k = x * 3
+
+                    # BMP utiliza BGR
+                    fila[k] = b
+                    fila[k + 1] = g
+                    fila[k + 2] = r
+
+                archivo.write(fila)
+    except Exception as error:
+        print("Error al guardar foto:", repr(error))
+        return False
+    finally:
+        liberar_foto(cam)
+        del foto
+        gc.collect()
+
+    print("Conversion y guardado BMP:", time.ticks_diff(time.ticks_ms(), inicio_conversion), "ms")
     numero_foto += 1
 
-    print("Fotografia guardada:", ARCHIVO_FOTO)
+    print("Fotografia guardada:", ruta)
     print("Numero de foto:", numero_foto)
 
     return True
@@ -226,201 +262,165 @@ def guardar_fotografia(cam):
 # PAGINA WEB SAFEDROP
 # ==========================================
 
+def liberar_foto(cam):
+    try:
+        cam.free_buffer()
+    except Exception as error:
+        print("Aviso al liberar buffer:", repr(error))
+
+
+def crear_bmp_vista(foto):
+    # Vista previa 96 x 72, BMP de 24 bits sin reducir la paleta RGB565.
+    # Misma conversion y orientacion que la fotografia QR de 320 x 240.
+    if len(foto) != ANCHO * ALTO * 2:
+        raise ValueError("Fotograma incompleto")
+    w, h = ANCHO_VISTA, ALTO_VISTA
+    paso = (w * 3 + 3) & ~3
+    offset = 54
+    tamano = paso * h
+    bmp = bytearray(offset + tamano)
+    bmp[:14] = struct.pack("<2sIHHI", b"BM", len(bmp), 0, 0, offset)
+    bmp[14:54] = struct.pack("<IiiHHIIiiII", 40, w, -h, 1, 24, 0,
+                             tamano, 2835, 2835, 0, 0)
+    for y in range(h):
+        origen = (y * ALTO // h) * ANCHO * 2
+        destino = offset + y * paso
+        for x in range(w):
+            p = origen + (x * ANCHO // w) * 2
+            valor = ((foto[p] & 0xFF) << 8) | (foto[p + 1] & 0xFF)
+            k = destino + x * 3
+            bmp[k] = COLOR5[valor & 31]
+            bmp[k + 1] = COLOR6[(valor >> 5) & 63]
+            bmp[k + 2] = COLOR5[(valor >> 11) & 31]
+    return bmp
+
+
+def enviar_vista(cliente, cam):
+    # La vista NO escribe ultima_foto.bmp, NO incrementa numero_foto
+    # y NO publica safedrop/camara/foto. Solo sirve para encuadrar.
+    foto = None
+    inicio = time.ticks_ms()
+    try:
+        foto = cam.capture()
+        if foto is None:
+            raise ValueError("Camara sin fotograma")
+        fin_captura = time.ticks_ms()
+        bmp = crear_bmp_vista(foto)
+        fin_conversion = time.ticks_ms()
+    except Exception as error:
+        print("Vista previa no disponible:", repr(error))
+        enviar_error(cliente, "503 Service Unavailable")
+        return
+    finally:
+        if foto is not None:
+            liberar_foto(cam)
+            del foto
+    cabecera = ("HTTP/1.0 200 OK\r\nContent-Type: image/bmp\r\n"
+                "Content-Length: {}\r\nCache-Control: no-store\r\n"
+                "Connection: close\r\n\r\n").format(len(bmp))
+    enviar_bytes(cliente, cabecera.encode())
+    inicio_envio = time.ticks_ms()
+    enviar_bytes(cliente, bmp)
+    print("Vista ms: captura", time.ticks_diff(fin_captura, inicio),
+          "conversion", time.ticks_diff(fin_conversion, fin_captura),
+          "envio", time.ticks_diff(time.ticks_ms(), inicio_envio))
+
+
 PAGINA_WEB = """<!DOCTYPE html>
-<html lang="es">
-
-<head>
-<meta charset="UTF-8">
-<meta name="viewport"
-content="width=device-width, initial-scale=1">
-
-<title>SafeDrop - Camara</title>
-
-<style>
-
-body {
-    background: #101827;
-    color: white;
-    text-align: center;
-    font-family: Arial, sans-serif;
-    margin: 0;
-    padding: 25px 12px;
-}
-
-h1 {
-    color: #38bdf8;
-    font-size: 38px;
-    margin-bottom: 5px;
-}
-
-h2 {
-    font-size: 19px;
-    font-weight: normal;
-}
-
-.panel {
-    max-width: 720px;
-    margin: 25px auto;
-    padding: 20px;
-    background: #1e293b;
-    border-radius: 16px;
-}
-
-img {
-    width: 100%;
-    max-width: 640px;
-    aspect-ratio: 4 / 3;
-    object-fit: contain;
-    background: black;
-    border: 2px solid #38bdf8;
-    border-radius: 10px;
-    image-rendering: pixelated;
-}
-
-button {
-    background: #38bdf8;
-    color: #101827;
-    border: none;
-    padding: 14px 28px;
-    font-size: 17px;
-    font-weight: bold;
-    border-radius: 9px;
-    margin-top: 20px;
-    cursor: pointer;
-}
-
-button:disabled {
-    opacity: 0.5;
-}
-
-#estado {
-    color: #4ade80;
-}
-
-.nota {
-    color: #94a3b8;
-    font-size: 13px;
-}
-
-</style>
-</head>
-
-<body>
-
-<h1>SafeDrop</h1>
-<h2>Camara de vigilancia</h2>
-
-<div class="panel">
-
-<p id="estado">
-    Esperando fotografia...
-</p>
-
-<img id="foto"
-     src="/foto.bmp"
-     alt="Fotografia de SafeDrop">
-
-<br>
-
-<button id="boton" onclick="tomarFoto()">
-    Tomar fotografia
-</button>
-
-<p class="nota">
-    OV3660 | MicroPython | 320 x 240
-</p>
-
-<p class="nota">
-    Control por MQTT habilitado
-</p>
-
-</div>
-
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SafeDrop - Camara en vivo</title><style>
+*{box-sizing:border-box}body{background:#101827;color:#f8fafc;font-family:Arial,sans-serif;text-align:center;margin:0;padding:24px 12px}h1{color:#38bdf8;margin:8px}p{line-height:1.5}.panel{max-width:720px;margin:20px auto;padding:20px;background:#1e293b;border-radius:16px}.visor{position:relative;width:100%;max-width:640px;margin:auto;aspect-ratio:4/3;background:#000;border:2px solid #38bdf8;border-radius:10px;overflow:hidden}.visor img{width:100%;height:100%;object-fit:contain;image-rendering:auto}.guia{position:absolute;left:25%;right:25%;top:17%;bottom:17%;border:2px dashed #4ade80;pointer-events:none}.guia:before{content:'+';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#4ade80;font-size:26px}.estado{color:#4ade80;min-height:48px}button,a.boton{display:inline-block;border:0;border-radius:8px;padding:13px 18px;margin:5px;color:#101827;background:#38bdf8;font-weight:bold;font-size:16px;cursor:pointer;text-decoration:none}button.secundario,a.boton{background:#cbd5e1}button:disabled{opacity:.5;cursor:default}.nota{color:#cbd5e1;font-size:13px}
+</style></head><body><h1>SafeDrop</h1><p>Camara - vista previa continua</p><div class="panel">
+<p id="estado" class="estado" role="status">Iniciando vista previa...</p><div class="visor"><img id="foto" alt="Vista previa de la camara"><div class="guia"></div></div>
+<p class="nota">Centra el QR completo dentro de la guia, sin reflejos y sin moverlo.</p>
+<button id="capturar" disabled>Tomar fotografia QR</button><button id="alternar" class="secundario">Pausar vista previa</button><br>
+<a id="ver" class="boton" href="/foto.bmp" target="_blank" rel="noopener" style="display:none">Ver ultima foto completa</a>
+<p class="nota">Vista previa 96 x 72 | Captura QR 320 x 240 | MQTT</p><p class="nota">La vista previa no solicita autorizaciones. Al capturar, queda pausada para que Python descargue la foto.</p></div>
 <script>
-
-let ultimaVersion = -1;
-
-function actualizarImagen() {
-    const imagen = document.getElementById("foto");
-
-    imagen.src = "/foto.bmp?t=" + Date.now();
+const img=document.getElementById('foto'), estado=document.getElementById('estado'), boton=document.getElementById('capturar'), alternar=document.getElementById('alternar'), ver=document.getElementById('ver');
+let activo=true, capturando=false, pendiente=null, temporizador=null, objeto=null, fallos=0;
+function mostrar(texto){estado.textContent=texto;}
+function controles(){alternar.textContent=activo?'Pausar vista previa':'Reanudar vista previa'; alternar.disabled=capturando; boton.disabled=capturando; ver.style.display=activo||capturando?'none':'inline-block';}
+async function descargar(ruta, limite, comoImagen){
+  const control=new AbortController();
+  const reloj=setTimeout(()=>control.abort(),limite);
+  try{
+    const r=await fetch(ruta,{cache:'no-store',signal:control.signal});
+    if(!r.ok)throw Error('HTTP '+r.status);
+    return comoImagen?await r.blob():await r.text();
+  }finally{clearTimeout(reloj);}
 }
-
-async function tomarFoto() {
-
-    const estado = document.getElementById("estado");
-    const boton = document.getElementById("boton");
-
-    boton.disabled = true;
-    estado.textContent = "Capturando fotografia...";
-
-    try {
-
-        const respuesta = await fetch("/capturar");
-
-        if (!respuesta.ok) {
-            throw new Error("Error de captura");
-        }
-
-        actualizarImagen();
-        estado.textContent = "Fotografia capturada";
-
-    } catch (error) {
-
-        estado.textContent = "Error al capturar fotografia";
-
-    } finally {
-
-        boton.disabled = false;
-
+function solicitar(){
+  if(!activo||capturando||pendiente)return;
+  if(document.hidden){temporizador=setTimeout(solicitar,1500);return;}
+  pendiente=(async()=>{
+    const inicio=Date.now();
+    try{
+      const b=await descargar('/vista.bmp?t='+Date.now(),25000,true);
+      if(b.size!==20790)throw Error('Imagen incompleta');
+      const u=URL.createObjectURL(b); img.src=u;
+      if(objeto)URL.revokeObjectURL(objeto); objeto=u; fallos=0;
+      if(activo)mostrar('Vista previa activa - imagen en '+((Date.now()-inicio)/1000).toFixed(1)+' s');
+    }catch(e){
+      fallos++;
+      if(activo){
+        if(fallos>=3){activo=false; mostrar('Vista previa pausada tras 3 fallos. Reanuda cuando quieras o toma una foto QR.');}
+        else mostrar('Vista previa interrumpida; reintento '+fallos+'/3');
+      }
+    }finally{
+      pendiente=null; controles();
+      if(activo&&!capturando)temporizador=setTimeout(solicitar,fallos?5000:1000);
     }
+  })();
 }
-
-async function comprobarEstado() {
-
-    try {
-
-        const respuesta = await fetch("/estado");
-
-        if (!respuesta.ok) return;
-
-        const datos = await respuesta.json();
-
-        if (datos.numero > 0) {
-
-            document.getElementById("estado").textContent =
-                "Fotografia disponible - #" + datos.numero;
-
-            if (datos.numero !== ultimaVersion) {
-
-                ultimaVersion = datos.numero;
-                actualizarImagen();
-
-            }
-        }
-
-    } catch (error) {
-
-        document.getElementById("estado").textContent =
-            "Sin conexion con la camara";
-
-    }
-}
-
-setInterval(comprobarEstado, 3000);
-
-comprobarEstado();
-
-</script>
-
-</body>
-</html>
-"""
+function pausar(){activo=false; clearTimeout(temporizador); controles();}
+alternar.onclick=async()=>{if(activo){pausar(); mostrar('Vista previa pausada');}else{activo=true; fallos=0; mostrar('Reanudando vista previa...'); controles(); solicitar();}};
+boton.onclick=async()=>{
+  if(capturando)return; capturando=true; pausar(); mostrar('Tomando fotografia... manten el QR quieto');
+  try{if(pendiente)await pendiente; await descargar('/capturar?t='+Date.now(),60000,false); mostrar('Fotografia capturada. Espera el resultado de Python antes de reanudar la vista previa.');}
+  catch(e){mostrar('No se pudo confirmar la captura. Revisa Thonny antes de repetir.');}
+  finally{capturando=false; controles();}
+};
+controles(); solicitar();
+</script></body></html>"""
 
 
 # ==========================================
 # RESPUESTAS HTTP
 # ==========================================
+
+def recibir_solicitud(cliente):
+    # Los navegadores pueden abrir conexiones anticipadas sin enviar datos.
+    # Limitar la espera de cabecera para no bloquear la vista ni MQTT.
+    inicio = time.ticks_ms()
+    datos = bytearray()
+    cliente.settimeout(HTTP_ESPERA_SOLICITUD_S)
+    while bytes(datos).find(b"\r\n\r\n") < 0:
+        if time.ticks_diff(time.ticks_ms(), inicio) >= HTTP_ESPERA_SOLICITUD_S * 1000:
+            raise OSError("Tiempo agotado leyendo cabecera")
+        bloque = cliente.recv(1024)
+        if not bloque:
+            return None
+        datos.extend(bloque)
+        if len(datos) > HTTP_MAX_CABECERA:
+            raise ValueError("Cabecera demasiado grande")
+    return bytes(datos).split(b"\r\n", 1)[0]
+
+
+def enviar_bytes(cliente, datos):
+    # Enviar bloques pequenos y comprobar escrituras parciales.
+    vista = memoryview(datos)
+    total = 0
+    try:
+        while total < len(vista):
+            enviados = cliente.send(vista[total:total + HTTP_BLOQUE])
+            if not enviados:
+                raise OSError("Socket cerrado durante envio")
+            total += enviados
+    except Exception as error:
+        print("HTTP envio incompleto:", total, "de", len(vista), "bytes", repr(error))
+        raise
+
 
 def enviar_texto(cliente, contenido, tipo):
     datos = contenido.encode("utf-8")
@@ -433,8 +433,8 @@ def enviar_texto(cliente, contenido, tipo):
         "Connection: close\r\n\r\n"
     ).format(tipo, len(datos))
 
-    cliente.sendall(cabecera.encode())
-    cliente.sendall(datos)
+    enviar_bytes(cliente, cabecera.encode())
+    enviar_bytes(cliente, datos)
 
 
 def enviar_error(cliente, codigo):
@@ -444,19 +444,19 @@ def enviar_error(cliente, codigo):
         "Connection: close\r\n\r\n"
     ).format(codigo)
 
-    cliente.sendall(respuesta.encode())
+    enviar_bytes(cliente, respuesta.encode())
 
 
-def enviar_archivo(cliente):
+def enviar_archivo(cliente, ruta=ARCHIVO_FOTO):
     try:
-        archivo = open(ARCHIVO_FOTO, "rb")
+        archivo = open(ruta, "rb")
 
     except OSError:
         enviar_error(cliente, "404 Not Found")
         return
 
     try:
-        tamano = os.stat(ARCHIVO_FOTO)[6]
+        tamano = os.stat(ruta)[6]
 
         cabecera = (
             "HTTP/1.0 200 OK\r\n"
@@ -466,7 +466,7 @@ def enviar_archivo(cliente):
             "Connection: close\r\n\r\n"
         ).format(tamano)
 
-        cliente.sendall(cabecera.encode())
+        enviar_bytes(cliente, cabecera.encode())
 
         while True:
             bloque = archivo.read(2048)
@@ -474,7 +474,7 @@ def enviar_archivo(cliente):
             if not bloque:
                 break
 
-            cliente.sendall(bloque)
+            enviar_bytes(cliente, bloque)
 
     finally:
         archivo.close()
@@ -485,20 +485,21 @@ def enviar_archivo(cliente):
 # ==========================================
 
 def main():
-    global foto_pendiente
+    global foto_pendiente, evidencia_pendiente
 
     cam = None
     mqtt = None
     servidor = None
 
     aviso_pendiente = False
+    aviso_evidencia = False
 
     ultimo_intento_mqtt = time.ticks_ms()
     ultimo_ping = time.ticks_ms()
     ultimo_intento_wifi = time.ticks_ms()
 
     print("==============================")
-    print(" SAFEDROP CAMARA MQTT + WEB V2")
+    print(" SAFEDROP CAMARA MQTT + WEB V3.4")
     print("==============================")
 
     try:
@@ -563,7 +564,7 @@ def main():
         print("Servidor web listo")
         print("http://" + ip)
 
-        print("Esperando ordenes FOTO...")
+        print("Esperando ordenes FOTO / EVIDENCIA...")
 
         # ----------------------------------
         # BUCLE PRINCIPAL
@@ -709,6 +710,28 @@ def main():
                         time.ticks_ms()
                     )
 
+            # Las evidencias nunca sobrescriben el archivo del QR ni
+            # publican en el topico que escucha el validador.
+            if evidencia_pendiente and mqtt is not None and not aviso_pendiente:
+                evidencia_pendiente = False
+                if guardar_fotografia(cam, ARCHIVO_EVIDENCIA):
+                    aviso_evidencia = True
+
+            if aviso_evidencia and mqtt is not None:
+                try:
+                    url = "http://" + ip + "/evidencia.bmp"
+                    mqtt.publish(TOPICO_EVIDENCIA, url.encode())
+                    print("URL evidencia publicada:", url)
+                    aviso_evidencia = False
+                except OSError as e:
+                    print("Error al publicar evidencia:", repr(e))
+                    try:
+                        mqtt.disconnect()
+                    except Exception:
+                        pass
+                    mqtt = None
+                    ultimo_intento_mqtt = time.ticks_ms()
+
             # =================================
             # ATENDER NAVEGADOR
             # =================================
@@ -719,10 +742,11 @@ def main():
             except OSError:
                 continue
 
+            ruta = b"(sin ruta)"
+            fase_http = "recibir solicitud"
+            inicio_http = time.ticks_ms()
             try:
-                cliente.settimeout(5)
-
-                solicitud = cliente.recv(1024)
+                solicitud = recibir_solicitud(cliente)
 
                 if not solicitud:
                     continue
@@ -733,6 +757,11 @@ def main():
                     continue
 
                 ruta = partes[1].split(b"?")[0]
+                fase_http = "atender ruta"
+                cliente.settimeout(HTTP_ESPERA_ENVIO_S)
+                if partes[0] != b"GET":
+                    enviar_error(cliente, "405 Method Not Allowed")
+                    continue
 
                 # PAGINA PRINCIPAL
                 if ruta == b"/":
@@ -743,10 +772,20 @@ def main():
                         "text/html; charset=utf-8"
                     )
 
+                # VISTA PREVIA LIGERA, SIN PUBLICACION MQTT
+                elif ruta == b"/vista.bmp":
+                    fase_http = "vista previa"
+                    enviar_vista(cliente, cam)
+
                 # MOSTRAR FOTO
                 elif ruta == b"/foto.bmp":
 
+                    fase_http = "envio foto QR"
                     enviar_archivo(cliente)
+
+                elif ruta == b"/evidencia.bmp":
+                    fase_http = "envio evidencia"
+                    enviar_archivo(cliente, ARCHIVO_EVIDENCIA)
 
                 # CONSULTAR ESTADO
                 elif ruta == b"/estado":
@@ -764,6 +803,7 @@ def main():
                 # CAPTURAR DESDE EL BOTON WEB
                 elif ruta == b"/capturar":
 
+                    fase_http = "captura QR"
                     if guardar_fotografia(cam):
 
                         aviso_pendiente = True
@@ -790,7 +830,8 @@ def main():
 
             except Exception as e:
 
-                print("Error HTTP:", repr(e))
+                print("Error HTTP:", fase_http, ruta,
+                      time.ticks_diff(time.ticks_ms(), inicio_http), "ms", repr(e))
 
             finally:
 

@@ -1,3 +1,7 @@
+# Proyecto: SafeDrop | Equipo 09
+# Objetivo: Generar pases QR temporales de un uso.
+# Integrantes: Alan Medina Rivas - 23240436; Victor Hugo Ojeda Cabrera - 23240390
+# Sistemas Programables - ISC TecNM Leon | ago-dic-2026
 """Genera un QR temporal local. Requiere qrcode[pil]."""
 from datetime import datetime
 from pathlib import Path

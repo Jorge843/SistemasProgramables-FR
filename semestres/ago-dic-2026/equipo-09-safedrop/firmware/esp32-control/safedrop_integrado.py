@@ -1,6 +1,6 @@
 # ============================================
 # Proyecto:  SafeDrop
-# Archivo:   safedrop_integrado.py
+# Archivo:   safedrop_integrado.py (V3.1)
 # Objetivo:  Integrar PIR, LDR, HC-SR04, rele, buzzer, SG90 y HX711 por MQTT.
 # Equipo:    09
 # Integrantes:
@@ -12,17 +12,19 @@
 
 # Integracion de PIR, LDR, HC-SR04, rele, buzzer y SG90.
 # HX711 integrado: tara al iniciar y peso en gramos por MQTT.
-# PIR + oscuridad -> rele: utilizar iluminacion de bajo voltaje en la demostracion.
+# PIR + oscuridad -> rele: iluminacion de bajo voltaje durante las pruebas.
 # HC-SR04 -> evento de proximidad + pitido de buzzer.
 # MQTT -> SG90 ABRIR/CERRAR, rele ON/OFF/AUTO y buzzer ON/OFF.
 # HX711: usa la misma libreria hx711.py de la prueba unitaria exitosa.
 # El QR aun se valida en el servidor; este programa solo recibe
 # comandos. No publicar ABRIR basandose unicamente en un QR leido.
-print(">>> ARRANCANDO SAFEDROP INTEGRADO <<<")
+print(">>> ARRANCANDO SAFEDROP INTEGRADO V3.1 <<<")
 import network
 import time
+import machine
+import ubinascii
 from machine import Pin, PWM, ADC, time_pulse_us
-from umqtt.simple import MQTTClient
+from umqtt.simple import MQTTClient, MQTTException
 from config import WIFI_SSID, WIFI_PASSWORD, BROKER_IP
 
 # HX711: configuracion confirmada por la prueba unitaria del equipo.
@@ -35,7 +37,10 @@ HX711_GAIN = 128
 HX711_FACTOR = 385.56       # Cuentas RAW por gramo; provisional, medido con 597 g.
 HX711_TARA_MUESTRAS = 20
 HX711_TARA_ESPERA_S = 3     # Mantener plataforma VACIA al arrancar.
-HX711_LECTURAS_PROMEDIO = 3
+HX711_LECTURAS_FILTRO = 5
+HX711_MIN_VALIDAS = 3
+HX711_MIN_G = -5.0
+HX711_MAX_G = 5000.0
 HX711_TIMEOUT_MS = 500
 
 # GPIO del ESP32 de control, sin cambios respecto a pruebas previas.
@@ -67,6 +72,14 @@ TOPICO_RELE_ESTADO = b"safedrop/estado/rele"
 TOPICO_PUERTA_ESTADO = b"safedrop/estado/puerta"
 TOPICO_OBJETO = b"safedrop/eventos/objeto"
 TOPICO_CAMARA_CMD = b"safedrop/camara/cmd"
+TOPICO_QR = b"safedrop/eventos/qr"
+TOPICO_PESO_CMD = b"safedrop/peso/cmd"
+TOPICO_PESO_ESTADO = b"safedrop/estado/peso"
+TOPICO_PAQUETE = b"safedrop/eventos/paquete"
+# Umbrales iniciales, ajustables tras las pruebas con masas conocidas.
+PAQUETE_MIN_G = 20.0
+PAQUETE_ESTABILIDAD_G = 5.0
+PAQUETE_CONFIRMACIONES = 2
 # En este LDR un ADC mas alto significa MENOS luz.
 OSCURO_ON = 3000
 OSCURO_OFF = 2500
@@ -75,21 +88,32 @@ OSCURO_OFF = 2500
 TIEMPO_FOCO_MS = 30000
 
 # Umbrales iniciales de mesa; ajustar al instalar.
-OBJETO_CERCA_CM = 15
-OBJETO_LIBRE_CM = 20
+OBJETO_CERCA_CM = 17
+OBJETO_LIBRE_CM = 18  # Histeresis de 1 cm; verificar zona libre en montaje final.
 LECTURAS_CONFIRMACION = 2
 
-# Limites de pulso iniciales conservadores:
-# 0 grados -> 1000 us, 90 grados -> 1500 us.
-ANGULO_CERRADO = 0
-ANGULO_ABIERTO = 90
+# Pulsos comprobados en la prueba unitaria del servo.
+PULSO_CERRADO_US = 1500
+PULSO_ABIERTO_US = 2200
+
+CLIENT_ID = b"sd_control_" + ubinascii.hexlify(machine.unique_id())
+KEEPALIVE = 60
+PING_MS = 20000
+REINTENTO_MS = 3000
+wlan = network.WLAN(network.STA_IF)
+cliente = None
 
 modo_rele = b"AUTO"
 estado_puerta = "SIN_CALIBRAR"
+tara_pendiente = False
+ultimo_peso = None
+base_entrega = None
+paquete_confirmado = False
+peso_candidato = None
+muestras_paquete = 0
 
 
 def conectar_wifi():
-    wlan = network.WLAN(network.STA_IF)
     wlan.active(True)
     if not wlan.isconnected():
         wlan.connect(WIFI_SSID, WIFI_PASSWORD)
@@ -98,12 +122,56 @@ def conectar_wifi():
                 break
             time.sleep(1)
     if not wlan.isconnected():
-        raise RuntimeError("No se pudo conectar WiFi")
+        raise OSError("No se pudo conectar WiFi")
     print("WiFi:", wlan.ifconfig()[0])
 
 
 def publicar(cliente, topico, valor):
     cliente.publish(topico, str(valor).encode())
+
+
+def cerrar_cliente(c):
+    # Cerrar socket directamente si la conexion ya se perdio.
+    if c is not None:
+        try:
+            if c.sock is not None:
+                c.sock.close()
+        except Exception:
+            pass
+
+
+def conectar_mqtt():
+    global cliente
+    conectar_wifi()
+    c = MQTTClient(CLIENT_ID, BROKER_IP, port=1883, keepalive=KEEPALIVE)
+    try:
+        c.set_callback(recibir_mensaje)
+        c.connect(clean_session=True)
+        cliente = c  # Callback disponible durante la suscripcion.
+        c.subscribe(TOPICO_RELE_CMD)
+        c.subscribe(TOPICO_BUZZER_CMD)
+        c.subscribe(TOPICO_PUERTA_CMD)
+        c.subscribe(TOPICO_QR)
+        c.subscribe(TOPICO_PESO_CMD)
+        return c
+    except Exception:
+        cerrar_cliente(c)
+        cliente = None
+        raise
+
+
+def mediana(valores):
+    ordenados = sorted(valores)
+    n = len(ordenados)
+    mitad = n // 2
+    if n % 2:
+        return ordenados[mitad]
+    return (ordenados[mitad - 1] + ordenados[mitad]) / 2
+
+
+def raw_valido(raw):
+    # Descartar valores de saturacion y lecturas inexistentes.
+    return raw is not None and -8388608 < raw < 8388607
 
 
 def leer_hx711_seguro(sensor, dout, timeout_ms=HX711_TIMEOUT_MS):
@@ -115,7 +183,7 @@ def leer_hx711_seguro(sensor, dout, timeout_ms=HX711_TIMEOUT_MS):
             return None
         time.sleep_ms(10)
     try:
-        return sensor.read()  # API exacta de la prueba unitaria del equipo.
+        return sensor.read(timeout_ms=timeout_ms)  # Biblioteca HX711 nueva.
     except Exception as error:
         print("HX711 error de lectura:", error)
         return None
@@ -140,28 +208,42 @@ def preparar_hx711():
     lecturas = []
     for _ in range(HX711_TARA_MUESTRAS):
         raw = leer_hx711_seguro(sensor, dout)
-        if raw is None:
-            print("HX711: fallo la tara; se omite peso hasta reiniciar")
-            return None, None, None
-        lecturas.append(raw)
+        if raw_valido(raw):
+            lecturas.append(raw)
         time.sleep_ms(100)
 
-    offset = sum(lecturas) / len(lecturas)
+    if len(lecturas) < 15:
+        print("HX711: tara insuficiente; se omite peso hasta reiniciar")
+        return None, None, None
+    # La mediana evita que un pico aislado desplace la tara.
+    offset = mediana(lecturas)
     print("HX711 offset RAW:", offset)
     return sensor, dout, offset
 
 
 def leer_peso_hx711(sensor, dout, offset):
-    # Promediar lecturas para suavizar ruido sin cambiar el factor calibrado.
+    # Cinco conversiones independientes. Mediana: rechaza picos aislados
+    # sin impedir un cambio real de peso al colocar o retirar un objeto.
     valores = []
-    for _ in range(HX711_LECTURAS_PROMEDIO):
+    descartados = []
+    for _ in range(HX711_LECTURAS_FILTRO):
         raw = leer_hx711_seguro(sensor, dout)
-        if raw is None:
-            return None, None
-        valores.append(raw)
-    promedio_raw = sum(valores) / len(valores)
-    gramos = (promedio_raw - offset) / HX711_FACTOR
-    return round(promedio_raw), round(gramos, 1)
+        if not raw_valido(raw):
+            descartados.append((raw, "SIN_DATO" if raw is None else "SATURACION"))
+            continue
+        gramos = (raw - offset) / HX711_FACTOR
+        if HX711_MIN_G <= gramos <= HX711_MAX_G:
+            valores.append(raw)
+        else:
+            descartados.append((raw, round(gramos, 1)))
+    if len(valores) < HX711_MIN_VALIDAS:
+        print("HX711 diagnostico: validas", len(valores),
+              "de", HX711_LECTURAS_FILTRO, "tara RAW", offset,
+              "descartes (RAW, g/motivo):", descartados)
+        return None, None
+    raw_filtrado = mediana(valores)
+    gramos = (raw_filtrado - offset) / HX711_FACTOR
+    return round(raw_filtrado), round(gramos, 1)
 
 
 def medir_distancia():
@@ -179,23 +261,67 @@ def medir_distancia():
     return round(cm, 2)
 
 
-def pitido():
+def pitido(duracion_ms=500):
+    print("Buzzer ON:", duracion_ms, "ms")
     buzzer.on()
     try:
-        time.sleep_ms(250)
+        time.sleep_ms(duracion_ms)
     finally:
         buzzer.off()
+        print("Buzzer OFF")
 
 
-def mover_servo(angulo):
-    # 50 Hz = 20000 microsegundos por periodo.
-    pulso_us = 1000 + (angulo * 1000 // 180)
-    servo.duty_u16(pulso_us * 65535 // 20000)
-    print("Servo:", angulo, "grados")
+def patron_buzzer(nombre):
+    patrones = {
+        "OBJETO": (500,),
+        "AUTORIZADO": (150, 150),
+        "RECHAZADO": (150, 150, 150),
+        "PAQUETE": (1000,),
+    }
+    duraciones = patrones.get(nombre, ())
+    print("Buzzer evento:", nombre)
+    for i, duracion in enumerate(duraciones):
+        if i:
+            time.sleep_ms(150)
+        pitido(duracion)
+
+
+def reiniciar_entrega():
+    global base_entrega, paquete_confirmado, peso_candidato, muestras_paquete
+    base_entrega = None
+    paquete_confirmado = False
+    peso_candidato = None
+    muestras_paquete = 0
+
+
+def detectar_paquete(peso_g):
+    global paquete_confirmado, peso_candidato, muestras_paquete
+    if estado_puerta != "ABIERTA" or base_entrega is None or paquete_confirmado:
+        return False
+    if peso_g is None or peso_g - base_entrega < PAQUETE_MIN_G:
+        peso_candidato = None
+        muestras_paquete = 0
+        return False
+    if peso_candidato is None or abs(peso_g - peso_candidato) > PAQUETE_ESTABILIDAD_G:
+        peso_candidato = peso_g
+        muestras_paquete = 1
+    else:
+        muestras_paquete += 1
+    if muestras_paquete >= PAQUETE_CONFIRMACIONES:
+        paquete_confirmado = True
+        return True
+    return False
+
+
+def mover_servo(pulso_us):
+    if not 1000 <= pulso_us <= 2200:
+        raise ValueError("Pulso fuera del rango de prueba")
+    servo.duty_ns(pulso_us * 1000)
+    print("Servo:", pulso_us, "us")
 
 
 def recibir_mensaje(topico, mensaje):
-    global modo_rele, estado_puerta
+    global modo_rele, estado_puerta, tara_pendiente, base_entrega
     mensaje = mensaje.strip().upper()
     print("MQTT RECIBIDO:", topico, mensaje)
     if topico == TOPICO_RELE_CMD:
@@ -205,33 +331,53 @@ def recibir_mensaje(topico, mensaje):
 
     elif topico == TOPICO_BUZZER_CMD:
         if mensaje == b"ON":
-            pitido()
+            pitido(1000)
         elif mensaje == b"OFF":
             buzzer.off()
+        elif mensaje in (b"OBJETO", b"AUTORIZADO", b"RECHAZADO", b"PAQUETE"):
+            patron_buzzer(mensaje.decode())
+
+    elif topico == TOPICO_QR:
+        # SIN_QR no es un rechazo: no emitir alarma por una imagen sin QR.
+        if mensaje in (b"AUTORIZADO", b"RECHAZADO"):
+            patron_buzzer(mensaje.decode())
+
+    elif topico == TOPICO_PESO_CMD:
+        if mensaje == b"TARA":
+            if estado_puerta == "ABIERTA":
+                print("Tara rechazada: cierra la puerta primero")
+                publicar(cliente, TOPICO_PESO_ESTADO, "TARA_RECHAZADA_PUERTA_ABIERTA")
+            else:
+                tara_pendiente = True
+                print("Tara solicitada: plataforma debe estar VACIA")
 
     elif topico == TOPICO_PUERTA_CMD:
         if mensaje == b"ABRIR":
-            mover_servo(ANGULO_ABIERTO)
+            nueva_apertura = estado_puerta != "ABIERTA"
+            mover_servo(PULSO_ABIERTO_US)
             estado_puerta = "ABIERTA"
-
-            # Solicitar fotografia a la ESP32-S3 CAM despues de la orden manual.
-            # Una lectura de QR no autoriza por si sola una apertura.
-            try:
-                cliente.publish(TOPICO_CAMARA_CMD, b"FOTO")
-                print("Fotografia solicitada a la camara")
-            except Exception as e:
-                print("Error al solicitar foto:", e)
+            if nueva_apertura:
+                reiniciar_entrega()
+                base_entrega = ultimo_peso
+                if base_entrega is None:
+                    print("Sin peso previo valido: no se confirmara deposito en esta apertura")
+                # La V3.2 de la camara guarda evidencia aparte del QR.
+                cliente.publish(TOPICO_CAMARA_CMD, b"EVIDENCIA")
+                print("Fotografia de evidencia solicitada a la camara")
 
         elif mensaje == b"CERRAR":
-            mover_servo(ANGULO_CERRADO)
+            mover_servo(PULSO_CERRADO_US)
             estado_puerta = "CERRADA"
+            reiniciar_entrega()
 
         else:
             return
 
         print("Puerta:", estado_puerta)
+
+
 def iniciar():
-    global modo_rele, estado_puerta, cliente
+    global modo_rele, estado_puerta, cliente, tara_pendiente, ultimo_peso
     cliente = None
     estado_rele = 0
     sensor_peso = None
@@ -241,146 +387,184 @@ def iniciar():
         # Arranque seguro: sin energia en la salida del rele.
         rele.value(RELE_OFF)
         buzzer.off()
-        servo.duty_u16(0)
+        servo.duty_u16(0)  # No mover la puerta hasta recibir una orden.
         modo_rele = b"AUTO"
         estado_puerta = "SIN_CALIBRAR"
 
         # Hacer tara ANTES de iniciar MQTT; plataforma vacia al encender.
         sensor_peso, pin_hx711_dout, offset_peso = preparar_hx711()
-        conectar_wifi()
         print("Calentando PIR, 30 segundos...")
         time.sleep(30)
 
-        cliente = MQTTClient(
-            b"safedrop_integrado", BROKER_IP, port=1883, keepalive=60
-        )
-        cliente.set_callback(recibir_mensaje)
-        cliente.connect()
-        cliente.subscribe(TOPICO_RELE_CMD)
-        cliente.subscribe(TOPICO_BUZZER_CMD)
-        cliente.subscribe(TOPICO_PUERTA_CMD)
-
-        print("MQTT conectado. SafeDrop integrado listo.")
-        print("Relé AUTO / Buzzer listo / Servo ABRIR-CERRAR")
         estado_pir = pir.value()
         ultima_deteccion_pir = time.ticks_ms() if estado_pir else None
-        publicar(cliente, TOPICO_PIR, estado_pir)
-        publicar(cliente, TOPICO_RELE_ESTADO, 0)
-        publicar(cliente, TOPICO_PUERTA_ESTADO, estado_puerta)
+        ultimo_ping = time.ticks_ms()
 
         oscuro = False
-        objeto_presente = None
+        objeto_presente = False
         lecturas_cerca = 0
         lecturas_libre = 0
         ultima_lectura = time.ticks_add(time.ticks_ms(), -2000)
         puerta_publicada = estado_puerta
 
         while True:
-            cliente.check_msg()
-            ahora = time.ticks_ms()
+            try:
+                if cliente is None:
+                    cliente = conectar_mqtt()
+                    ultimo_ping = time.ticks_ms()
+                    print("MQTT conectado. SafeDrop integrado listo.")
+                    print("Rele AUTO / Buzzer listo / Servo ABRIR-CERRAR")
+                    print("Servo espera orden MQTT: CERRAR=1500 us, ABRIR=2200 us")
+                    # Republicar los estados sin mover el servo ni repetir fotos.
+                    estado_pir = pir.value()
+                    publicar(cliente, TOPICO_PIR, estado_pir)
+                    publicar(cliente, TOPICO_RELE_ESTADO, estado_rele)
+                    publicar(cliente, TOPICO_PUERTA_ESTADO, estado_puerta)
+                    puerta_publicada = estado_puerta
+                    ultima_lectura = time.ticks_add(time.ticks_ms(), -2000)
 
-            nuevo_pir = pir.value()
-            # Cada muestra de movimiento reinicia el tiempo de iluminacion.
-            if nuevo_pir:
-                ultima_deteccion_pir = ahora
-            if nuevo_pir != estado_pir:
-                estado_pir = nuevo_pir
-                publicar(cliente, TOPICO_PIR, estado_pir)
-                print("PIR:", estado_pir)
+                if not wlan.isconnected():
+                    raise OSError("WiFi desconectado")
+                cliente.check_msg()
+                ahora = time.ticks_ms()
+                if time.ticks_diff(ahora, ultimo_ping) >= PING_MS:
+                    cliente.ping()
+                    ultimo_ping = ahora
+                    print("PING MQTT enviado")
 
-            if time.ticks_diff(ahora, ultima_lectura) >= 2000:
-                ultima_lectura = ahora
-                nivel_ldr = ldr.read()
-                publicar(cliente, TOPICO_LDR, nivel_ldr)
-
-                if nivel_ldr >= OSCURO_ON:
-                    oscuro = True
-                elif nivel_ldr <= OSCURO_OFF:
-                    oscuro = False
-
-                distancia = medir_distancia()
-                if distancia is not None:
-                    publicar(cliente, TOPICO_DISTANCIA, distancia)
-
-                    if distancia <= OBJETO_CERCA_CM:
-                        lecturas_cerca += 1
-                        lecturas_libre = 0
-                    elif distancia >= OBJETO_LIBRE_CM:
-                        lecturas_libre += 1
-                        lecturas_cerca = 0
+                if tara_pendiente:
+                    tara_pendiente = False
+                    if estado_puerta == "ABIERTA":
+                        publicar(cliente, TOPICO_PESO_ESTADO, "TARA_RECHAZADA_PUERTA_ABIERTA")
                     else:
-                        lecturas_cerca = 0
-                        lecturas_libre = 0
+                        nuevo_sensor, nuevo_pin, nuevo_offset = preparar_hx711()
+                        if nuevo_offset is not None:
+                            sensor_peso, pin_hx711_dout, offset_peso = nuevo_sensor, nuevo_pin, nuevo_offset
+                            ultimo_peso = None
+                            reiniciar_entrega()
+                            publicar(cliente, TOPICO_PESO_ESTADO, "TARA_OK")
+                        else:
+                            publicar(cliente, TOPICO_PESO_ESTADO, "TARA_FALLIDA")
+                        ahora = time.ticks_ms()
 
-                    if objeto_presente is None:
-                        if lecturas_libre >= LECTURAS_CONFIRMACION:
-                            objeto_presente = False
-                        elif lecturas_cerca >= LECTURAS_CONFIRMACION:
+                nuevo_pir = pir.value()
+                # Cada muestra de movimiento reinicia el tiempo de iluminacion.
+                if nuevo_pir:
+                    ultima_deteccion_pir = ahora
+                if nuevo_pir != estado_pir:
+                    estado_pir = nuevo_pir
+                    publicar(cliente, TOPICO_PIR, estado_pir)
+                    print("PIR:", estado_pir)
+
+                if time.ticks_diff(ahora, ultima_lectura) >= 2000:
+                    ultima_lectura = ahora
+                    nivel_ldr = ldr.read()
+                    publicar(cliente, TOPICO_LDR, nivel_ldr)
+
+                    # Evaluar luz ambiental incluso con el rele encendido.
+                    # Orientar el LDR lejos de la luz directa del foco.
+                    if nivel_ldr >= OSCURO_ON:
+                        oscuro = True
+                    elif nivel_ldr <= OSCURO_OFF:
+                        oscuro = False
+
+                    distancia = medir_distancia()
+                    if distancia is not None:
+                        publicar(cliente, TOPICO_DISTANCIA, distancia)
+
+                        if distancia <= OBJETO_CERCA_CM:
+                            lecturas_cerca += 1
+                            lecturas_libre = 0
+                        elif distancia >= OBJETO_LIBRE_CM:
+                            lecturas_libre += 1
+                            lecturas_cerca = 0
+                        else:
+                            lecturas_cerca = 0
+                            lecturas_libre = 0
+
+                        if objeto_presente is False and lecturas_cerca >= LECTURAS_CONFIRMACION:
                             objeto_presente = True
-                    elif objeto_presente is False and lecturas_cerca >= LECTURAS_CONFIRMACION:
-                        objeto_presente = True
-                        publicar(cliente, TOPICO_OBJETO, "OBJETO_DETECTADO")
-                        print("Objeto cercano:", distancia, "cm")
-                        pitido()
-                    elif objeto_presente is True and lecturas_libre >= LECTURAS_CONFIRMACION:
-                        objeto_presente = False
-                        publicar(cliente, TOPICO_OBJETO, "ZONA_LIBRE")
-                else:
-                    lecturas_cerca = 0
-                    lecturas_libre = 0
-
-                if sensor_peso is not None:
-                    peso_raw, peso_g = leer_peso_hx711(
-                        sensor_peso, pin_hx711_dout, offset_peso
-                    )
-                    if peso_raw is not None:
-                        publicar(cliente, TOPICO_PESO_RAW, peso_raw)
-                        publicar(cliente, TOPICO_PESO_G, peso_g)
-                        print("HX711 RAW:", peso_raw, "Peso:", peso_g, "g")
+                            publicar(cliente, TOPICO_OBJETO, "OBJETO_DETECTADO")
+                            print("Objeto cercano:", distancia, "cm")
+                            patron_buzzer("OBJETO")
+                        elif objeto_presente is True and lecturas_libre >= LECTURAS_CONFIRMACION:
+                            objeto_presente = False
+                            publicar(cliente, TOPICO_OBJETO, "ZONA_LIBRE")
                     else:
-                        print("HX711 sin lectura; revisar cableado/alimentacion")
+                        lecturas_cerca = 0
+                        lecturas_libre = 0
 
-                print("PIR:", estado_pir, "LDR:", nivel_ldr,
-                      "Distancia:", distancia)
+                    if sensor_peso is not None:
+                        peso_raw, peso_g = leer_peso_hx711(
+                            sensor_peso, pin_hx711_dout, offset_peso
+                        )
+                        if peso_raw is not None:
+                            publicar(cliente, TOPICO_PESO_RAW, peso_raw)
+                            publicar(cliente, TOPICO_PESO_G, peso_g)
+                            print("HX711 RAW:", peso_raw, "Peso:", peso_g, "g")
+                            ultimo_peso = peso_g
+                            if detectar_paquete(peso_g):
+                                publicar(cliente, TOPICO_PAQUETE, "DEPOSITO_DETECTADO")
+                                print("Deposito detectado; aumento de peso:", round(peso_g - base_entrega, 1), "g")
+                                patron_buzzer("PAQUETE")
+                        else:
+                            ultimo_peso = None
+                            detectar_paquete(None)
+                            print("HX711: muestra insuficiente o fuera de rango; no publicada")
 
-            # Modo AUTO: mantener el foco tras un pulso breve del PIR.
-            # Si vuelve la claridad, apagar sin esperar el temporizador.
-            movimiento_reciente = (
-                ultima_deteccion_pir is not None
-                and time.ticks_diff(ahora, ultima_deteccion_pir) < TIEMPO_FOCO_MS
-            )
-            if modo_rele == b"ON":
-                deseado = 1
-            elif modo_rele == b"OFF":
-                deseado = 0
-            else:
-                deseado = 1 if (movimiento_reciente and oscuro) else 0
+                    print("PIR:", estado_pir, "LDR:", nivel_ldr,
+                          "Distancia:", distancia)
 
-            if deseado != estado_rele:
-                estado_rele = deseado
-                rele.value(RELE_ON if estado_rele else RELE_OFF)
-                publicar(cliente, TOPICO_RELE_ESTADO, estado_rele)
-                print("Rele:", "ON" if estado_rele else "OFF")
+                # Modo AUTO: oscuridad Y movimiento reciente.
+                # La claridad apaga el foco sin esperar al temporizador PIR.
+                movimiento_reciente = (
+                    ultima_deteccion_pir is not None
+                    and time.ticks_diff(ahora, ultima_deteccion_pir) < TIEMPO_FOCO_MS
+                )
+                if modo_rele == b"ON":
+                    deseado = 1
+                elif modo_rele == b"OFF":
+                    deseado = 0
+                else:
+                    deseado = 1 if (movimiento_reciente and oscuro) else 0
 
-            if estado_puerta != puerta_publicada:
-                publicar(cliente, TOPICO_PUERTA_ESTADO, estado_puerta)
-                puerta_publicada = estado_puerta
+                if deseado != estado_rele:
+                    estado_rele = deseado
+                    rele.value(RELE_ON if estado_rele else RELE_OFF)
+                    publicar(cliente, TOPICO_RELE_ESTADO, estado_rele)
+                    print("Rele:", "ON" if estado_rele else "OFF")
 
-            time.sleep_ms(100)
+                if estado_puerta != puerta_publicada:
+                    publicar(cliente, TOPICO_PUERTA_ESTADO, estado_puerta)
+                    puerta_publicada = estado_puerta
+
+                time.sleep_ms(100)
+
+            except (OSError, MQTTException) as error:
+                print("Conexion/error de E/S:", repr(error))
+                # Rele y buzzer apagados durante la reconexion. No mover servo.
+                rele.value(RELE_OFF)
+                buzzer.off()
+                estado_rele = 0
+                modo_rele = b"AUTO"
+                oscuro = False
+                ultima_deteccion_pir = None
+                cerrar_cliente(cliente)
+                cliente = None
+                print("Reintentando conexion en 3 segundos...")
+                time.sleep_ms(REINTENTO_MS)
 
     finally:
         # Ante parada/error, el rele se desactiva.
         buzzer.off()
         rele.value(RELE_OFF)
         servo.duty_u16(0)
-        if cliente is not None:
-            try:
-                cliente.disconnect()
-            except Exception:
-                pass
+        cerrar_cliente(cliente)
 
 
 try:
     iniciar()
+except KeyboardInterrupt:
+    print("SafeDrop detenido")
 finally:
     servo.deinit()

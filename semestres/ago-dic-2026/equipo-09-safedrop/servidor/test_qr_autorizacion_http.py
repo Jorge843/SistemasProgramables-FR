@@ -1,3 +1,7 @@
+# Proyecto: SafeDrop | Equipo 09
+# Objetivo: Probar vigencia y uso unico de los pases QR.
+# Integrantes: Alan Medina Rivas - 23240436; Victor Hugo Ojeda Cabrera - 23240390
+# Sistemas Programables - ISC TecNM Leon | ago-dic-2026
 """Pruebas sin placa ni red; py -m unittest test_qr_autorizacion_http.py"""
 import tempfile
 import unittest

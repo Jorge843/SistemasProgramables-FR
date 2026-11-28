@@ -8,3 +8,5 @@ qr_autorizado*.png
 ultima_foto.bmp
 vista_safedrop_corregida.jpg
 __pycache__/
+qr_*.png
+ultima_evidencia.bmp

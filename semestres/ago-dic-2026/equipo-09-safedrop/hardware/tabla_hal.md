@@ -3,8 +3,7 @@
 **Integrantes:** Alan Medina Rivas (23240436) · Victor Hugo Ojeda Cabrera (23240390)
 
 **Semestre:** ago-dic-2026 · **Estado:** pines del montaje integrado
-definidos. Los componentes individuales se probaron por separado; falta
-comprobar su funcionamiento simultáneo.
+definidos. El equipo reportó 11/11 pruebas integradas aprobadas. Umbral 17/18 cm pendiente de validación física.
 
 ## Hardware integrado
 
@@ -17,7 +16,7 @@ comprobar su funcionamiento simultáneo.
 | 5 | Servo SG90 | Actuador cerradura | GPIO23 PWM | `safedrop/estado/puerta` | `safedrop/puerta/cmd` | ABRIR/CERRAR mediante MQTT reportados |
 | 6 | Buzzer activo 3.3 V | Actuador aviso | GPIO25 | `safedrop/eventos/objeto` (evento del sistema) | `safedrop/buzzer/cmd` | Probado individualmente por MQTT |
 | 7 | Iluminacion de demostracion | Carga del relé, **fuera de protoboard** | Sin GPIO directo; se conmuta por relé | — | — | Sustituir por carga de iluminacion de bajo voltaje |
-| 8 | ESP32-S3 + OV3660 | Visión, MCU separado | No comparte GPIO con ESP32 de control | Captura RGB565 por TCP al servidor | — | Cámara y QR probados; puente MQTT por integrar |
+| 8 | ESP32-S3 + OV3660 | Visión, MCU separado | No comparte GPIO con ESP32 de control | `safedrop/camara/foto`, `safedrop/camara/evidencia` | `safedrop/camara/cmd` | MQTT/HTTP y QR integrados |
 | 9 | Celda de carga 5 kg + HX711 | **Sensor no convencional** | GPIO32 DT / GPIO33 SCK | `safedrop/sensores/peso_raw` (cuentas sin calibrar) | — | **Recibido**; driver y prueba añadidos, prueba y calibracion preliminar reportadas |
 
 **Sensor no convencional confirmado:** celda de carga de 5 kg con modulo HX711. DOUT GPIO32 y SCK GPIO33; se reporto tara y calibracion preliminar por MQTT.
@@ -37,7 +36,7 @@ comprobar su funcionamiento simultáneo.
 - **LDR:** AO → GPIO34; DO sin conectar.
 - **Relé:** IN1 → GPIO26, IN2 sin usar; módulo probado activo en LOW.
 - **Servo SG90:** señal naranja → GPIO23, rojo → +5 V regulados, marrón → GND compartido.
-  Posiciones programadas inicialmente 0° (cerrado), 90° (abierto).
+  Pulsos actuales: 1500 us (cerrado), 2200 us (abierto).
 - **HX711:** VCC → 3V3 (si admite 3.3 V), GND → común, DOUT/DT → GPIO32,
   SCK → GPIO33. Barra de carga: rojo → E+, negro → E-, blanco → A-, verde → A+,
   según los colores indicados en el kit. Montar un extremo fijo y otro en plataforma.
@@ -54,8 +53,8 @@ la inspección eléctrica del montaje definitivo sigue siendo necesaria.
 - PIR + LDR en modo AUTO → relé de iluminación. Se mantiene encendido
   30 segundos desde el último movimiento mientras permanezca oscuro;
   nueva detección reinicia el tiempo. Un retorno de luz lo apaga.
-- HC-SR04 cerca de objeto nuevo (≤15 cm tras 2 lecturas)
-  → buzzer de 250 ms y evento MQTT.
+- HC-SR04 cerca de objeto nuevo (≤17 cm tras 2 lecturas; zona libre ≥18 cm)
+  → buzzer de 500 ms y evento MQTT.
 - Relé admite `AUTO`, `ON`, `OFF`.
 - Servo admite `ABRIR`, `CERRAR`.
 - Buzzer admite `ON` y `OFF`.
@@ -63,7 +62,7 @@ la inspección eléctrica del montaje definitivo sigue siendo necesaria.
   cuentas sin calibrar en `safedrop/sensores/peso_raw`. Los gramos requieren
   tara y calibración con masa conocida.
 
-Los umbrales LDR 3000/2500 y distancias 15/20 cm son
+Los umbrales LDR 3000/2500 y distancias 17/18 cm son
 valores iniciales para calibración. No existe actualmente un sensor
 que confirme que la puerta alcanzó el ángulo ordenado.
 
@@ -72,24 +71,25 @@ que confirme que la puerta alcanzó el ángulo ordenado.
 - [x] PIR, LDR, HC-SR04, relé y buzzer probados individualmente
 - [x] SG90 con movimiento físico probado
 - [x] Código conjunto de sensores y actuadores; interfaz HX711 opcional incluida
-- [ ] Validar funcionamiento simultáneo del circuito completo
+- [x] Validar funcionamiento simultáneo del circuito de control y cámara (reportado)
 - [ ] Verificar alimentación y torque del SG90 en la cerradura
 - [x] Prueba unitaria del relé y foco con caja de protección, reportada por el equipo
 - [ ] Revisar el aislamiento y el cableado del conjunto definitivo del foco
 - [x] Recibir el módulo HX711 y la celda de carga de 5 kg
 - [ ] Soldar pines si corresponde, conectar y probar lecturas del HX711
-- [ ] Conectar decisión QR del servidor Python al tópico del SG90
+- [x] Conectar decisión QR del servidor Python al tópico del SG90
 - [ ] Montar mecánicamente la celda y calibrar con masa conocida
 - [ ] Agregar fotos del circuito, esquema y evidencia de MQTT
 
 La cámara ESP32-S3 se alimenta por USB aparte y envía imágenes
-por Wi-Fi al servidor Python. Su flujo TCP de imágenes ya fue probado;
-el MQTT de autorización y Firebase siguen en desarrollo.
+por Wi-Fi al servidor Python. El flujo MQTT/HTTP y QR está probado; Firebase sigue pendiente.
 
 ## Actualizacion de integracion reportada
 
 - HX711: los topicos `safedrop/sensores/peso_raw` y `safedrop/sensores/peso_g` publican lecturas; factor provisional 385.56 cuentas/g.
 - Camara S3: `safedrop/camara/cmd` (FOTO), `safedrop/camara/estado` y `safedrop/camara/foto` (URL BMP).
-- Servo: `safedrop/puerta/cmd` (ABRIR/CERRAR) envia una solicitud de foto despues de abrir; **eso no constituye autorizacion previa**.
-- Puente Python: tiene validador QR previo a ABRIR, aun pendiente de prueba extremo a extremo.
+- Servo: `safedrop/puerta/cmd` (ABRIR/CERRAR) envia EVIDENCIA despues de abrir; **eso no constituye autorizacion previa**.
+- Puente Python: tiene validador QR previo a ABRIR, probado de extremo a extremo con QR válido y reutilizado.
 - Para la demostracion se usara iluminacion de bajo voltaje. Aviso en [media/README.md](../media/README.md).
+
+- Buzzer: patrones OBJETO, AUTORIZADO, RECHAZADO y PAQUETE. Tara manual HX711 y evento de depósito probados parcialmente según README.

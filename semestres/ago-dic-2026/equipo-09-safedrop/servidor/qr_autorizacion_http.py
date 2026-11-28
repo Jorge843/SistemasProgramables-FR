@@ -1,3 +1,7 @@
+# Proyecto: SafeDrop | Equipo 09
+# Objetivo: Validar y consumir pases de un uso en SQLite.
+# Integrantes: Alan Medina Rivas - 23240436; Victor Hugo Ojeda Cabrera - 23240390
+# Sistemas Programables - ISC TecNM Leon | ago-dic-2026
 """Pases QR temporales y de un solo uso para demostracion local SafeDrop."""
 import secrets
 import sqlite3
