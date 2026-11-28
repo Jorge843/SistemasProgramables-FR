@@ -1,6 +1,6 @@
 # ============================================
 # Proyecto:  SafeDrop
-# Archivo:   safedrop_integrado_v3_3.py
+# Archivo:   safedrop_integrado_v3_4.py
 # Objetivo:  Integrar PIR, LDR, HC-SR04, rele, buzzer, SG90 y HX711 por MQTT.
 # Equipo:    09
 # Integrantes:
@@ -18,7 +18,7 @@
 # HX711: usa la misma libreria hx711.py de la prueba unitaria exitosa.
 # El QR aun se valida en el servidor; este programa solo recibe
 # comandos. No publicar ABRIR basandose unicamente en un QR leido.
-print(">>> ARRANCANDO SAFEDROP INTEGRADO V3.3 <<<")
+print(">>> ARRANCANDO SAFEDROP INTEGRADO V3.4 <<<")
 import network
 import time
 import machine
@@ -94,6 +94,8 @@ LECTURAS_CONFIRMACION = 2
 # Pulsos comprobados en la prueba unitaria del servo.
 PULSO_CERRADO_US = 1500
 PULSO_ABIERTO_US = 2200
+# Bloqueo del seguro (no mueve la puerta). Validar mecanismo sin manos cerca.
+TIEMPO_BLOQUEO_MS = 10000
 
 CLIENT_ID = b"sd_control_" + ubinascii.hexlify(machine.unique_id())
 KEEPALIVE = 60
@@ -110,6 +112,7 @@ base_entrega = None
 paquete_confirmado = False
 peso_candidato = None
 muestras_paquete = 0
+inicio_bloqueo = None
 
 
 def conectar_wifi():
@@ -287,7 +290,8 @@ def patron_buzzer(nombre):
 
 
 def reiniciar_entrega():
-    global base_entrega, paquete_confirmado, peso_candidato, muestras_paquete
+    global base_entrega, paquete_confirmado, peso_candidato, muestras_paquete, inicio_bloqueo
+    inicio_bloqueo = None
     base_entrega = None
     paquete_confirmado = False
     peso_candidato = None
@@ -318,6 +322,33 @@ def mover_servo(pulso_us):
         raise ValueError("Pulso fuera del rango de prueba")
     servo.duty_ns(pulso_us * 1000)
     print("Servo:", pulso_us, "us")
+
+
+def programar_bloqueo():
+    global inicio_bloqueo
+    inicio_bloqueo = time.ticks_ms()
+    print("Seguro: bloqueo automatico en 10 segundos")
+
+
+def revisar_bloqueo():
+    global estado_puerta
+    if inicio_bloqueo is None or estado_puerta != "ABIERTA" or not paquete_confirmado:
+        return False
+    if time.ticks_diff(time.ticks_ms(), inicio_bloqueo) < TIEMPO_BLOQUEO_MS:
+        return False
+    # No confundir el seguro ordenado con la posicion fisica de la puerta.
+    mover_servo(PULSO_CERRADO_US)
+    estado_puerta = "CERRADA"
+    reiniciar_entrega()
+    print("Seguro: bloqueo automatico ordenado")
+    return True
+
+
+def cancelar_bloqueo():
+    global inicio_bloqueo
+    if inicio_bloqueo is not None:
+        inicio_bloqueo = None
+        print("Bloqueo automatico cancelado por error de conexion; usar CERRAR manual")
 
 
 def recibir_mensaje(topico, mensaje):
@@ -361,6 +392,9 @@ def recibir_mensaje(topico, mensaje):
                 base_entrega = ultimo_peso
                 if base_entrega is None:
                     print("Sin peso previo valido: no se confirmara deposito en esta apertura")
+            elif paquete_confirmado and inicio_bloqueo is not None:
+                # Una nueva orden ABRIR durante la espera concede otros 10 s.
+                programar_bloqueo()
 
         elif mensaje == b"CERRAR":
             mover_servo(PULSO_CERRADO_US)
@@ -504,6 +538,7 @@ def iniciar():
                                 publicar(cliente, TOPICO_PAQUETE, "DEPOSITO_DETECTADO")
                                 print("Deposito detectado; aumento de peso:", round(peso_g - base_entrega, 1), "g")
                                 patron_buzzer("PAQUETE")
+                                programar_bloqueo()
                         else:
                             ultimo_peso = None
                             detectar_paquete(None)
@@ -531,6 +566,8 @@ def iniciar():
                     publicar(cliente, TOPICO_RELE_ESTADO, estado_rele)
                     print("Rele:", "ON" if estado_rele else "OFF")
 
+                revisar_bloqueo()
+
                 if estado_puerta != puerta_publicada:
                     publicar(cliente, TOPICO_PUERTA_ESTADO, estado_puerta)
                     puerta_publicada = estado_puerta
@@ -540,6 +577,7 @@ def iniciar():
             except (OSError, MQTTException) as error:
                 print("Conexion/error de E/S:", repr(error))
                 # Rele y buzzer apagados durante la reconexion. No mover servo.
+                cancelar_bloqueo()
                 rele.value(RELE_OFF)
                 buzzer.off()
                 estado_rele = 0

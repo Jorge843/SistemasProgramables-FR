@@ -3,7 +3,7 @@
 **Integrantes:** Alan Medina Rivas (23240436) · Victor Hugo Ojeda Cabrera (23240390)
 
 **Semestre:** ago-dic-2026 · **Estado:** pines del montaje integrado
-definidos. El equipo reportó 6/6 pruebas IA y 11/11 de entrega con IA aprobadas; umbral 17 cm comprobado.
+definidos. El equipo reportó 6/6 pruebas IA, 11/11 de entrega con IA y 7/7 de bloqueo automático aprobadas; umbral 17 cm comprobado.
 
 ## Hardware integrado
 
@@ -88,10 +88,12 @@ por Wi-Fi al servidor Python. El flujo MQTT/HTTP y QR está probado; Firebase si
 
 - HX711: los topicos `safedrop/sensores/peso_raw` y `safedrop/sensores/peso_g` publican lecturas; factor provisional 385.56 cuentas/g.
 - Camara S3: `safedrop/camara/cmd` (FOTO / IA:<identificador>), `safedrop/camara/estado` y `safedrop/camara/foto` (URL BMP).
-- Servo: `safedrop/puerta/cmd` (ABRIR/CERRAR) no solicita fotografía al abrir; el cierre sigue siendo manual.
+- Servo: `safedrop/puerta/cmd` (ABRIR/CERRAR) no solicita fotografía al abrir; bloqueo automático 10 s tras depósito confirmado. La puerta se cierra manualmente.
 - Puente Python: tiene validador QR previo a ABRIR, probado de extremo a extremo con QR válido y reutilizado.
 - Para la demostracion se usara iluminacion de bajo voltaje. Aviso en [media/README.md](../media/README.md).
 
 - Buzzer: patrones OBJETO, AUTORIZADO, RECHAZADO, PAQUETE y PERSONA. Evento de depósito probado según el equipo; tara manual y calibración de peso requieren verificación adicional.
 
 - IA: PIR → captura independiente de la ESP32-S3 → YOLO11n en PC → `safedrop/ia/resultado` → aviso PERSONA por MQTT. No modifica la autorización QR.
+
+- Seguro SG90: El SG90 acciona únicamente el seguro (no mueve la puerta). Después del depósito confirmado por HX711 y del pitido largo, espera 10 s y ordena bajar el seguro. Sin depósito, permanece desbloqueado. El comando CERRAR manual cancela la espera; si se detecta error de conexión/E/S durante la espera, se cancela el bloqueo automático y se requiere CERRAR manual. El equipo confirmó que puede cerrar manualmente la puerta incluso con el seguro abajo y que queda bloqueada. Sin sensor de posición, el sistema no verifica electrónicamente que la puerta esté cerrada ni que el seguro haya encajado.

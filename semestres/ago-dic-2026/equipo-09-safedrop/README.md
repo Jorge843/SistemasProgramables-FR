@@ -19,10 +19,14 @@ Se conserva la estructura de desarrollo; la reorganización final de HAL, Servid
 
 | Módulo | Versión publicada |
 |---|---|
-| ESP32 estándar | [safedrop_integrado.py](firmware/esp32-control/safedrop_integrado.py), V3.3 (17/18 cm, cinco avisos, sin captura de apertura) |
+| ESP32 estándar | [safedrop_integrado.py](firmware/esp32-control/safedrop_integrado.py), V3.4 (17/18 cm, cinco avisos y bloqueo automático tras depósito) |
 | ESP32-S3 | [main.py](firmware/esp32s3-vision/main.py), V3.6 (QR e IA independientes) |
 | Servidor PC | [servidor_safedrop_ia.py](servidor/servidor_safedrop_ia.py), utiliza [puente_camara_http.py](servidor/puente_camara_http.py) |
 | QR | [generar_qr_http.py](servidor/generar_qr_http.py), SQLite y pruebas unitarias |
+
+### Bloqueo automático del seguro
+
+**7/7 pruebas físicas aprobadas según el equipo.** El SG90 acciona únicamente el seguro (no mueve la puerta). Después del depósito confirmado por HX711 y del pitido largo, espera 10 s y ordena bajar el seguro. Sin depósito, permanece desbloqueado. El comando CERRAR manual cancela la espera; si se detecta error de conexión/E/S durante la espera, se cancela el bloqueo automático y se requiere CERRAR manual. El equipo confirmó que puede cerrar manualmente la puerta incluso con el seguro abajo y que queda bloqueada. Sin sensor de posición, el sistema no verifica electrónicamente que la puerta esté cerrada ni que el seguro haya encajado.
 
 ## Hardware y HAL
 
@@ -69,7 +73,7 @@ Todos los tópicos tienen prefijo safedrop/.
 | rele/cmd | AUTO / ON / OFF |
 | estado/rele | 0/1 |
 | puerta/cmd | ABRIR / CERRAR |
-| estado/puerta | SIN_CALIBRAR / ABIERTA / CERRADA (posición ordenada) |
+| estado/puerta | SIN_CALIBRAR / ABIERTA / CERRADA (orden al seguro; no posición medida de la puerta) |
 | buzzer/cmd | ON / OFF / OBJETO / AUTORIZADO / RECHAZADO / PAQUETE / PERSONA |
 | eventos/objeto | OBJETO_DETECTADO / ZONA_LIBRE |
 | eventos/qr | SIN_QR / AUTORIZADO / RECHAZADO |
@@ -92,7 +96,7 @@ Monitor general:
 
 - Validar YOLO con personas reales, diferentes distancias, ángulos e iluminación; evaluar falsos positivos y negativos. El umbral provisional es 25%. Detectar una figura no autentica al repartidor ni distingue necesariamente una foto de una persona real.
 - Comprobar exactitud de peso, estabilidad prolongada y rechazo físico de QR desconocidos/caducados.
-- Cierre automático seguro, Firebase, dashboard general y montaje definitivo sin protoboard.
+- Firebase, dashboard general y montaje definitivo sin protoboard. Validar estabilidad del seguro y comportamiento ante fallos de conexión.
 - Organización final, reporte técnico con roles/problemas/conclusiones individuales, fotos y video máximo seis minutos.
 
 **Limitaciones:** prototipo de LAN controlada, sin autenticación fuerte de MQTT/HTTP. No exponer al exterior. El SG90 no tiene sensor de posición; ABIERTA/CERRADA es una orden, no una verificación física. No publicar configuraciones privadas, pases, bases de datos ni imágenes sensibles. Utilizar iluminación de bajo voltaje en demostraciones y respetar [media/README.md](media/README.md).
