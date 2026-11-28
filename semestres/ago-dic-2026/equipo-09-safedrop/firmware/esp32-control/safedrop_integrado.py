@@ -1,6 +1,6 @@
 # ============================================
 # Proyecto:  SafeDrop
-# Archivo:   safedrop_integrado.py (V3.1)
+# Archivo:   safedrop_integrado_v3_3.py
 # Objetivo:  Integrar PIR, LDR, HC-SR04, rele, buzzer, SG90 y HX711 por MQTT.
 # Equipo:    09
 # Integrantes:
@@ -18,7 +18,7 @@
 # HX711: usa la misma libreria hx711.py de la prueba unitaria exitosa.
 # El QR aun se valida en el servidor; este programa solo recibe
 # comandos. No publicar ABRIR basandose unicamente en un QR leido.
-print(">>> ARRANCANDO SAFEDROP INTEGRADO V3.1 <<<")
+print(">>> ARRANCANDO SAFEDROP INTEGRADO V3.3 <<<")
 import network
 import time
 import machine
@@ -71,7 +71,6 @@ TOPICO_PUERTA_CMD = b"safedrop/puerta/cmd"
 TOPICO_RELE_ESTADO = b"safedrop/estado/rele"
 TOPICO_PUERTA_ESTADO = b"safedrop/estado/puerta"
 TOPICO_OBJETO = b"safedrop/eventos/objeto"
-TOPICO_CAMARA_CMD = b"safedrop/camara/cmd"
 TOPICO_QR = b"safedrop/eventos/qr"
 TOPICO_PESO_CMD = b"safedrop/peso/cmd"
 TOPICO_PESO_ESTADO = b"safedrop/estado/peso"
@@ -89,7 +88,7 @@ TIEMPO_FOCO_MS = 30000
 
 # Umbrales iniciales de mesa; ajustar al instalar.
 OBJETO_CERCA_CM = 17
-OBJETO_LIBRE_CM = 18  # Histeresis de 1 cm; verificar zona libre en montaje final.
+OBJETO_LIBRE_CM = 18  # Histeresis: confirmar zona libre en montaje.
 LECTURAS_CONFIRMACION = 2
 
 # Pulsos comprobados en la prueba unitaria del servo.
@@ -277,6 +276,7 @@ def patron_buzzer(nombre):
         "AUTORIZADO": (150, 150),
         "RECHAZADO": (150, 150, 150),
         "PAQUETE": (1000,),
+        "PERSONA": (80, 80, 80, 80),  # Aviso IA, no autoriza acceso.
     }
     duraciones = patrones.get(nombre, ())
     print("Buzzer evento:", nombre)
@@ -334,7 +334,7 @@ def recibir_mensaje(topico, mensaje):
             pitido(1000)
         elif mensaje == b"OFF":
             buzzer.off()
-        elif mensaje in (b"OBJETO", b"AUTORIZADO", b"RECHAZADO", b"PAQUETE"):
+        elif mensaje in (b"OBJETO", b"AUTORIZADO", b"RECHAZADO", b"PAQUETE", b"PERSONA"):
             patron_buzzer(mensaje.decode())
 
     elif topico == TOPICO_QR:
@@ -361,9 +361,6 @@ def recibir_mensaje(topico, mensaje):
                 base_entrega = ultimo_peso
                 if base_entrega is None:
                     print("Sin peso previo valido: no se confirmara deposito en esta apertura")
-                # La V3.2 de la camara guarda evidencia aparte del QR.
-                cliente.publish(TOPICO_CAMARA_CMD, b"EVIDENCIA")
-                print("Fotografia de evidencia solicitada a la camara")
 
         elif mensaje == b"CERRAR":
             mover_servo(PULSO_CERRADO_US)

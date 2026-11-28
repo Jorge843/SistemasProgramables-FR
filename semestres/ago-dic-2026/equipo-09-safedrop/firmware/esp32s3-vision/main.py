@@ -1,6 +1,6 @@
 # Proyecto: SafeDrop | Equipo 09
 # Archivo: main.py (ESP32-S3 CAM)
-# Objetivo: Captura QR y evidencia separadas por MQTT/HTTP; vista previa para encuadre.
+# Objetivo: Capturas QR e IA independientes por MQTT/HTTP; vista previa para encuadre.
 # Integrantes: Alan Medina Rivas - 23240436; Victor Hugo Ojeda Cabrera - 23240390
 # Sistemas Programables - ISC TecNM Leon | ago-dic-2026
 
@@ -17,7 +17,7 @@ from umqtt.simple import MQTTClient
 # ==========================================
 # SAFEDROP - ESP32-S3 CAM
 # OV3660 + MQTT + INTERFAZ WEB
-# VERSION 3.4 - VISTA LIGERA A COLOR Y DIAGNOSTICO HTTP
+# VERSION 3.6 - SOLO CAPTURAS QR E IA; VISTA SIN CAMBIOS
 # ==========================================
 
 # Red local: credenciales solo en config.py privado, ignorado por Git.
@@ -32,7 +32,7 @@ MQTT_PUERTO = 1883
 TOPICO_CMD = b"safedrop/camara/cmd"
 TOPICO_ESTADO = b"safedrop/camara/estado"
 TOPICO_FOTO = b"safedrop/camara/foto"
-TOPICO_EVIDENCIA = b"safedrop/camara/evidencia"
+TOPICO_IA = b"safedrop/camara/ia"
 
 # CAMARA OV3660
 ANCHO = 320
@@ -45,7 +45,7 @@ COLOR5 = bytes([i * 255 // 31 for i in range(32)])
 COLOR6 = bytes([i * 255 // 63 for i in range(64)])
 
 ARCHIVO_FOTO = "ultima_foto.bmp"
-ARCHIVO_EVIDENCIA = "ultima_evidencia.bmp"
+ARCHIVO_IA = "ultima_ia.bmp"
 
 # TIEMPOS MQTT EN MILISEGUNDOS
 INTERVALO_RECONEXION = 5000
@@ -57,7 +57,7 @@ HTTP_MAX_CABECERA = 8192
 
 # VARIABLES GLOBALES
 foto_pendiente = False
-evidencia_pendiente = False
+ia_pendiente = None
 numero_foto = 0
 
 
@@ -95,7 +95,7 @@ def conectar_wifi():
 # ==========================================
 
 def recibir_mensaje(topico, mensaje):
-    global foto_pendiente, evidencia_pendiente
+    global foto_pendiente, ia_pendiente
 
     print("MQTT recibido:", topico, mensaje)
 
@@ -105,9 +105,11 @@ def recibir_mensaje(topico, mensaje):
             foto_pendiente = True
 
             print("Orden FOTO recibida")
-        elif mensaje.strip().upper() == b"EVIDENCIA":
-            evidencia_pendiente = True
-            print("Orden EVIDENCIA recibida")
+        elif mensaje.startswith(b"IA:"):
+            identificador = mensaje[3:]
+            if len(identificador) == 12 and all(c in b"0123456789abcdef" for c in identificador):
+                ia_pendiente = identificador
+                print("Orden IA recibida:", identificador)
 
 
 # ==========================================
@@ -163,7 +165,7 @@ def guardar_fotografia(cam, ruta=ARCHIVO_FOTO):
     inicio_captura = time.ticks_ms()
     try:
         foto = cam.capture()
-        print("Captura QR/evidencia:", time.ticks_diff(time.ticks_ms(), inicio_captura), "ms")
+        print("Captura QR/IA:", time.ticks_diff(time.ticks_ms(), inicio_captura), "ms")
     except Exception as error:
         print("Error de captura:", repr(error))
         return False
@@ -250,7 +252,8 @@ def guardar_fotografia(cam, ruta=ARCHIVO_FOTO):
         gc.collect()
 
     print("Conversion y guardado BMP:", time.ticks_diff(time.ticks_ms(), inicio_conversion), "ms")
-    numero_foto += 1
+    if ruta != ARCHIVO_IA:
+        numero_foto += 1
 
     print("Fotografia guardada:", ruta)
     print("Numero de foto:", numero_foto)
@@ -485,21 +488,22 @@ def enviar_archivo(cliente, ruta=ARCHIVO_FOTO):
 # ==========================================
 
 def main():
-    global foto_pendiente, evidencia_pendiente
+    global foto_pendiente, ia_pendiente
 
     cam = None
     mqtt = None
     servidor = None
 
     aviso_pendiente = False
-    aviso_evidencia = False
+    ia_guardada = None
+    aviso_ia = None
 
     ultimo_intento_mqtt = time.ticks_ms()
     ultimo_ping = time.ticks_ms()
     ultimo_intento_wifi = time.ticks_ms()
 
     print("==============================")
-    print(" SAFEDROP CAMARA MQTT + WEB V3.4")
+    print(" SAFEDROP CAMARA MQTT + WEB V3.6")
     print("==============================")
 
     try:
@@ -564,7 +568,7 @@ def main():
         print("Servidor web listo")
         print("http://" + ip)
 
-        print("Esperando ordenes FOTO / EVIDENCIA...")
+        print("Esperando ordenes FOTO / IA...")
 
         # ----------------------------------
         # BUCLE PRINCIPAL
@@ -710,21 +714,24 @@ def main():
                         time.ticks_ms()
                     )
 
-            # Las evidencias nunca sobrescriben el archivo del QR ni
-            # publican en el topico que escucha el validador.
-            if evidencia_pendiente and mqtt is not None and not aviso_pendiente:
-                evidencia_pendiente = False
-                if guardar_fotografia(cam, ARCHIVO_EVIDENCIA):
-                    aviso_evidencia = True
-
-            if aviso_evidencia and mqtt is not None:
+            # IA independiente: el QR conserva prioridad sobre la captura IA.
+            if (ia_pendiente is not None and mqtt is not None
+                    and not aviso_pendiente and not foto_pendiente):
+                identificador = ia_pendiente
+                ia_pendiente = None
+                ia_guardada = None
+                aviso_ia = None
+                if guardar_fotografia(cam, ARCHIVO_IA):
+                    ia_guardada = identificador
+                    aviso_ia = identificador
+            if aviso_ia is not None and mqtt is not None:
                 try:
-                    url = "http://" + ip + "/evidencia.bmp"
-                    mqtt.publish(TOPICO_EVIDENCIA, url.encode())
-                    print("URL evidencia publicada:", url)
-                    aviso_evidencia = False
+                    url = "http://" + ip + "/ia/" + aviso_ia.decode() + ".bmp"
+                    mqtt.publish(TOPICO_IA, url.encode())
+                    print("URL IA publicada:", url)
+                    aviso_ia = None
                 except OSError as e:
-                    print("Error al publicar evidencia:", repr(e))
+                    print("Error al publicar IA:", repr(e))
                     try:
                         mqtt.disconnect()
                     except Exception:
@@ -783,9 +790,12 @@ def main():
                     fase_http = "envio foto QR"
                     enviar_archivo(cliente)
 
-                elif ruta == b"/evidencia.bmp":
-                    fase_http = "envio evidencia"
-                    enviar_archivo(cliente, ARCHIVO_EVIDENCIA)
+                elif ruta.startswith(b"/ia/"):
+                    fase_http = "envio foto IA"
+                    if ia_guardada is not None and ruta == b"/ia/" + ia_guardada + b".bmp":
+                        enviar_archivo(cliente, ARCHIVO_IA)
+                    else:
+                        enviar_error(cliente, "404 Not Found")
 
                 # CONSULTAR ESTADO
                 elif ruta == b"/estado":

@@ -9,19 +9,19 @@
 
 ## Objetivo
 
-Desarrollar un buzón inteligente que facilite la recepción de paquetes mediante sensores, autorización QR de un solo uso, control MQTT y registro de evidencias. La IA, Firebase y la interfaz general de administración son las siguientes etapas.
+Desarrollar un buzón inteligente que facilite la recepción de paquetes mediante sensores, autorización QR de un solo uso, control MQTT y registro de evidencias. La detección de personas mediante YOLO complementa la llegada del repartidor. Firebase y la interfaz general de administración son las siguientes etapas.
 
 ## Estado al 27 de noviembre de 2026
 
-El equipo reportó **11/11 pruebas de integración aprobadas**: PIR, LDR/foco, cuatro patrones de buzzer, vista previa, proximidad, autorización QR, apertura SG90, evidencia separada, detección de depósito HX711, confirmación sonora y rechazo de QR reutilizado. La calibración de proximidad se actualiza a 17 cm con liberación a 18 cm; falta comprobar ese último ajuste en el montaje.
+El equipo reportó **6/6 pruebas de IA y 11/11 pruebas de entrega con IA aprobadas**. Se comprobó PIR → captura → YOLO → cuatro pitidos del buzzer sin mover el servo; además, vista previa, QR válido, apertura, dos pitidos de autorización, ausencia de tercera captura, proximidad a 17 cm, depósito HX711, pitido largo y rechazo de QR reutilizado. Son resultados de integración reportados por el equipo, no una certificación de seguridad ni de precisión del modelo con personas reales.
 
 Se conserva la estructura de desarrollo; la reorganización final de HAL, Servidor e Interfaz aún está pendiente. No se modifica la rama del PR docente.
 
 | Módulo | Versión publicada |
 |---|---|
-| ESP32 estándar | [safedrop_integrado.py](firmware/esp32-control/safedrop_integrado.py), V3.1 con ajuste 17/18 cm |
-| ESP32-S3 | [main.py](firmware/esp32s3-vision/main.py), V3.4 |
-| Servidor PC | [puente_camara_http.py](servidor/puente_camara_http.py) |
+| ESP32 estándar | [safedrop_integrado.py](firmware/esp32-control/safedrop_integrado.py), V3.3 (17/18 cm, cinco avisos, sin captura de apertura) |
+| ESP32-S3 | [main.py](firmware/esp32s3-vision/main.py), V3.6 (QR e IA independientes) |
+| Servidor PC | [servidor_safedrop_ia.py](servidor/servidor_safedrop_ia.py), utiliza [puente_camara_http.py](servidor/puente_camara_http.py) |
 | QR | [generar_qr_http.py](servidor/generar_qr_http.py), SQLite y pruebas unitarias |
 
 ## Hardware y HAL
@@ -30,7 +30,7 @@ PIR HC-SR501, LDR LM393, HC-SR04, relé de 5 V, buzzer, SG90, HX711 y celda de c
 
 ## Arquitectura de datos
 
-ESP32 estándar y ESP32-S3 se comunican mediante Wi-Fi con Mosquitto (PC). El servidor Python recibe la URL de una captura de autorización, descarga el BMP por HTTP, reconoce el QR, valida y consume el pase en SQLite y publica ABRIR. La apertura solicita una fotografía de evidencia independiente. La celda de carga confirma el incremento de peso con la puerta abierta. La vista previa no valida QR.
+ESP32 estándar y ESP32-S3 se comunican mediante Wi-Fi con Mosquitto (PC). El servidor Python recibe la URL de una captura de autorización, descarga el BMP por HTTP, reconoce el QR, valida y consume el pase en SQLite y publica ABRIR. En paralelo, un flanco ascendente del PIR inicia, tras 3 s de espera para la iluminación, una captura IA independiente con identificador de solicitud; YOLO11n analiza la clase person y publica el resultado. Si detecta una persona, envía PERSONA al buzzer (cuatro pitidos breves). Se limita la frecuencia a una solicitud cada 30 s y se requiere un nuevo flanco PIR. La IA no autoriza ni bloquea el QR. Solo hay dos clases de captura: QR e IA; no se toma una tercera foto al abrir. La celda de carga confirma el incremento de peso con la puerta abierta. La vista previa no valida QR.
 
 ## Instalación y ejecución
 
@@ -42,16 +42,18 @@ ESP32 estándar y ESP32-S3 se comunican mediante Wi-Fi con Mosquitto (PC). El se
 
 ```powershell
 cd semestres\ago-dic-2026\equipo-09-safedrop\servidor
-py -m pip install -r requirements.txt
-py -m unittest test_qr_autorizacion_http -v
-py generar_qr_http.py
+py -3.14 -m venv .venv_ia
+.\.venv_ia\Scripts\python.exe -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+.\.venv_ia\Scripts\python.exe -m pip install -r requirements_ia.txt
+.\.venv_ia\Scripts\python.exe -m unittest test_qr_autorizacion_http -v
+.\.venv_ia\Scripts\python.exe generar_qr_http.py
 start qr_autorizado_http.png
 $env:SAFEDROP_CAMARA_IP = "IP_ACTUAL_DE_LA_CAMARA"
 $env:SAFEDROP_BROKER_IP = "127.0.0.1"
-py puente_camara_http.py
+.\.venv_ia\Scripts\python.exe servidor_safedrop_ia.py
 ```
 
-6. Abrir la interfaz HTTP de la cámara, centrar el QR, pausar la vista previa y tomar una fotografía QR. El servidor TCP antiguo (servidor/main.py) no se ejecuta para esta integración.
+6. El PIR activa automáticamente la IA. Abrir la interfaz HTTP de la cámara, centrar el QR, pausar la vista previa y tomar una fotografía QR. Ejecutar únicamente servidor_safedrop_ia.py, no el puente QR por separado ni el servidor TCP antiguo. El modelo yolo11n.pt se descarga al primer uso. Si el modelo no carga, el QR sigue habilitado. Consultar [servidor/README.md](servidor/README.md).
 
 ## MQTT
 
@@ -68,16 +70,17 @@ Todos los tópicos tienen prefijo safedrop/.
 | estado/rele | 0/1 |
 | puerta/cmd | ABRIR / CERRAR |
 | estado/puerta | SIN_CALIBRAR / ABIERTA / CERRADA (posición ordenada) |
-| buzzer/cmd | ON / OFF / OBJETO / AUTORIZADO / RECHAZADO / PAQUETE |
+| buzzer/cmd | ON / OFF / OBJETO / AUTORIZADO / RECHAZADO / PAQUETE / PERSONA |
 | eventos/objeto | OBJETO_DETECTADO / ZONA_LIBRE |
 | eventos/qr | SIN_QR / AUTORIZADO / RECHAZADO |
 | peso/cmd | TARA (báscula vacía y puerta cerrada) |
 | estado/peso | Resultado de tara |
 | eventos/paquete | DEPOSITO_DETECTADO |
-| camara/cmd | FOTO / EVIDENCIA |
+| camara/cmd | FOTO / IA:<identificador> |
 | camara/estado | CONECTADA / DESCONECTADA |
 | camara/foto | URL /foto.bmp |
-| camara/evidencia | URL /evidencia.bmp |
+| camara/ia | URL /ia/<identificador>.bmp |
+| ia/resultado | JSON PERSONA_DETECTADA / SIN_PERSONA / ERROR_IA, con confianza y tiempo cuando corresponda |
 
 Monitor general:
 
@@ -87,8 +90,8 @@ Monitor general:
 
 ## Próximas etapas
 
-- Comprobar umbral nuevo, exactitud de peso, estabilidad prolongada y rechazo físico de QR desconocidos/caducados.
-- IA YOLO y flujo Sensor → IA → Actuador (el lector QR por sí solo no constituye IA).
+- Validar YOLO con personas reales, diferentes distancias, ángulos e iluminación; evaluar falsos positivos y negativos. El umbral provisional es 25%. Detectar una figura no autentica al repartidor ni distingue necesariamente una foto de una persona real.
+- Comprobar exactitud de peso, estabilidad prolongada y rechazo físico de QR desconocidos/caducados.
 - Cierre automático seguro, Firebase, dashboard general y montaje definitivo sin protoboard.
 - Organización final, reporte técnico con roles/problemas/conclusiones individuales, fotos y video máximo seis minutos.
 

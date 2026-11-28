@@ -1,0 +1,4 @@
+# Instalar torch y torchvision CPU por separado (ver README).
+-r requirements.txt
+requests
+ultralytics==8.4.220

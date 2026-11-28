@@ -3,7 +3,7 @@
 **Integrantes:** Alan Medina Rivas (23240436) · Victor Hugo Ojeda Cabrera (23240390)
 
 **Semestre:** ago-dic-2026 · **Estado:** pines del montaje integrado
-definidos. El equipo reportó 11/11 pruebas integradas aprobadas. Umbral 17/18 cm pendiente de validación física.
+definidos. El equipo reportó 6/6 pruebas IA y 11/11 de entrega con IA aprobadas; umbral 17 cm comprobado.
 
 ## Hardware integrado
 
@@ -16,7 +16,7 @@ definidos. El equipo reportó 11/11 pruebas integradas aprobadas. Umbral 17/18 c
 | 5 | Servo SG90 | Actuador cerradura | GPIO23 PWM | `safedrop/estado/puerta` | `safedrop/puerta/cmd` | ABRIR/CERRAR mediante MQTT reportados |
 | 6 | Buzzer activo 3.3 V | Actuador aviso | GPIO25 | `safedrop/eventos/objeto` (evento del sistema) | `safedrop/buzzer/cmd` | Probado individualmente por MQTT |
 | 7 | Iluminacion de demostracion | Carga del relé, **fuera de protoboard** | Sin GPIO directo; se conmuta por relé | — | — | Sustituir por carga de iluminacion de bajo voltaje |
-| 8 | ESP32-S3 + OV3660 | Visión, MCU separado | No comparte GPIO con ESP32 de control | `safedrop/camara/foto`, `safedrop/camara/evidencia` | `safedrop/camara/cmd` | MQTT/HTTP y QR integrados |
+| 8 | ESP32-S3 + OV3660 | Visión, MCU separado | No comparte GPIO con ESP32 de control | `safedrop/camara/foto`, `safedrop/camara/ia` | `safedrop/camara/cmd` | MQTT/HTTP, QR e IA integrados |
 | 9 | Celda de carga 5 kg + HX711 | **Sensor no convencional** | GPIO32 DT / GPIO33 SCK | `safedrop/sensores/peso_raw` (cuentas sin calibrar) | — | **Recibido**; driver y prueba añadidos, prueba y calibracion preliminar reportadas |
 
 **Sensor no convencional confirmado:** celda de carga de 5 kg con modulo HX711. DOUT GPIO32 y SCK GPIO33; se reporto tara y calibracion preliminar por MQTT.
@@ -57,7 +57,7 @@ la inspección eléctrica del montaje definitivo sigue siendo necesaria.
   → buzzer de 500 ms y evento MQTT.
 - Relé admite `AUTO`, `ON`, `OFF`.
 - Servo admite `ABRIR`, `CERRAR`.
-- Buzzer admite `ON` y `OFF`.
+- Buzzer admite `ON`, `OFF`, `OBJETO`, `AUTORIZADO`, `RECHAZADO`, `PAQUETE` y `PERSONA` (cuatro pitidos de 80 ms por IA).
 - HX711: al habilitar `HX711_HABILITADO = True` tras su prueba, publica
   cuentas sin calibrar en `safedrop/sensores/peso_raw`. Los gramos requieren
   tara y calibración con masa conocida.
@@ -87,9 +87,11 @@ por Wi-Fi al servidor Python. El flujo MQTT/HTTP y QR está probado; Firebase si
 ## Actualizacion de integracion reportada
 
 - HX711: los topicos `safedrop/sensores/peso_raw` y `safedrop/sensores/peso_g` publican lecturas; factor provisional 385.56 cuentas/g.
-- Camara S3: `safedrop/camara/cmd` (FOTO), `safedrop/camara/estado` y `safedrop/camara/foto` (URL BMP).
-- Servo: `safedrop/puerta/cmd` (ABRIR/CERRAR) envia EVIDENCIA despues de abrir; **eso no constituye autorizacion previa**.
+- Camara S3: `safedrop/camara/cmd` (FOTO / IA:<identificador>), `safedrop/camara/estado` y `safedrop/camara/foto` (URL BMP).
+- Servo: `safedrop/puerta/cmd` (ABRIR/CERRAR) no solicita fotografía al abrir; el cierre sigue siendo manual.
 - Puente Python: tiene validador QR previo a ABRIR, probado de extremo a extremo con QR válido y reutilizado.
 - Para la demostracion se usara iluminacion de bajo voltaje. Aviso en [media/README.md](../media/README.md).
 
-- Buzzer: patrones OBJETO, AUTORIZADO, RECHAZADO y PAQUETE. Tara manual HX711 y evento de depósito probados parcialmente según README.
+- Buzzer: patrones OBJETO, AUTORIZADO, RECHAZADO, PAQUETE y PERSONA. Evento de depósito probado según el equipo; tara manual y calibración de peso requieren verificación adicional.
+
+- IA: PIR → captura independiente de la ESP32-S3 → YOLO11n en PC → `safedrop/ia/resultado` → aviso PERSONA por MQTT. No modifica la autorización QR.

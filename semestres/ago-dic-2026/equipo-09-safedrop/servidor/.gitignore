@@ -10,3 +10,16 @@ vista_safedrop_corregida.jpg
 __pycache__/
 qr_*.png
 ultima_evidencia.bmp
+
+# IA: dependencias, pesos y capturas locales
+.venv_ia/
+.venv/
+*.pt
+resultados_ia_local/
+prueba_ia_*.jpg
+ultima_ia.bmp
+runs/
+# Scripts experimentales sustituidos por el servidor integrado
+prueba_ia.py
+ia_mqtt_prueba.py
+servidor_ia_qr.py
