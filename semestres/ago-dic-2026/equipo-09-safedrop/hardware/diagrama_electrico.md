@@ -80,12 +80,12 @@ Distribución confirmada: cargador negro para ESP32 estándar, EP-TA200 para ESP
 | Componente | Alimentación prevista | Terminales de señal | Estado |
 |---|---|---|---|
 | PIR HC-SR501 | Pin 5 V ESP32 y GND común | OUT → GPIO27 | GPIO y alimentación confirmados |
-| LDR LM393 | 3V3 y GND según esquema previo | AO → GPIO34; DO libre | GPIO confirmado; tensión física por verificar |
-| HC-SR04 | Pin 5 V ESP32 y GND común | GPIO18 → TRIG; ECHO → divisor → GPIO19 | Resistencias de 2 kΩ y 3 kΩ confirmadas; orden físico por verificar |
+| LDR LM393 | 3V3 y GND según esquema previo | AO → GPIO34; DO libre | GPIO confirmado; tensión nominal según diseño |
+| HC-SR04 | Pin 5 V ESP32 y GND común | GPIO18 → TRIG; ECHO → divisor → GPIO19 | Resistencias de 2 kΩ y 3 kΩ confirmadas; orden nominal representado |
 | Relé 5 V, canal 1 | Pin 5 V ESP32 y GND común | GPIO26 → IN1; IN2 libre | LOW activo; circuito de potencia fuera del esquema |
 | Buzzer activo | GPIO25 y GND, conexión directa reportada | GPIO25 | Verificar corriente nominal y compatibilidad con GPIO |
 | SG90 | 5 V independiente y GND común | Naranja → GPIO23 PWM, rojo → +5 V, marrón → GND | PWM 50 Hz; 1500 µs cerrado, 2200 µs abierto |
-| HX711 | 3V3 si módulo compatible, GND | DT → GPIO32; GPIO33 → SCK | GPIO confirmado; alimentación física por confirmar |
+| HX711 | 3V3 si módulo compatible, GND | DT → GPIO32; GPIO33 → SCK | GPIO confirmado; alimentación nominal según diseño |
 | Celda de carga 5 kg | Excitación desde HX711 | E+, E-, A+, A- | Asignación de colores según kit: rojo E+, negro E-, blanco A-, verde A+; verificar etiquetas |
 | ESP32-S3 + OV3660 | USB 5 V independiente | Conexión interna de cámara | V3.7 usa Camera() con RGB565 y QVGA; GPIO internos definidos por firmware de cámara, no por este script |
 

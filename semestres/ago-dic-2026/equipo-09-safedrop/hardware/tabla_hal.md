@@ -14,7 +14,7 @@ definidos. El equipo reportó 6/6 pruebas IA, 11/11 de entrega con IA y 7/7 de b
 | 3 | HC-SR04 | Sensor | GPIO18 TRIG / GPIO19 ECHO con divisor | `safedrop/sensores/distancia` | — | Probado individualmente por MQTT |
 | 4 | Relé 5 V 2 canales (canal 1) | Actuador iluminación | GPIO26 IN1 | `safedrop/estado/rele` | `safedrop/rele/cmd` | MQTT y modo AUTO reportados; alimentación desde pin 5 V |
 | 5 | Servo SG90 | Actuador cerradura | GPIO23 PWM | `safedrop/estado/puerta` | `safedrop/puerta/cmd` | ABRIR/CERRAR mediante MQTT reportados |
-| 6 | Buzzer activo 3.3 V | Actuador aviso | GPIO25 | `safedrop/eventos/objeto` (evento del sistema) | `safedrop/buzzer/cmd` | Directo GPIO25/GND, consumo por verificar |
+| 6 | Buzzer activo 3.3 V | Actuador aviso | GPIO25 | `safedrop/eventos/objeto` (evento del sistema) | `safedrop/buzzer/cmd` | Directo GPIO25/GND, consumo no caracterizado |
 | 7 | Iluminación | Carga del relé | Sin GPIO directo; se conmuta por relé | — | — | Circuito de potencia fuera del esquema de control |
 | 8 | ESP32-S3 + OV3660 | Visión, MCU separado | No comparte GPIO con ESP32 de control | `safedrop/camara/foto`, `safedrop/camara/ia` | `safedrop/camara/cmd` | MQTT/HTTP, QR e IA integrados |
 | 9 | Celda de carga 5 kg + HX711 | **Sensor no convencional** | GPIO32 DT / GPIO33 SCK | `safedrop/sensores/peso_raw`, `safedrop/sensores/peso_g` | `safedrop/peso/cmd` | Integrado; depósito comprobado y calibración provisional |
@@ -27,7 +27,7 @@ definidos. El equipo reportó 6/6 pruebas IA, 11/11 de entrega con IA y 7/7 de b
 - **Alimentación confirmada:** ESP32 estándar por cargador negro USB 5 V/2 A; PIR, HC-SR04 y relé desde su pin 5 V. Verificar capacidad de corriente. ESP32-S3 por EP-TA200 USB 5 V/2 A. SG90 por EP-TA800 independiente, 5 V/3 A nominales, con adaptador USB-C a USB-A; verificar tensión real. No unir positivos de fuentes. Montaje sin protoboard confirmado.
 - **GND común en baja tensión:** unir todos los GND del lado de 3.3/5 V
   con GND de ESP32, incluido el negativo de la fuente de servo.
-- **HC-SR04:** resistencias de 2 kΩ y 3 kΩ confirmadas. Disposición prevista: ECHO → 2 kΩ → nodo GPIO19 → 3 kΩ → GND; 3.0 V teóricos. Orden físico por verificar; no conectar ECHO directamente.
+- **HC-SR04:** resistencias de 2 kΩ y 3 kΩ confirmadas. Disposición prevista: ECHO → 2 kΩ → nodo GPIO19 → 3 kΩ → GND; 3.0 V teóricos. Orden nominal del diseño; no conectar ECHO directamente.
 - **PIR:** OUT → GPIO27, comprobar nivel alto de la salida (≤3.3 V).
 - **LDR:** AO → GPIO34; DO sin conectar; alimentación 3V3 según esquema previo, verificar físicamente.
 - **Buzzer:** conexión directa GPIO25/GND confirmada; verificar corriente admisible.
@@ -72,7 +72,7 @@ Consultar [diagrama eléctrico](diagrama_electrico.md) y [esquema electrónico](
 - Puente Python: tiene validador QR previo a ABRIR, probado de extremo a extremo con QR válido y reutilizado.
 - Para la demostración, preferir iluminación de bajo voltaje.
 
-- Buzzer: patrones OBJETO, AUTORIZADO, RECHAZADO, PAQUETE y PERSONA. Evento de depósito probado según el equipo; tara manual y calibración de peso requieren verificación adicional.
+- Buzzer: patrones OBJETO, AUTORIZADO, RECHAZADO, PAQUETE y PERSONA. Evento de depósito probado según el equipo; tara manual y calibración de peso se consideran estimaciones de referencia.
 
 - IA: PIR → captura independiente de la ESP32-S3 → YOLO11n en PC → `safedrop/ia/resultado` → aviso PERSONA por MQTT. No modifica la autorización QR.
 
