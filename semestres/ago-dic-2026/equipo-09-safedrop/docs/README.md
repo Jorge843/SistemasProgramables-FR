@@ -10,7 +10,7 @@ Lista de verificación basada en la rúbrica E7 del curso y su plantilla README.
 | firebase/reglas.json y esquema.md | Documentados; verificar reglas activas |
 | hardware/esquematico.png exportado de Fritzing | Pendiente; existe diagrama funcional Mermaid, no equivalente a exportación Fritzing |
 | hardware/carcasa.stl | Solo si hubo impresión 3D; no reportada |
-| docs/reporte_final.pdf | Pendiente |
+| docs/reporte_final.pdf | Pendiente; [borrador técnico](borrador_reporte_final.md) disponible |
 | README según plantilla | Adaptado; roles, costos y video por completar |
 | Encabezados .py | Revisar todos antes de entrega |
 | Fotografías | Evidencias de construcción y montaje publicadas; acabado final pendiente |
