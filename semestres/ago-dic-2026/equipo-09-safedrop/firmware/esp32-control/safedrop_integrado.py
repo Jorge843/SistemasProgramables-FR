@@ -1,6 +1,6 @@
 # ============================================
 # Proyecto:  SafeDrop
-# Archivo:   safedrop_integrado_v3_5.py
+# Archivo:   safedrop_integrado_v3_6.py
 # Objetivo:  Integrar PIR, LDR, HC-SR04, rele, buzzer, SG90 y HX711 por MQTT.
 # Equipo:    09
 # Integrantes:
@@ -18,7 +18,7 @@
 # HX711: usa la misma libreria hx711.py de la prueba unitaria exitosa.
 # El QR aun se valida en el servidor; este programa solo recibe
 # comandos. No publicar ABRIR basandose unicamente en un QR leido.
-print(">>> ARRANCANDO SAFEDROP INTEGRADO V3.5 <<<")
+print(">>> ARRANCANDO SAFEDROP INTEGRADO V3.6 <<<")
 import network
 import time
 import machine
@@ -39,9 +39,12 @@ HX711_TARA_MUESTRAS = 20
 HX711_TARA_ESPERA_S = 3     # Mantener plataforma VACIA al arrancar.
 HX711_LECTURAS_FILTRO = 5
 HX711_MIN_VALIDAS = 3
-HX711_MIN_G = -5.0
+HX711_MIN_G = -15.0      # Tolerancia provisional a deriva negativa; no recortar a cero.
 HX711_MAX_G = 5000.0
 HX711_TIMEOUT_MS = 500
+# Referencia previa: dos muestras filtradas consecutivas, recientes y estables.
+REFERENCIA_MAX_EDAD_MS = 6000
+REFERENCIA_ESTABILIDAD_G = 5.0
 
 # GPIO del ESP32 de control, sin cambios respecto a pruebas previas.
 pir = Pin(27, Pin.IN)
@@ -109,6 +112,8 @@ modo_rele = b"AUTO"
 estado_puerta = "SIN_CALIBRAR"
 tara_pendiente = False
 ultimo_peso = None
+ultimo_peso_ms = None
+referencia_estable = False
 base_entrega = None
 paquete_confirmado = False
 peso_candidato = None
@@ -290,6 +295,27 @@ def patron_buzzer(nombre):
         pitido(duracion)
 
 
+def actualizar_referencia_peso(peso_g):
+    global ultimo_peso, ultimo_peso_ms, referencia_estable
+    ahora = time.ticks_ms()
+    referencia_estable = (
+        peso_g is not None and ultimo_peso is not None
+        and ultimo_peso_ms is not None
+        and 0 <= time.ticks_diff(ahora, ultimo_peso_ms) <= REFERENCIA_MAX_EDAD_MS
+        and abs(peso_g - ultimo_peso) <= REFERENCIA_ESTABILIDAD_G
+    )
+    ultimo_peso = peso_g
+    ultimo_peso_ms = ahora if peso_g is not None else None
+
+
+def referencia_apertura():
+    if tara_pendiente or not referencia_estable or ultimo_peso is None:
+        return None
+    if ultimo_peso_ms is None or not 0 <= time.ticks_diff(time.ticks_ms(), ultimo_peso_ms) <= REFERENCIA_MAX_EDAD_MS:
+        return None
+    return ultimo_peso
+
+
 def reiniciar_entrega():
     global base_entrega, paquete_confirmado, peso_candidato, muestras_paquete, inicio_bloqueo
     inicio_bloqueo = None
@@ -386,14 +412,18 @@ def recibir_mensaje(topico, mensaje):
     elif topico == TOPICO_PUERTA_CMD:
         if mensaje == b"ABRIR":
             nueva_apertura = estado_puerta != "ABIERTA"
+            if nueva_apertura:
+                referencia = referencia_apertura()
+                if referencia is None:
+                    print("Apertura rechazada: HX711 sin referencia reciente y estable")
+                    publicar(cliente, TOPICO_PESO_ESTADO, "APERTURA_RECHAZADA_SIN_REFERENCIA")
+                    return  # No desbloquear sin poder confirmar el futuro deposito.
+                reiniciar_entrega()
+                base_entrega = referencia
+                print("Peso base entrega:", base_entrega, "g")
             mover_servo(PULSO_ABIERTO_US)
             estado_puerta = "ABIERTA"
-            if nueva_apertura:
-                reiniciar_entrega()
-                base_entrega = ultimo_peso
-                if base_entrega is None:
-                    print("Sin peso previo valido: no se confirmara deposito en esta apertura")
-            elif paquete_confirmado and inicio_bloqueo is not None:
+            if not nueva_apertura and paquete_confirmado and inicio_bloqueo is not None:
                 # Una nueva orden ABRIR durante la espera concede otros 10 s.
                 programar_bloqueo()
 
@@ -425,6 +455,7 @@ def iniciar():
 
         # Hacer tara ANTES de iniciar MQTT; plataforma vacia al encender.
         sensor_peso, pin_hx711_dout, offset_peso = preparar_hx711()
+        actualizar_referencia_peso(None)
         print("Calentando PIR, 30 segundos...")
         time.sleep(30)
 
@@ -442,6 +473,7 @@ def iniciar():
         while True:
             try:
                 if cliente is None:
+                    actualizar_referencia_peso(None)
                     cliente = conectar_mqtt()
                     ultimo_ping = time.ticks_ms()
                     print("MQTT conectado. SafeDrop integrado listo.")
@@ -469,10 +501,10 @@ def iniciar():
                     if estado_puerta == "ABIERTA":
                         publicar(cliente, TOPICO_PESO_ESTADO, "TARA_RECHAZADA_PUERTA_ABIERTA")
                     else:
+                        actualizar_referencia_peso(None)
                         nuevo_sensor, nuevo_pin, nuevo_offset = preparar_hx711()
                         if nuevo_offset is not None:
                             sensor_peso, pin_hx711_dout, offset_peso = nuevo_sensor, nuevo_pin, nuevo_offset
-                            ultimo_peso = None
                             reiniciar_entrega()
                             publicar(cliente, TOPICO_PESO_ESTADO, "TARA_OK")
                         else:
@@ -537,7 +569,7 @@ def iniciar():
                             publicar(cliente, TOPICO_PESO_RAW, peso_raw)
                             publicar(cliente, TOPICO_PESO_G, peso_g)
                             print("HX711 RAW:", peso_raw, "Peso:", peso_g, "g")
-                            ultimo_peso = peso_g
+                            actualizar_referencia_peso(peso_g)
                             if detectar_paquete(peso_g):
                                 # Referencia real usada por la deteccion de deposito.
                                 # Publicar datos antes del evento original, sin cambiarlo.
@@ -549,7 +581,7 @@ def iniciar():
                                 patron_buzzer("PAQUETE")
                                 programar_bloqueo()
                         else:
-                            ultimo_peso = None
+                            actualizar_referencia_peso(None)
                             detectar_paquete(None)
                             print("HX711: muestra insuficiente o fuera de rango; no publicada")
 
@@ -587,6 +619,7 @@ def iniciar():
                 print("Conexion/error de E/S:", repr(error))
                 # Rele y buzzer apagados durante la reconexion. No mover servo.
                 cancelar_bloqueo()
+                actualizar_referencia_peso(None)
                 rele.value(RELE_OFF)
                 buzzer.off()
                 estado_rele = 0
