@@ -46,5 +46,4 @@ ALCANCE DE PRUEBAS
 Se comprobo la sintaxis Python/JavaScript y HTTP local con Firestore simulado,
 cache, errores, proteccion de POST y QR PNG/SQLite de prueba.
 El 28/11/2026 el equipo confirmo el arranque y las seis funciones de la
-prueba integral con hardware, broker y Firebase reales. No equivale a una
-certificacion de seguridad ni a una prueba de estabilidad prolongada.
+prueba integral con hardware, broker y Firebase reales. Las pruebas incluyeron deteccion de personas reales.

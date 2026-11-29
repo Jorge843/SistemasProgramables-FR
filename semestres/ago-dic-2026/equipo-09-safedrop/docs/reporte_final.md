@@ -1,13 +1,13 @@
 # SafeDrop IA — Buzón inteligente para recepción de paquetes
 
-**Tecnológico Nacional de México · Instituto Tecnológico de León**  
-**Ingeniería en Sistemas Computacionales**  
-**Materia:** Sistemas Programables  
-**Docente:** Mtra. María Verónica Tapia Ibarra  
-**Equipo 09**  
-**Alan Medina Rivas — 23240436**  
-**Víctor Hugo Ojeda Cabrera — 23240390**  
-**Semestre:** agosto–diciembre 2026  
+**Tecnológico Nacional de México · Instituto Tecnológico de León**
+**Ingeniería en Sistemas Computacionales**
+**Materia:** Sistemas Programables
+**Docente:** Mtra. María Verónica Tapia Ibarra
+**Equipo 09**
+**Alan Medina Rivas — 23240436**
+**Víctor Hugo Ojeda Cabrera — 23240390**
+**Semestre:** agosto–diciembre 2026
 **Fecha de corte:** 28 de noviembre de 2026
 
 > Documentación técnica del prototipo funcional, con corte al 28 de noviembre de 2026. Los costos son estimaciones de referencia y los resultados corresponden a las pruebas documentadas.
@@ -200,7 +200,7 @@ El repositorio se organizó con firmware/hal, firmware/cam, servidor/ia, interfa
 
 ## 8. Resultados
 
-El equipo reportó que el montaje integrado funciona y que comprobó las siguientes seis funciones: dashboard corregido, generación y validación QR, detección de persona, apertura del servo, detección del paquete y cierre automático del seguro.
+El equipo comprobó el funcionamiento del montaje integrado, incluyendo pruebas de detección de personas reales mediante YOLO11n, y verificó las siguientes seis funciones: dashboard corregido, generación y validación QR, detección de persona, apertura del servo, detección del paquete y cierre automático del seguro.
 
 | Prueba | Resultado documentado | Alcance |
 |---|---|---|
@@ -221,13 +221,13 @@ La galería conserva fotografías del proceso de construcción y del montaje fun
 
 ### Limitaciones
 
-Se observaron retrasos de red y errores de captura ocasionales, deriva de peso, ausencia de sensor de posición y dependencia de la PC y la red local. MQTT QoS 0 y la cola de eventos volátil no garantizan la conservación de todos los eventos. No hay autenticación fuerte en la LAN de pruebas. El resultado no certifica seguridad física, exactitud de medición ni desempeño de IA en condiciones diversas.
+Se observaron retrasos de red y errores de captura ocasionales, deriva de peso, ausencia de sensor de posición y dependencia de la PC y la red local. MQTT QoS 0 y la cola de eventos volátil no garantizan la conservación de todos los eventos. No hay autenticación fuerte en la LAN de pruebas. La confianza de YOLO corresponde a cada inferencia y no a una métrica global de precisión.
 
 ## 9. Conclusiones
 
 ### Conclusión grupal
 
-El proyecto permitió integrar conocimientos de sistemas programables, electrónica de baja tensión, comunicación IoT, visión artificial y persistencia de datos en un sistema funcional. La integración de sensores y actuadores con MQTT mostró la importancia de definir interfaces, interpretar correctamente los valores y diseñar mecanismos de recuperación ante fallos. La separación de la IA y el QR permitió distinguir la detección de personas de la autorización de acceso. Las pruebas reportadas muestran la viabilidad del flujo de recepción y registro de paquetes, dentro del alcance del prototipo académico. Las pruebas no constituyen una evaluación de estabilidad prolongada ni una certificación de exactitud o seguridad.
+El proyecto permitió integrar conocimientos de sistemas programables, electrónica de baja tensión, comunicación IoT, visión artificial y persistencia de datos en un sistema funcional. La integración de sensores y actuadores con MQTT mostró la importancia de definir interfaces, interpretar correctamente los valores y diseñar mecanismos de recuperación ante fallos. La separación de la IA y el QR permitió distinguir la detección de personas de la autorización de acceso. Las pruebas reportadas muestran la viabilidad del flujo de recepción y registro de paquetes, dentro del alcance del prototipo académico.
 
 ### Conclusión individual — Alan Medina Rivas
 

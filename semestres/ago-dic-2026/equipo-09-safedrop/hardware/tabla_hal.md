@@ -95,4 +95,4 @@ Consultar [diagrama eléctrico](diagrama_electrico.md) y [esquema electrónico](
 | SG90 | µs de PWM | 1500 cierre / 2200 apertura; 50 Hz |
 | Cámara | BMP 24 bits | 320 × 240; vista previa 96 × 72 |
 
-Valores de configuración, no mediciones de exactitud ni límites certificados. La tabla distingue los estados ordenados de mediciones físicas.
+Valores nominales de configuración. La tabla distingue los estados ordenados de mediciones físicas.

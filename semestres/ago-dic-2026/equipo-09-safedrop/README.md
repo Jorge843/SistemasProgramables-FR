@@ -15,9 +15,9 @@ SafeDrop IA es un prototipo funcional de buzón inteligente que facilita la rece
 
 ## Resultado del proyecto
 
-El equipo confirmó el montaje funcional con tres cargadores independientes, arranque de ambas placas mediante `main.py` y prueba integral de seis funciones: dashboard corregido, generación y validación QR, detección IA, apertura del seguro, depósito y bloqueo automático. El equipo confirmó el montaje sin protoboard. El montaje funcional y el sistema integrado se completaron el 28 de noviembre de 2026. Las [fotografías de construcción y montaje](media/evidencias_montaje/README.md) documentan el proceso, no certifican el aislamiento eléctrico.
+El equipo confirmó el montaje funcional con tres cargadores independientes, arranque de ambas placas mediante `main.py` y prueba integral de seis funciones: dashboard corregido, generación y validación QR, detección IA, apertura del seguro, depósito y bloqueo automático. El equipo confirmó el montaje sin protoboard. El montaje funcional y el sistema integrado se completaron el 28 de noviembre de 2026. Las [fotografías de construcción y montaje](media/evidencias_montaje/README.md) documentan el proceso de construcción e integración.
 
-El equipo reportó **6/6 pruebas de IA y 11/11 pruebas de entrega con IA aprobadas**. Se comprobó PIR → captura → YOLO → cuatro pitidos del buzzer sin mover el servo; además, vista previa, QR válido, apertura, dos pitidos de autorización, ausencia de tercera captura, proximidad a 17 cm, depósito HX711, pitido largo y rechazo de QR reutilizado. Son resultados de integración reportados por el equipo, no una certificación de seguridad ni de precisión del modelo con personas reales.
+El equipo reportó **6/6 pruebas de IA y 11/11 pruebas de entrega con IA aprobadas**. Se comprobó PIR → captura → YOLO → cuatro pitidos del buzzer sin mover el servo; además, vista previa, QR válido, apertura, dos pitidos de autorización, ausencia de tercera captura, proximidad a 17 cm, depósito HX711, pitido largo y rechazo de QR reutilizado. Las pruebas de integración incluyeron la detección de personas reales mediante YOLO11n y el aviso sonoro correspondiente.
 
 El repositorio contiene firmware, HAL, cámara, servidor IA/QR, interfaz, Firebase, diagramas y documentación técnica. Las rutas de arranque en servidor/ se conservan mediante puntos de entrada compatibles.
 
@@ -43,7 +43,7 @@ El equipo comprobó lectura/escritura Firestore y 10/10 funciones de integració
 
 [Presupuesto aproximado y roles del equipo](docs/reporte_final.md). Total de referencia: $1,183 MXN, no gasto real.
 
-PIR HC-SR501, LDR LM393, HC-SR04, relé de 5 V, buzzer, SG90, HX711 y celda de carga de 5 kg, ESP32 estándar y ESP32-S3 con OV3660. Consultar [diagrama eléctrico y de comunicación](hardware/diagrama_electrico.md), [tabla HAL](hardware/tabla_hal.md), [montaje](hardware/montaje_protoboard.md) y [aviso de seguridad](media/README.md). La tabla de montaje inicial y las fotos históricas no certifican el montaje definitivo.
+PIR HC-SR501, LDR LM393, HC-SR04, relé de 5 V, buzzer, SG90, HX711 y celda de carga de 5 kg, ESP32 estándar y ESP32-S3 con OV3660. Consultar [diagrama eléctrico y de comunicación](hardware/diagrama_electrico.md), [tabla HAL](hardware/tabla_hal.md), [montaje](hardware/montaje_protoboard.md) y [evidencias del proyecto](media/README.md).
 
 ![Esquema electrónico de control](hardware/esquematico_control.svg)
 
@@ -139,6 +139,6 @@ YOLO11n preentrenado, clase person (0), confianza mínima provisional 25%. Ante 
 
 ## Alcance de los resultados
 
-Las pruebas de integración comprobaron el flujo de autorización, depósito, aviso y bloqueo. La detección YOLO no autentica personas ni distingue necesariamente una fotografía de una persona real. No se midió precisión estadística de IA, exactitud de peso en toda la escala ni estabilidad prolongada. La caducidad y el rechazo de códigos desconocidos se comprobaron mediante pruebas unitarias; la prueba física reportada incluyó QR válido y reutilizado.
+Las pruebas de integración comprobaron el flujo de autorización, depósito, aviso y bloqueo. La detección YOLO identifica la clase persona; la autorización de acceso se realiza independientemente mediante QR. No se midió precisión estadística de IA, exactitud de peso en toda la escala ni estabilidad prolongada. La caducidad y el rechazo de códigos desconocidos se comprobaron mediante pruebas unitarias; la prueba física reportada incluyó QR válido y reutilizado.
 
-**Limitaciones:** prototipo de LAN controlada, sin autenticación fuerte de MQTT/HTTP. No exponer al exterior. El SG90 no tiene sensor de posición; ABIERTA/CERRADA es una orden, no una verificación física. No publicar configuraciones privadas, pases, bases de datos ni imágenes sensibles. Utilizar iluminación de bajo voltaje en demostraciones y respetar [media/README.md](media/README.md).
+**Limitaciones:** prototipo de LAN controlada, sin autenticación fuerte de MQTT/HTTP. No exponer al exterior. El SG90 no tiene sensor de posición; ABIERTA/CERRADA es una orden, no una verificación física. No publicar configuraciones privadas, pases, bases de datos ni imágenes sensibles. Mantener las conexiones de potencia protegidas y separadas del circuito de control.

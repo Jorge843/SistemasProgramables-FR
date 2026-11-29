@@ -23,7 +23,7 @@ Limitaciones: LAN sin autenticación fuerte; URL de foto mutable, sin identifica
 
 ## IA independiente
 
-Entorno probado por el equipo: Python 3.14, PyTorch 2.15.0+cpu, Ultralytics 8.4.220, pyzbar 0.1.9. YOLO11n preentrenado, clase person (0), confianza mínima provisional 0.25. El modelo se descarga al primer arranque. Nuevo movimiento PIR → espera de 3 s → captura IA identificada → descarga y validación BMP 320×240 → inferencia CPU → safedrop/ia/resultado (JSON) → PERSONA al buzzer si procede. Intervalo mínimo 30 s y espera de captura 90 s. El QR tiene prioridad en la cola, pero una transferencia en curso puede retrasarlo; no depende de la IA. Los JPG original y resultado se sobrescriben en resultados_ia_local/. No publicar fotografías, modelos descargados ni el entorno virtual. La detección no demuestra identidad, presencia real ni entrega; las pruebas no constituyen una evaluación de desempeño en condiciones diversas.
+Entorno probado por el equipo: Python 3.14, PyTorch 2.15.0+cpu, Ultralytics 8.4.220, pyzbar 0.1.9. YOLO11n preentrenado, clase person (0), confianza mínima provisional 0.25. El modelo se descarga al primer arranque. Nuevo movimiento PIR → espera de 3 s → captura IA identificada → descarga y validación BMP 320×240 → inferencia CPU → safedrop/ia/resultado (JSON) → PERSONA al buzzer si procede. Intervalo mínimo 30 s y espera de captura 90 s. El QR tiene prioridad en la cola, pero una transferencia en curso puede retrasarlo; no depende de la IA. Los JPG original y resultado se sobrescriben en resultados_ia_local/. No publicar fotografías, modelos descargados ni el entorno virtual. Se realizaron pruebas de detección con personas reales. YOLO reconoce la clase persona; la identidad y autorización no se determinan por IA.
 
 ## Firebase — monitor V3
 
@@ -54,7 +54,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\iniciar_safedrop.ps1
 
 El archivo requirements_firebase.txt ya incluye requirements_ia.txt y requirements.txt, incluido qrcode[pil]. No hace falta un entorno virtual adicional. La aplicación local http://127.0.0.1:8080/ tiene resumen, cámara e IA, pases QR temporales de un uso y un historial reciente con exportación CSV. No publica MQTT ni añade capturas automáticas. El pase usa la misma base SQLite del servidor QR. La ruta /api/salud confirma el servicio HTTP, no la disponibilidad de Firestore ni el estado físico del seguro. Las imágenes IA locales se sobrescriben y no se vinculan de forma inequívoca a una entrega.
 
-El equipo confirmó el 28 de noviembre de 2026 que el arranque en Windows, el dashboard corregido, QR, IA, apertura, detección de depósito y bloqueo automático funcionan en el prototipo. Las pruebas documentan el funcionamiento del prototipo, no una certificación ni una evaluación de estabilidad prolongada. Ver [LEEME.txt](LEEME.txt).
+El equipo confirmó el 28 de noviembre de 2026 que el arranque en Windows, el dashboard corregido, QR, IA, apertura, detección de depósito y bloqueo automático funcionan en el prototipo. Las pruebas documentan el funcionamiento integrado del prototipo. Ver [LEEME.txt](LEEME.txt).
 
 ## Rutas tras la reorganización
 

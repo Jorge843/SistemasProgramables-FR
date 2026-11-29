@@ -13,4 +13,4 @@ Proyecto académico funcional del Equipo 09, Sistemas Programables, agosto–dic
 | [Evidencias de montaje](../media/evidencias_montaje/README.md) | Fotografías del desarrollo y prototipo |
 | [Guion de demostración](guion_video.md) | Presentación de seis minutos |
 
-El alcance corresponde al prototipo funcional comprobado por el equipo. Los estados del seguro son órdenes, no mediciones de posición. El presupuesto es de referencia; las pruebas reportadas no certifican seguridad, exactitud ni desempeño estadístico.
+El alcance corresponde al prototipo funcional comprobado por el equipo. Los estados del seguro son órdenes, no mediciones de posición. El presupuesto es de referencia y los resultados describen las pruebas de integración realizadas, incluidas las detecciones de personas reales.

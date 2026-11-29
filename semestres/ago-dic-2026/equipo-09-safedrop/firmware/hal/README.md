@@ -2,7 +2,7 @@
 
 Objetivo: integrar los sensores y actuadores por MQTT. Integrantes: Alan Medina Rivas (23240436), Victor Hugo Ojeda Cabrera (23240390).
 
-Copiar [main.py](../main.py) V3.6 y [hx711.py](hx711.py) a la raíz de la ESP32 de control, con config.py privado. Báscula vacía al arrancar. Ver [tabla HAL](../../hardware/tabla_hal.md) para GPIO y [aviso de seguridad](../../media/README.md).
+Copiar [main.py](../main.py) V3.6 y [hx711.py](hx711.py) a la raíz de la ESP32 de control, con config.py privado. Báscula vacía al arrancar. Ver [tabla HAL](../../hardware/tabla_hal.md) para GPIO y [evidencias del proyecto](../../media/README.md).
 
 - PIR GPIO27; LDR AO GPIO34; HC-SR04 TRIG GPIO18 / ECHO GPIO19 con divisor; relé activo bajo GPIO26; buzzer GPIO25; SG90 GPIO23; HX711 DT GPIO32 / SCK GPIO33.
 - AUTO: oscuridad >=3000 y movimiento reciente (30 s); claridad <=2500 apaga sin esperar. Orientar LDR fuera de luz directa del foco.
