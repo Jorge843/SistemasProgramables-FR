@@ -2,9 +2,13 @@
 
 **Equipo 09 · Sistemas Programables · ISC TecNM León · agosto-diciembre 2026**  
 **Firmware:** ESP32 control V3.6 y ESP32-S3 visión V3.7.  
-**Estado:** pines verificados en el código publicado y montaje funcional sin protoboard confirmado por el equipo el 28/11/2026. La distribución de cargadores, el ramal de 5 V, los valores de resistencias y la conexión del buzzer fueron confirmados; quedan por verificar los detalles indicados abajo.
+**Estado:** pines verificados en el código publicado y montaje funcional sin protoboard confirmado por el equipo el 28/11/2026. La distribución de cargadores, el ramal de 5 V, los valores de resistencias y la conexión del buzzer fueron confirmados; el esquema representa las conexiones nominales del circuito de control.
 
 ## 1. Alimentación y señales
+
+![Esquema electrónico de control](esquematico_control.svg)
+
+El esquema identifica terminales mediante nombres de red; etiquetas iguales representan la misma conexión.
 
 ```mermaid
 flowchart LR
@@ -95,7 +99,7 @@ ECHO (5 V) ---- R1 ----+---- GPIO19
                       GND
 ```
 
-El equipo confirmó resistencias de 2 kΩ y 3 kΩ. La disposición prevista es R1 = 2 kΩ entre ECHO y GPIO19, y R2 = 3 kΩ entre GPIO19 y GND. El nodo teórico a 5 V es 3.0 V. El orden físico queda por verificar. No conectar ECHO directamente. Los valores alternativos de la guía histórica no representan los instalados.
+El equipo confirmó resistencias de 2 kΩ y 3 kΩ. La disposición prevista es R1 = 2 kΩ entre ECHO y GPIO19, y R2 = 3 kΩ entre GPIO19 y GND. El nodo teórico a 5 V es 3.0 V. El orden dibujado es el nominal del diseño; no se registró una medición independiente. No conectar ECHO directamente. Los valores alternativos de la guía histórica no representan los instalados.
 
 ## 3. Arquitectura de comunicación (no es cableado)
 
@@ -116,11 +120,11 @@ flowchart LR
 
 El PIR inicia una captura IA independiente; YOLO11n detecta personas sin autorizar la apertura. El pase QR se consume en SQLite antes de publicar ABRIR. La ESP32 de control exige una referencia de peso reciente y estable; tras confirmar un depósito, el SG90 recibe la orden de bloqueo 10 s después del aviso. No existe confirmación electrónica de posición de la puerta. Las IP de la última prueba fueron PC 192.168.1.25, cámara 192.168.1.26 y control 192.168.1.27; pueden variar por DHCP.
 
-## 4. Alcance y verificaciones
+## 4. Alcance del esquema
 
 Confirmado: montaje sin protoboard, distribución de tres cargadores independientes, alimentación de PIR/HC-SR04/relé desde el pin 5 V de la ESP32, resistencias de 2 kΩ y 3 kΩ y buzzer directo a GPIO25/GND.
 
-Por verificar: orden físico del divisor, tensión de LDR/HX711, consumo del buzzer y del ramal de 5 V, tensión del adaptador del servo bajo carga. El esquema se limita al circuito de control de baja tensión; no incluye conexiones de potencia de iluminación.
+Las mediciones independientes del orden físico del divisor, tensión de LDR/HX711, consumo del buzzer y del ramal de 5 V y tensión del adaptador del servo bajo carga no forman parte del registro de pruebas. El esquema se limita al circuito de control de baja tensión; no incluye conexiones de potencia de iluminación.
 
 ## Fuentes internas
 

@@ -1,33 +1,9 @@
-# SafeDrop — Evidencias del prototipo
+# SafeDrop IA — Evidencias del proyecto
 
-Esta carpeta conserva las fotografias y capturas reales del montaje.
+El registro fotográfico reúne imágenes reales de las etapas de construcción, integración electrónica y montaje funcional.
 
-## Aviso de seguridad solicitado por la maestra
+- [Montaje inicial](circuito_safedrop.webp).
+- [Galería de nueve fotografías](evidencias_montaje/README.md): cinco de construcción y cuatro del montaje funcional.
+- [Reporte técnico y resultados](../docs/reporte_final.md).
 
-**La fotografia original muestra conductores de un foco de red domestica
-hacia el rele sobre la mesa. Esa parte debe permanecer desconectada de
-la corriente de pared. Para las pruebas, la demostracion y el video,
-usar iluminacion de bajo voltaje (por ejemplo una tira LED de 12 V)
-con fuente apropiada. Si se usa 127 V, debe estar en una caja cerrada,
-aislada y separada de la protoboard.**
-
-## Fotografia del montaje de pruebas
-
-![Montaje real inicial de SafeDrop](circuito_safedrop.webp)
-
-Este archivo documenta un prototipo inicial, no la carcasa final.
-
-## Construcción y montaje funcional
-
-[Galería de nueve fotografías](evidencias_montaje/README.md): cinco del proceso de construcción y cuatro del montaje funcional anterior al acabado estético.
-
-## Evidencias por agregar
-
-- `broker_mqtt.png`: captura real de `mosquitto_sub -h localhost -t "safedrop/#" -v`.
-- Fotografia de la celda HX711 instalada y calibrada.
-- Captura de la interfaz web de la camara ESP32-S3.
-- Foto de jumpers cortos identificados por color (rojo +, negro GND,
-  otros colores senal), cables agrupados y ESP32 visible.
-- Fotografias de la carcasa definitiva y de la demostracion completa.
-
-No subir contrasenas, codigos QR activos ni otros secretos al repositorio.
+Las fotografías históricas documentan el desarrollo, no certifican el aislamiento eléctrico ni el cierre físico. En demostraciones se recomienda iluminación de baja tensión; no energizar circuitos de potencia expuestos. No publicar contraseñas, pases QR activos ni datos privados.

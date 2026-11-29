@@ -56,16 +56,13 @@ Los umbrales LDR 3000/2500 y distancias 17/18 cm son
 valores iniciales para calibración. No existe actualmente un sensor
 que confirme que la puerta alcanzó el ángulo ordenado.
 
-## Pruebas y pendientes
+## Resultados y alcance de la integración
 
-- [x] Sensores y actuadores probados; montaje funcional sin protoboard reportado.
-- [x] Alimentación independiente de ambas ESP32 y del servo.
-- [x] QR, IA, depósito, bloqueo automático, Firebase y Dashboard V2 probados según el equipo.
-- [x] Diagramas y evidencias de construcción publicados.
-- [ ] Confirmar orden físico del divisor y tensiones de LDR/HX711; verificar consumo de buzzer y ramal 5 V.
-- [ ] Evaluar estabilidad prolongada y exactitud de peso; agregar fotografías con acabado estético.
+- El equipo confirmó las pruebas de sensores, actuadores, alimentación independiente, montaje sin protoboard y flujo QR, IA, depósito, bloqueo, Firebase y Dashboard V2.
+- La tabla representa los pines del firmware y la alimentación nominal. No documenta mediciones del orden físico del divisor, tensión de LDR/HX711, consumo de buzzer ni corriente del ramal 5 V.
+- Las pruebas reportadas no constituyen una evaluación de estabilidad prolongada o exactitud de peso en toda la escala.
 
-Consultar [diagrama eléctrico](diagrama_electrico.md) para el esquema actual.
+Consultar [diagrama eléctrico](diagrama_electrico.md) y [esquema electrónico](esquematico_control.svg).
 
 ## Actualizacion de integracion reportada
 

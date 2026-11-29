@@ -2,7 +2,7 @@
 
 Equipo 09 · Sistemas Programables · Noviembre de 2026
 
-Estas nueve fotografías documentan el proceso de construcción y el montaje funcional reportado por el equipo. El acabado estético sigue pendiente. Las primeras cinco son históricas; la protoboard visible en ellas no demuestra que se haya retirado en el montaje definitivo. Las imágenes no certifican el aislamiento eléctrico ni el cierre físico. Para las demostraciones utilizar iluminación de bajo voltaje y mantener desconectado el circuito de red doméstica no protegido.
+Estas nueve fotografías documentan el proceso de construcción y el montaje funcional reportado por el equipo. Las primeras cinco corresponden a pruebas iniciales; el equipo confirmó el montaje integrado sin protoboard. Las imágenes no certifican el aislamiento eléctrico ni el cierre físico. Para las demostraciones utilizar iluminación de bajo voltaje y mantener desconectado el circuito de red doméstica no protegido.
 
 ## Construcción
 

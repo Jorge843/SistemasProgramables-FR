@@ -1,4 +1,4 @@
-# SafeDrop — Buzón inteligente
+# SafeDrop IA — Buzón inteligente
 
 **Sistemas Programables · ISC TecNM León · Equipo 09 · ago-dic-2026**
 
@@ -11,15 +11,15 @@ Ambos integrantes colaboraron en las pruebas, resolución de problemas y puesta 
 
 ## Descripción general
 
-Desarrollar un buzón inteligente que facilite la recepción de paquetes mediante sensores, autorización QR de un solo uso, control MQTT y registro de evidencias. La detección de personas mediante YOLO complementa la llegada del repartidor. Cloud Firestore registra sensores, autorizaciones, IA y depósitos; el Dashboard V2 permite consultar el estado, generar pases QR y revisar el historial.
+SafeDrop IA es un prototipo funcional de buzón inteligente que facilita la recepción de paquetes mediante sensores, autorización QR de un solo uso, control MQTT y registro de evidencias. La detección de personas mediante YOLO complementa la llegada del repartidor. Cloud Firestore registra sensores, autorizaciones, IA y depósitos; el Dashboard V2 permite consultar el estado, generar pases QR y revisar el historial.
 
-## Estado al 28 de noviembre de 2026
+## Resultado del proyecto
 
-El equipo confirmó el montaje funcional con tres cargadores independientes, arranque de ambas placas mediante `main.py` y prueba integral de seis funciones: dashboard corregido, generación y validación QR, detección IA, apertura del seguro, depósito y bloqueo automático. El equipo confirmó el montaje sin protoboard. El esquema de control está documentado; quedan verificaciones puntuales, acabado estético y evidencias finales de entrega. Las [fotografías de construcción y montaje](media/evidencias_montaje/README.md) documentan el proceso, no certifican el aislamiento eléctrico.
+El equipo confirmó el montaje funcional con tres cargadores independientes, arranque de ambas placas mediante `main.py` y prueba integral de seis funciones: dashboard corregido, generación y validación QR, detección IA, apertura del seguro, depósito y bloqueo automático. El equipo confirmó el montaje sin protoboard. El montaje funcional y el sistema integrado se completaron el 28 de noviembre de 2026. Las [fotografías de construcción y montaje](media/evidencias_montaje/README.md) documentan el proceso, no certifican el aislamiento eléctrico.
 
 El equipo reportó **6/6 pruebas de IA y 11/11 pruebas de entrega con IA aprobadas**. Se comprobó PIR → captura → YOLO → cuatro pitidos del buzzer sin mover el servo; además, vista previa, QR válido, apertura, dos pitidos de autorización, ausencia de tercera captura, proximidad a 17 cm, depósito HX711, pitido largo y rechazo de QR reutilizado. Son resultados de integración reportados por el equipo, no una certificación de seguridad ni de precisión del modelo con personas reales.
 
-Repositorio organizado en firmware/hal, firmware/cam, servidor/ia, interfaz, firebase, hardware, media y docs. Las rutas de arranque en servidor/ se conservan mediante puntos de entrada compatibles. No se modifica la rama del PR docente.
+El repositorio contiene firmware, HAL, cámara, servidor IA/QR, interfaz, Firebase, diagramas y documentación técnica. Las rutas de arranque en servidor/ se conservan mediante puntos de entrada compatibles.
 
 | Módulo | Versión publicada |
 |---|---|
@@ -37,15 +37,17 @@ Repositorio organizado en firmware/hal, firmware/cam, servidor/ia, interfaz, fir
 
 ### Esquema Firebase y rendimiento de cámara
 
-El equipo comprobó lectura/escritura Firestore y 10/10 funciones de integración V2. En V3 se comprobó una entrega con referencia 2.6 g, total 124.7 g, incremento estimado 122.1 g y fuente HX711_FIRMWARE; un mismo documento pasó de DEPOSITO_DETECTADO a BLOQUEO_ORDENADO tras aproximadamente 11 s. Se registraron autorizaciones por separado. La V3.7 de cámara redujo el tiempo de conversión/guardado de aproximadamente 5.1 s a 3.4–3.6 s en las pruebas reportadas; persisten avisos FB-SIZE y errores HTTP ocasionales. La publicación periódica PIR se agregó en V3.5; falta comprobar su vigencia durante inactividad prolongada.
+El equipo comprobó lectura/escritura Firestore y 10/10 funciones de integración V2. En V3 se comprobó una entrega con referencia 2.6 g, total 124.7 g, incremento estimado 122.1 g y fuente HX711_FIRMWARE; un mismo documento pasó de DEPOSITO_DETECTADO a BLOQUEO_ORDENADO tras aproximadamente 11 s. Se registraron autorizaciones por separado. La V3.7 de cámara redujo el tiempo de conversión/guardado de aproximadamente 5.1 s a 3.4–3.6 s en las pruebas reportadas; persisten avisos FB-SIZE y errores HTTP ocasionales. La publicación periódica PIR se incorporó en V3.5; las pruebas reportadas no cubren inactividad prolongada.
 
 ## Hardware y HAL
 
-[Presupuesto aproximado y roles del equipo](docs/borrador_reporte_final.md). Total de referencia: $1,183 MXN, no gasto real.
+[Presupuesto aproximado y roles del equipo](docs/reporte_final.md). Total de referencia: $1,183 MXN, no gasto real.
 
-PIR HC-SR501, LDR LM393, HC-SR04, relé de 5 V, buzzer, SG90, HX711 y celda de carga de 5 kg, ESP32 estándar y ESP32-S3 con OV3660. Consultar [diagrama eléctrico y de comunicación](hardware/diagrama_electrico.md) (montaje confirmado por el equipo, con verificaciones puntuales pendientes), [tabla HAL](hardware/tabla_hal.md), [montaje](hardware/montaje_protoboard.md) y [aviso de seguridad](media/README.md). La tabla de montaje inicial y las fotos históricas no certifican el montaje definitivo.
+PIR HC-SR501, LDR LM393, HC-SR04, relé de 5 V, buzzer, SG90, HX711 y celda de carga de 5 kg, ESP32 estándar y ESP32-S3 con OV3660. Consultar [diagrama eléctrico y de comunicación](hardware/diagrama_electrico.md), [tabla HAL](hardware/tabla_hal.md), [montaje](hardware/montaje_protoboard.md) y [aviso de seguridad](media/README.md). La tabla de montaje inicial y las fotos históricas no certifican el montaje definitivo.
 
-[Esquema vectorial de conexiones de control](hardware/esquematico_control.svg) (no exportado desde Fritzing).
+![Esquema electrónico de control](hardware/esquematico_control.svg)
+
+[Esquema electrónico en SVG](hardware/esquematico_control.svg).
 
 ## Arquitectura del sistema
 
@@ -125,7 +127,7 @@ YOLO11n preentrenado, clase person (0), confianza mínima provisional 25%. Ante 
 
 ## Demostración
 
-[Galería del montaje funcional](media/evidencias_montaje/README.md). Video YouTube no listado y fotografías con acabado final pendientes.
+[Galería de construcción y montaje funcional](media/evidencias_montaje/README.md).
 
 ![Vista frontal del montaje funcional](media/evidencias_montaje/montaje/06-vista-frontal.jpg)
 
@@ -133,13 +135,10 @@ YOLO11n preentrenado, clase person (0), confianza mínima provisional 25%. Ante 
 
 - [Firmware y HAL](firmware/README.md), [tabla HAL](hardware/tabla_hal.md).
 - [Servidor](servidor/README.md), [interfaz](interfaz/README.md), [esquema Firebase](firebase/esquema.md).
-- [Lista de verificación de entrega](docs/README.md): Reporte en revisión, esquema vectorial disponible, exportación Fritzing y video pendientes.
+- [Documentación del proyecto](docs/README.md), [reporte técnico](docs/reporte_final.md) y [guion de demostración](docs/guion_video.md).
 
-## Retos técnicos encontrados y próximas etapas
+## Alcance de los resultados
 
-- Validar YOLO con personas reales, diferentes distancias, ángulos e iluminación; evaluar falsos positivos y negativos. El umbral provisional es 25%. Detectar una figura no autentica al repartidor ni distingue necesariamente una foto de una persona real.
-- Comprobar exactitud de peso, estabilidad prolongada y rechazo físico de QR desconocidos/caducados.
-- Completar el acabado estético y documentar el montaje final sin protoboard. Validar estabilidad prolongada del seguro, PIR durante inactividad y comportamiento ante fallos de conexión.
-- Reporte técnico con roles/problemas/conclusiones individuales, fotos y video máximo seis minutos.
+Las pruebas de integración comprobaron el flujo de autorización, depósito, aviso y bloqueo. La detección YOLO no autentica personas ni distingue necesariamente una fotografía de una persona real. No se midió precisión estadística de IA, exactitud de peso en toda la escala ni estabilidad prolongada. La caducidad y el rechazo de códigos desconocidos se comprobaron mediante pruebas unitarias; la prueba física reportada incluyó QR válido y reutilizado.
 
 **Limitaciones:** prototipo de LAN controlada, sin autenticación fuerte de MQTT/HTTP. No exponer al exterior. El SG90 no tiene sensor de posición; ABIERTA/CERRADA es una orden, no una verificación física. No publicar configuraciones privadas, pases, bases de datos ni imágenes sensibles. Utilizar iluminación de bajo voltaje en demostraciones y respetar [media/README.md](media/README.md).

@@ -17,13 +17,13 @@ $env:SAFEDROP_BROKER_IP = "127.0.0.1"
 
 Cerrar el visor del QR anterior antes de generar uno nuevo; si Windows impide sobrescribirlo, cerrar el visor y eliminar solamente el PNG anterior. No borrar la base SQLite. El pase tiene 30 minutos y un uso. El módulo puente_camara_http.py procesa únicamente safedrop/camara/foto y descarta mensajes retenidos; comprueba IP, ruta, tamaño BMP y dimensiones; usa ZBarSymbol.QRCODE y timeout de red de 30 s. El servidor integrado procesa QR e IA por canales separados. No se captura evidencia adicional al abrir. Valida/consume el pase y publica ABRIR y AUTORIZADO; RECHAZADO para códigos no válidos y SIN_QR cuando no se reconoce ninguno.
 
-El equipo verificó apertura física con QR válido y rechazo de reutilizado, además de los cinco avisos sonoros, ausencia de tercera captura y depósito HX711. Pruebas unitarias de caducado, desconocido y uso único aprobadas anteriormente; faltan las dos primeras en hardware.
+El equipo verificó apertura física con QR válido y rechazo de reutilizado, además de los cinco avisos sonoros, ausencia de tercera captura y depósito HX711. Pruebas unitarias de caducado, desconocido y uso único aprobadas anteriormente; las dos primeras corresponden a pruebas unitarias, no a pruebas físicas reportadas.
 
 Limitaciones: LAN sin autenticación fuerte; URL de foto mutable, sin identificador de captura; no garantía de entrega física por confirmación MQTT. Ejecutar únicamente servidor_safedrop_ia.py, que importa el puente QR. No ejecutar otros servidores QR/IA al mismo tiempo. Firebase integrado mediante monitor separado y Dashboard V2 local. Los comandos manuales anteriores son una alternativa: no ejecutarlos además del script de arranque.
 
 ## IA independiente
 
-Entorno probado por el equipo: Python 3.14, PyTorch 2.15.0+cpu, Ultralytics 8.4.220, pyzbar 0.1.9. YOLO11n preentrenado, clase person (0), confianza mínima provisional 0.25. El modelo se descarga al primer arranque. Nuevo movimiento PIR → espera de 3 s → captura IA identificada → descarga y validación BMP 320×240 → inferencia CPU → safedrop/ia/resultado (JSON) → PERSONA al buzzer si procede. Intervalo mínimo 30 s y espera de captura 90 s. El QR tiene prioridad en la cola, pero una transferencia en curso puede retrasarlo; no depende de la IA. Los JPG original y resultado se sobrescriben en resultados_ia_local/. No publicar fotografías, modelos descargados ni el entorno virtual. La detección no demuestra identidad, presencia real ni entrega; validación física de personas en distintas condiciones pendiente.
+Entorno probado por el equipo: Python 3.14, PyTorch 2.15.0+cpu, Ultralytics 8.4.220, pyzbar 0.1.9. YOLO11n preentrenado, clase person (0), confianza mínima provisional 0.25. El modelo se descarga al primer arranque. Nuevo movimiento PIR → espera de 3 s → captura IA identificada → descarga y validación BMP 320×240 → inferencia CPU → safedrop/ia/resultado (JSON) → PERSONA al buzzer si procede. Intervalo mínimo 30 s y espera de captura 90 s. El QR tiene prioridad en la cola, pero una transferencia en curso puede retrasarlo; no depende de la IA. Los JPG original y resultado se sobrescriben en resultados_ia_local/. No publicar fotografías, modelos descargados ni el entorno virtual. La detección no demuestra identidad, presencia real ni entrega; las pruebas no constituyen una evaluación de desempeño en condiciones diversas.
 
 ## Firebase — monitor V3
 
@@ -42,7 +42,7 @@ Ejecutar desde servidor/. Crear Firestore Standard en modo producción y mantene
 - eventos_ia: estado, número de personas, confianza y tiempo de inferencia; autorizaciones: resultado QR, sin guardar el pase; entregas: depósito y orden de bloqueo en el mismo documento, peso total, base y estimación (HX711_FIRMWARE cuando hay detalle válido).
 - El monitor no publica órdenes. Las fotografías se conservan localmente; no se usa Cloud Storage. Cola de eventos limitada y en RAM, sin garantía de recuperación tras reinicio; desconexiones pueden impedir asociar el cierre con el depósito. No se vinculan autorizaciones y entregas por un identificador común. El peso es estimado y el cierre físico no se verifica electrónicamente.
 
-Pruebas reportadas: lectura/escritura real, V2 sensores/IA/QR autorizado y rechazado/depósito/bloqueo/dispositivos; V3 registro de entregas consecutivas con peso de referencia e incremento, actualización del mismo documento al bloquear. Pendiente probar vigencia PIR en inactividad y estabilidad prolongada.
+Pruebas reportadas: lectura/escritura real, V2 sensores/IA/QR autorizado y rechazado/depósito/bloqueo/dispositivos; V3 registro de entregas consecutivas con peso de referencia e incremento, actualización del mismo documento al bloquear. El alcance registrado no incluye inactividad prolongada ni estabilidad a largo plazo.
 
 ## Dashboard V2 y arranque automático
 
@@ -54,7 +54,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\iniciar_safedrop.ps1
 
 El archivo requirements_firebase.txt ya incluye requirements_ia.txt y requirements.txt, incluido qrcode[pil]. No hace falta un entorno virtual adicional. La aplicación local http://127.0.0.1:8080/ tiene resumen, cámara e IA, pases QR temporales de un uso y un historial reciente con exportación CSV. No publica MQTT ni añade capturas automáticas. El pase usa la misma base SQLite del servidor QR. La ruta /api/salud confirma el servicio HTTP, no la disponibilidad de Firestore ni el estado físico del seguro. Las imágenes IA locales se sobrescriben y no se vinculan de forma inequívoca a una entrega.
 
-El equipo confirmó el 28 de noviembre de 2026 que el arranque en Windows, el dashboard corregido, QR, IA, apertura, detección de depósito y bloqueo automático funcionan en el prototipo. Persiste la necesidad de evaluar estabilidad prolongada y seguridad eléctrica. Ver [LEEME.txt](LEEME.txt).
+El equipo confirmó el 28 de noviembre de 2026 que el arranque en Windows, el dashboard corregido, QR, IA, apertura, detección de depósito y bloqueo automático funcionan en el prototipo. Las pruebas documentan el funcionamiento del prototipo, no una certificación ni una evaluación de estabilidad prolongada. Ver [LEEME.txt](LEEME.txt).
 
 ## Rutas tras la reorganización
 

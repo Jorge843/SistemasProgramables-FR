@@ -24,7 +24,7 @@ El SG90 acciona únicamente el seguro (no mueve la puerta). Después del depósi
 
 ## Telemetría V3.5
 
-Publica el PIR al conectar, al cambiar de estado y en cada ciclo nominal de 2 s. Conserva la detección IA por flanco ascendente. Antes de DEPOSITO_DETECTADO publica en safedrop/eventos/paquete_datos el JSON con peso_base_g y peso_total_g calculados por el firmware. No cambia los umbrales ni el temporizador del seguro. El equipo comprobó el depósito y bloqueo, incluido el peso estimado en Firestore. Pendientes: validar PIR durante inactividad prolongada y calibración de masa.
+Publica el PIR al conectar, al cambiar de estado y en cada ciclo nominal de 2 s. Conserva la detección IA por flanco ascendente. Antes de DEPOSITO_DETECTADO publica en safedrop/eventos/paquete_datos el JSON con peso_base_g y peso_total_g calculados por el firmware. No cambia los umbrales ni el temporizador del seguro. El equipo comprobó el depósito y bloqueo, incluido el peso estimado en Firestore. La calibración es provisional y las pruebas no cubren la inactividad prolongada del PIR.
 
 ## Referencia de peso V3.6
 
