@@ -1,0 +1,49 @@
+SAFEDROP IA - Equipo 09 | Dashboard V2 y arranque
+
+INSTALACION
+1. Extrae los cuatro archivos en la carpeta servidor del proyecto:
+   %USERPROFILE%\SistemasProgramables\semestres\ago-dic-2026\equipo-09-safedrop\servidor
+2. Acepta reemplazar dashboard_safedrop_v2.py si ya existe.
+   No borres monitor_firebase_v3.py, servidor_safedrop_ia.py, puente_camara_http.py,
+   qr_autorizacion_http.py, la carpeta .venv_ia ni la base qr_autorizados_http.sqlite3.
+3. Deten las versiones anteriores de los servidores Python con Ctrl+C.
+4. Deja vacia la plataforma HX711 al encender las ESP32 (main.py V3.6 y V3.7).
+5. Ejecuta INICIAR_SAFEDROP.cmd con doble clic, o en PowerShell:
+   powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\iniciar_safedrop.ps1
+
+El arranque conserva la ruta privada de Firebase y la IP de la camara:
+   %USERPROFILE%\SafeDrop_privado\firebase_key.json
+   Camara 192.168.1.26; MQTT PC 127.0.0.1:1883
+   IP LAN conocida de la PC: 192.168.1.25 (configurada en las ESP32).
+Si cambia la IP de la camara:
+   powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\iniciar_safedrop.ps1 -CamaraIP 192.168.1.30
+Si cambia la IP LAN de la PC, actualiza el broker configurado en las ESP32;
+no reemplaces 127.0.0.1 por esa IP en los servidores locales si Mosquitto sigue en la misma PC.
+
+FUNCIONAMIENTO
+Se abren tres ventanas: monitor Firebase V3, servidor IA+QR y Dashboard V2.
+El navegador se abre cuando responde el endpoint local de salud del dashboard.
+Esto confirma el servidor HTTP, no la conexion efectiva de Firebase ni de MQTT.
+Revisa los mensajes MQTT conectado y las lecturas recientes en el panel.
+El arranque no publica ordenes de apertura ni genera QR automaticamente.
+
+Dashboard: http://127.0.0.1:8080/
+- Resumen: estado de sensores, dispositivos y registros recientes.
+- Camara e IA: abre la interfaz original de la camara bajo demanda. No transmite
+  continuamente ni solicita capturas adicionales. Muestra imagenes IA locales.
+- Pases QR: genera PNG de 30 minutos y un uso mediante el modulo SQLite existente.
+- Historial: filtra y exporta CSV de los ultimos 20 eventos por coleccion o 12 muestras.
+- Cache: estado 30 s, sensores 120 s, eventos 300 s. Actualizar no omite estos limites.
+  El panel no confirma fisicamente el cierre ni asocia una imagen IA a una entrega.
+
+DETENER
+Pulsa Ctrl+C en cada una de las tres ventanas Python y luego cierralas.
+Mosquitto permanece activo. El script no modifica su configuracion.
+No ejecutes simultaneamente puente_camara_http.py o servidor_ia_qr.py como servidores.
+No compartas pases QR, base SQLite ni credenciales de Firebase.
+
+ALCANCE DE PRUEBAS
+Se comprobo la sintaxis Python/JavaScript y HTTP local con Firestore simulado,
+cache, errores, proteccion de POST y QR PNG/SQLite de prueba.
+Pendiente: ejecutar el script en Windows PowerShell 5.1 y realizar una entrega
+con tu hardware, broker y proyecto Firebase reales.
