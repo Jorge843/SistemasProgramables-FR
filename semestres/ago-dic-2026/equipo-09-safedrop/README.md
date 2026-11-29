@@ -2,10 +2,12 @@
 
 **Sistemas Programables · ISC TecNM León · Equipo 09 · ago-dic-2026**
 
-| Integrante | Matrícula |
-|---|---|
-| Alan Medina Rivas | 23240436 |
-| Victor Hugo Ojeda Cabrera | 23240390 |
+| Integrante | Rol principal | Aportes |
+|---|---|---|
+| Alan Medina Rivas | Desarrollo de software e integración IoT | Programación y ajustes del firmware de control; comunicación Wi-Fi/MQTT; procesamiento QR y YOLO11n en Python; integración de Firestore, desarrollo y corrección del Dashboard V2; arranque automático, diagnóstico de conectividad, lógica de depósito y bloqueo, pruebas integrales y organización de GitHub. |
+| Víctor Hugo Ojeda Cabrera | Diseño de la propuesta, hardware e integración electrónica | Idea inicial del buzón inteligente; selección y obtención de materiales, sensores y cables; montaje y soldadura de los circuitos, incluido HX711; puesta en funcionamiento de la ESP32-S3 CAM y del sistema de iluminación; pruebas de calibración, comunicación y actuadores; apoyo en la integración y validación física. |
+
+Ambos integrantes colaboraron en las pruebas, resolución de problemas y puesta en marcha del sistema. La división de responsabilidades es complementaria: el desarrollo de software depende del montaje electrónico funcional, y el hardware depende de la lógica de control y comunicación.
 
 ## Descripción general
 
@@ -39,7 +41,11 @@ El equipo comprobó lectura/escritura Firestore y 10/10 funciones de integració
 
 ## Hardware y HAL
 
+[Presupuesto aproximado y roles del equipo](docs/borrador_reporte_final.md). Total de referencia: $1,183 MXN, no gasto real.
+
 PIR HC-SR501, LDR LM393, HC-SR04, relé de 5 V, buzzer, SG90, HX711 y celda de carga de 5 kg, ESP32 estándar y ESP32-S3 con OV3660. Consultar [diagrama eléctrico y de comunicación](hardware/diagrama_electrico.md) (montaje confirmado por el equipo, con verificaciones puntuales pendientes), [tabla HAL](hardware/tabla_hal.md), [montaje](hardware/montaje_protoboard.md) y [aviso de seguridad](media/README.md). La tabla de montaje inicial y las fotos históricas no certifican el montaje definitivo.
+
+[Esquema vectorial de conexiones de control](hardware/esquematico_control.svg) (no exportado desde Fritzing).
 
 ## Arquitectura del sistema
 
@@ -127,7 +133,7 @@ YOLO11n preentrenado, clase person (0), confianza mínima provisional 25%. Ante 
 
 - [Firmware y HAL](firmware/README.md), [tabla HAL](hardware/tabla_hal.md).
 - [Servidor](servidor/README.md), [interfaz](interfaz/README.md), [esquema Firebase](firebase/esquema.md).
-- [Lista de verificación de entrega](docs/README.md): PDF, esquemático Fritzing, video y datos de roles/costos pendientes.
+- [Lista de verificación de entrega](docs/README.md): Reporte en revisión, esquema vectorial disponible, exportación Fritzing y video pendientes.
 
 ## Retos técnicos encontrados y próximas etapas
 

@@ -10,7 +10,7 @@
 **Semestre:** agosto–diciembre 2026  
 **Fecha de corte:** 28 de noviembre de 2026
 
-> Borrador técnico de trabajo. No constituye el reporte final PDF. Las contribuciones individuales, costos reales, infografía aprobada, evidencias finales y enlace del video se completarán con datos proporcionados por los integrantes. Las cifras de pruebas corresponden a registros y reportes de desarrollo, no a una certificación.
+> Versión de revisión académica. Costos estimados, aportes confirmados por Alan y conclusión personal propuesta para su revisión. Pendientes: conclusión personal de Víctor, infografía aprobada, evidencias finales y enlace del video.
 
 ## Índice
 
@@ -43,23 +43,24 @@ Desarrollar un buzón inteligente para facilitar la recepción de paquetes cuand
 
 ## 3. Materiales y equipos
 
-| Componente | Cantidad | Función | Costo real (MXN) |
-|---|---:|---|---|
-| ESP32 estándar | 1 | Control de sensores y actuadores | Pendiente |
-| ESP32-S3 con OV3660 | 1 | Capturas QR y de IA | Pendiente |
-| PIR HC-SR501 | 1 | Detectar movimiento | Pendiente |
-| LDR LM393 | 1 | Medir iluminación | Pendiente |
-| HC-SR04 | 1 | Medir distancia | Pendiente |
-| HX711 y celda de carga de 5 kg | 1 conjunto | Estimar peso y detectar depósito; sensor no convencional | Pendiente |
-| Módulo relé | 1 | Controlar iluminación | Pendiente |
-| Buzzer | 1 | Señalización sonora | Pendiente |
-| Servo SG90 | 1 | Accionar el seguro | Pendiente |
-| Resistencias 2 kΩ y 3 kΩ | 1 de cada una | Divisor para ECHO | Pendiente |
-| Fuentes USB de 5 V | 3 | Alimentación independiente de placas y servo | Pendiente |
-| Iluminación y materiales de integración | 1 conjunto | Integración física | Pendiente |
-| Computadora con Windows | 1 | Broker, servidor Python y dashboard | Equipo disponible |
+| Componente | Cantidad | Estimado (MXN) |
+|---|---:|---:|
+| ESP32 DevKit | 1 | $135 |
+| ESP32-S3 CAM OV3660 | 1 | $360 |
+| PIR HC-SR501 | 1 | $29 |
+| LDR LM393 | 1 | $24 |
+| HC-SR04 | 1 | $29 |
+| HX711 y celda de carga 5 kg | 1 conjunto | $101 |
+| Módulo relé de dos canales | 1 | $45 |
+| Buzzer | 1 | $15 |
+| Servo SG90 | 1 | $39 |
+| Resistencias 2 kΩ y 3 kΩ | 2 | $6 |
+| Fuentes USB de 5 V | 3 | $240 |
+| Cables y consumibles | 1 lote | $100 |
+| Iluminación y accesorios | 1 lote | $60 |
+| **Total estimado** | | **$1,183** |
 
-**Total:** por calcular con comprobantes o importes confirmados. No se han supuesto precios ni cumplimiento de un presupuesto.
+Presupuesto de referencia en pesos mexicanos, no gasto real ni cotización definitiva. PC disponible, sin costo imputado; envío no incluido. Los valores de placas y sensores se redondearon a partir de catálogos mexicanos; fuentes, buzzer, resistencias, cables y accesorios son asignaciones orientativas. Referencias consultadas el 28/11/2026: [Geek Factory, módulos](https://www.geekfactory.mx/categoria-de-producto/modulos/), [productos destacados](https://www.geekfactory.mx/productos-destacados/), [sensores](https://www.geekfactory.mx/categoria-de-producto/sensores/), [Lionchip, sensores](https://www.lionchipmexico.com/sensores), [Bodega Aurrera, paquete comparable de dos ESP32-S3 CAM OV3660](https://www.bodegaaurrera.com.mx/ip/Placa-de-Desarrollo-ESP32-Modulo-ESP32-S3-CAM-N16R8-Camara-OV3660-USB-C-Dual-WiFi-y-Bluetooth-Paquete-de-2/00694134447076).
 
 La [tabla HAL](../hardware/tabla_hal.md) contiene pines, tópicos, unidades y rangos de operación.
 
@@ -93,7 +94,7 @@ SQLite almacena los pases QR y su vigencia de 30 minutos, con un solo uso. El se
 
 **Figura 1.** Arquitectura funcional del sistema.
 
-Consultar [diagrama eléctrico de control](../hardware/diagrama_electrico.md) y [tabla HAL](../hardware/tabla_hal.md). Falta incorporar la exportación Fritzing solicitada en la estructura E7.
+Consultar [diagrama eléctrico de control](../hardware/diagrama_electrico.md) y [tabla HAL](../hardware/tabla_hal.md). El [esquema vectorial de conexiones](../hardware/esquematico_control.svg) representa la baja tensión con GPIO y redes etiquetadas. No fue exportado desde Fritzing; esa exportación sigue pendiente si la docente la exige.
 
 ```mermaid
 flowchart TD
@@ -124,14 +125,12 @@ flowchart TD
 
 ## 6. Roles del equipo
 
-Los dos integrantes participaron en la integración de hardware y software. Los siguientes aportes son una propuesta de organización, basada en los trabajos de desarrollo documentados; cada integrante debe revisar y completar su propia entrega individual.
+| Integrante | Rol principal | Aportes |
+|---|---|---|
+| Alan Medina Rivas | Desarrollo de software e integración IoT | Programación y ajustes del firmware de control; comunicación Wi-Fi/MQTT; procesamiento QR y YOLO11n en Python; integración de Firestore, desarrollo y corrección del Dashboard V2; arranque automático, diagnóstico de conectividad, lógica de depósito y bloqueo, pruebas integrales y organización de GitHub. |
+| Víctor Hugo Ojeda Cabrera | Diseño de la propuesta, hardware e integración electrónica | Idea inicial del buzón inteligente; selección y obtención de materiales, sensores y cables; montaje y soldadura de los circuitos, incluido HX711; puesta en funcionamiento de la ESP32-S3 CAM y del sistema de iluminación; pruebas de calibración, comunicación y actuadores; apoyo en la integración y validación física. |
 
-| Integrante | Aportes documentados o propuestos para confirmar |
-|---|---|
-| Alan Medina Rivas | Integración del servidor QR/IA, MQTT, Firestore, dashboard, pruebas de funcionamiento y organización del repositorio. |
-| Víctor Hugo Ojeda Cabrera | Integración del HX711, calibración, pruebas de actuadores y comunicación entre las ESP32, además de integración física. |
-
-Confirmar la distribución exacta, los aportes compartidos y el usuario GitHub del segundo integrante. No atribuir actividades individuales no confirmadas.
+Ambos integrantes colaboraron en las pruebas, resolución de problemas y puesta en marcha del sistema. La división de responsabilidades es complementaria: el desarrollo de software depende del montaje electrónico funcional, y el hardware depende de la lógica de control y comunicación.
 
 ## 7. Desarrollo
 
@@ -230,9 +229,13 @@ Se observaron retrasos de red y errores de captura ocasionales, deriva de peso, 
 
 El proyecto permitió integrar conocimientos de sistemas programables, electrónica de baja tensión, comunicación IoT, visión artificial y persistencia de datos en un sistema funcional. La integración de sensores y actuadores con MQTT mostró la importancia de definir interfaces, interpretar correctamente los valores y diseñar mecanismos de recuperación ante fallos. La separación de la IA y el QR permitió distinguir la detección de personas de la autorización de acceso. Las pruebas reportadas muestran la viabilidad del flujo de recepción y registro de paquetes, aunque se requieren validaciones adicionales de estabilidad y exactitud antes de considerar el sistema apto para uso cotidiano.
 
-### Conclusión individual — Alan Medina Rivas
+### Conclusión individual — Alan Medina Rivas (borrador para revisión personal)
 
-Pendiente de redactar y confirmar por el integrante: explicar en primera persona sus aportes concretos, dificultades y aprendizajes sobre la integración de software, firmware, IA o comunicaciones, según corresponda.
+Durante el desarrollo de SafeDrop IA aprendí a integrar los conocimientos de programación con la electrónica y la comunicación entre dispositivos. Mi principal participación fue desarrollar e integrar el software del sistema: trabajé con MicroPython, MQTT, el servidor Python, la validación de códigos QR, la detección de personas mediante YOLO, Firebase y el dashboard. También realicé pruebas para que los sensores, la cámara y el seguro funcionaran en conjunto y preparé el arranque del sistema sin depender de Thonny.
+
+Uno de los retos más importantes fue resolver los problemas de conexión Wi-Fi y los tiempos de respuesta de la cámara. También tuve dificultades con el cierre automático del seguro porque, aunque el HX711 registraba el peso del paquete, el programa no contaba con una referencia válida antes de abrir. Aprendí que no basta con que un componente funcione por separado: es necesario comprobar los estados, validar los datos, manejar errores y probar toda la secuencia real. Al corregir estos problemas comprendí mejor el funcionamiento de los sistemas IoT y la importancia de documentar las versiones que sí funcionan.
+
+Finalmente, considero que el proyecto me permitió aplicar lo aprendido en Sistemas Programables a una necesidad real. El trabajo de mi compañero en la idea, los materiales, la soldadura y la puesta en marcha de los circuitos fue fundamental para que mi parte de programación pudiera integrarse correctamente. Me quedo con una experiencia valiosa de trabajo en equipo, resolución de problemas y desarrollo de un sistema que reúne hardware, software e inteligencia artificial.
 
 ### Conclusión individual — Víctor Hugo Ojeda Cabrera
 
@@ -257,4 +260,4 @@ Referencias técnicas sugeridas para revisar y completar en APA antes de entrega
 
 ---
 
-**Antes de exportar:** verificar nombres y matrículas, roles y conclusiones individuales, costos, infografía, evidencias, esquemático Fritzing, referencias y URL del video. No presentar este borrador como entrega final.
+**Antes de entregar:** revisar la conclusión de Alan, agregar la conclusión de Víctor, infografía aprobada, evidencias finales, exportación Fritzing si es obligatoria y URL del video. Los costos son estimados.

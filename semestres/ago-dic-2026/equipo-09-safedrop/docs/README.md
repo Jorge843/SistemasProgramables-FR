@@ -8,10 +8,10 @@ Lista de verificación basada en la rúbrica E7 del curso y su plantilla README.
 | servidor/ia/, mqtt_bridge.py, requirements.txt | Organizado |
 | interfaz/ | Dashboard V2 |
 | firebase/reglas.json y esquema.md | Documentados; verificar reglas activas |
-| hardware/esquematico.png exportado de Fritzing | Pendiente; existe diagrama funcional Mermaid, no equivalente a exportación Fritzing |
+| hardware/esquematico.png exportado de Fritzing | [Esquema vectorial de control](../hardware/esquematico_control.svg) disponible; exportación Fritzing pendiente |
 | hardware/carcasa.stl | Solo si hubo impresión 3D; no reportada |
-| docs/reporte_final.pdf | Pendiente; [borrador técnico](borrador_reporte_final.md) disponible |
-| README según plantilla | Adaptado; roles, costos y video por completar |
+| docs/reporte_final.pdf | [Reporte en revisión](borrador_reporte_final.md), conclusión de Alan redactada; PDF y evidencias pendientes |
+| README según plantilla | Adaptado; roles y presupuesto de referencia documentados; video pendiente |
 | Encabezados .py | Revisar todos antes de entrega |
 | Fotografías | Evidencias de construcción y montaje publicadas; acabado final pendiente |
 | Video YouTube no listado, horizontal, máximo 6 min | Pendiente |
