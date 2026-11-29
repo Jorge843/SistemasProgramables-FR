@@ -2,10 +2,10 @@
 
 **Sistemas Programables · ISC TecNM León · Equipo 09 · ago-dic-2026**
 
-| Integrante | Rol principal | Aportes |
-|---|---|---|
-| Alan Medina Rivas | Desarrollo de software e integración IoT | Programación y ajustes del firmware de control; comunicación Wi-Fi/MQTT; procesamiento QR y YOLO11n en Python; integración de Firestore, desarrollo y corrección del Dashboard V2; arranque automático, diagnóstico de conectividad, lógica de depósito y bloqueo, pruebas integrales y organización de GitHub. |
-| Víctor Hugo Ojeda Cabrera | Diseño de la propuesta, hardware e integración electrónica | Idea inicial del buzón inteligente; selección y obtención de materiales, sensores y cables; montaje y soldadura de los circuitos, incluido HX711; puesta en funcionamiento de la ESP32-S3 CAM y del sistema de iluminación; pruebas de calibración, comunicación y actuadores; apoyo en la integración y validación física. |
+| Integrante | Matrícula | Rol principal | Aportes |
+|---|---|---|---|
+| Alan Medina Rivas | 23240436 | Desarrollo de software e integración IoT | Programación y ajustes del firmware de control; comunicación Wi-Fi/MQTT; procesamiento QR y YOLO11n en Python; integración de Firestore, desarrollo y corrección del Dashboard V2; arranque automático, diagnóstico de conectividad, lógica de depósito y bloqueo, pruebas integrales y organización de GitHub. |
+| Víctor Hugo Ojeda Cabrera | 23240390 | Diseño de la propuesta, hardware e integración electrónica | Idea inicial del buzón inteligente; selección y obtención de materiales, sensores y cables; montaje y soldadura de los circuitos, incluido HX711; puesta en funcionamiento de la ESP32-S3 CAM y del sistema de iluminación; pruebas de calibración, comunicación y actuadores; apoyo en la integración y validación física. |
 
 Ambos integrantes colaboraron en las pruebas, resolución de problemas y puesta en marcha del sistema. La división de responsabilidades es complementaria: el desarrollo de software depende del montaje electrónico funcional, y el hardware depende de la lógica de control y comunicación.
 
