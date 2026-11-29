@@ -1,3 +1,12 @@
+# ============================================
+# Proyecto: SafeDrop IA
+# Archivo: puente_camara_http.py
+# Objetivo: Validar fotografias QR y publicar autorizacion por MQTT.
+# Equipo: 09 - Alan Medina Rivas (23240436); Victor Hugo Ojeda Cabrera (23240390)
+# Materia: Sistemas Programables - ISC TecNM Leon
+# Semestre: ago-dic-2026
+# ============================================
+
 # Proyecto: SafeDrop | Equipo 09
 # Objetivo: Reconocer exclusivamente QR, validar pases de un uso y ordenar apertura MQTT.
 # Integrantes: Alan Medina Rivas - 23240436; Victor Hugo Ojeda Cabrera - 23240390

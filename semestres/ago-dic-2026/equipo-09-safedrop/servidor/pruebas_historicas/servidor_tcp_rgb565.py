@@ -1,6 +1,6 @@
 # ============================================
 # Proyecto:  SafeDrop
-# Archivo:   main.py
+# Archivo:   servidor_tcp_rgb565.py
 # Objetivo:  Recibir fotogramas RGB565 y decodificar QR con OpenCV y pyzbar.
 # Equipo:    09
 # Integrantes:

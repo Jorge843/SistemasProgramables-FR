@@ -33,7 +33,7 @@ function Test-Puerto([string]$Direccion, [int]$Puerto) {
     } catch { return $false } finally { $tcp.Close() }
 }
 function Get-SafeDropProcesos {
-    $patron = '(?i)(?:^|[\\/\s"])(?:monitor_firebase(?:_v\d+)?|servidor_safedrop_ia|servidor_ia_qr|puente_camara_http|dashboard_safedrop(?:_v\d+)?)[.]py(?:[\s"]|$)'
+    $patron = '(?i)(?:^|[\\/\s"])(?:monitor_firebase(?:_v\d+)?|servidor_safedrop_ia|mqtt_bridge|servidor_ia_qr|puente_camara_http|dashboard_safedrop(?:_v\d+)?)[.]py(?:[\s"]|$)'
     Get-CimInstance Win32_Process -Filter "Name='python.exe' OR Name='pythonw.exe' OR Name='py.exe'" |
         Where-Object { $_.CommandLine -and $_.CommandLine -match $patron }
 }
