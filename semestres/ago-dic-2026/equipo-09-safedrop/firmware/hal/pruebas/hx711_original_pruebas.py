@@ -1,3 +1,12 @@
+# ============================================
+# Proyecto: SafeDrop IA
+# Archivo: hx711_original_pruebas.py
+# Objetivo: Conservar el controlador historico HX711 de pruebas.
+# Equipo: 09 - Alan Medina Rivas (23240436); Victor Hugo Ojeda Cabrera (23240390)
+# Materia: Sistemas Programables - ISC TecNM Leon
+# Semestre: ago-dic-2026
+# ============================================
+
 """Respaldo HISTORICO de la biblioteca HX711 usada en las pruebas iniciales.
 NO importar en safedrop_integrado.py: read() espera sin timeout cuando
 el modulo no responde. La version de uso actual es hx711.py.

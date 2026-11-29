@@ -1,6 +1,6 @@
 # ============================================
 # Proyecto:  SafeDrop
-# Archivo:   safedrop_integrado_v3_6.py
+# Archivo:   main.py
 # Objetivo:  Integrar PIR, LDR, HC-SR04, rele, buzzer, SG90 y HX711 por MQTT.
 # Equipo:    09
 # Integrantes:
