@@ -1,3 +1,12 @@
+# ============================================
+# Proyecto: SafeDrop IA
+# Archivo: generar_qr_http.py
+# Objetivo: Generar un pase QR temporal de un solo uso.
+# Equipo: 09 - Alan Medina Rivas (23240436); Victor Hugo Ojeda Cabrera (23240390)
+# Materia: Sistemas Programables - ISC TecNM Leon
+# Semestre: ago-dic-2026
+# ============================================
+
 # Proyecto: SafeDrop | Equipo 09
 # Objetivo: Generar pases QR temporales de un uso.
 # Integrantes: Alan Medina Rivas - 23240436; Victor Hugo Ojeda Cabrera - 23240390

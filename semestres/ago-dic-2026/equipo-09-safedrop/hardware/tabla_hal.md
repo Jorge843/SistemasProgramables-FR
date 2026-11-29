@@ -84,3 +84,18 @@ Consultar [diagrama eléctrico](diagrama_electrico.md) para el esquema actual.
 - V3.5: PIR periódico y `safedrop/eventos/paquete_datos` con peso_base_g y peso_total_g. El monitor V3 registra ambos y estima el peso individual; no cambia el control físico.
 
 - V3.6: referencia de peso reciente y estable antes de permitir ABRIR; tolerancia negativa provisional hasta -15 g, sin recortar a cero.
+
+## Unidades y rangos operativos
+
+| Componente | Unidad | Rango o criterio en el firmware |
+|---|---|---|
+| PIR | Estado digital | 0 / 1 |
+| LDR | ADC de 12 bits | 0–4095; oscuridad ≥3000, claridad ≤2500 |
+| HC-SR04 | cm | Cerca ≤17; libre ≥18; no equivale a calibración de distancia |
+| HX711 | cuentas RAW y g estimados | -15 a 5000 g admitidos por el filtro; incremento mínimo 20 g |
+| Relé | Estado digital | 0 / 1 (activo LOW) |
+| Buzzer | ms | 80, 150, 500 o 1000 por pulso según evento |
+| SG90 | µs de PWM | 1500 cierre / 2200 apertura; 50 Hz |
+| Cámara | BMP 24 bits | 320 × 240; vista previa 96 × 72 |
+
+Valores de configuración, no mediciones de exactitud ni límites certificados. La tabla distingue los estados ordenados de mediciones físicas.
