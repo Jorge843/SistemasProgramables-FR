@@ -12,28 +12,25 @@ definidos. El equipo reportó 6/6 pruebas IA, 11/11 de entrega con IA y 7/7 de b
 | 1 | PIR HC-SR501 | Sensor | GPIO27 (OUT) | `safedrop/sensores/pir` | — | Probado individualmente por MQTT |
 | 2 | LDR LM393 (AO) | Sensor | GPIO34 (ADC1) | `safedrop/sensores/ldr` | — | Probado individualmente por MQTT |
 | 3 | HC-SR04 | Sensor | GPIO18 TRIG / GPIO19 ECHO con divisor | `safedrop/sensores/distancia` | — | Probado individualmente por MQTT |
-| 4 | Relé 5 V 2 canales (canal 1) | Actuador iluminación | GPIO26 IN1 | `safedrop/estado/rele` | `safedrop/rele/cmd` | MQTT y modo AUTO reportados; iluminacion de bajo voltaje pendiente |
+| 4 | Relé 5 V 2 canales (canal 1) | Actuador iluminación | GPIO26 IN1 | `safedrop/estado/rele` | `safedrop/rele/cmd` | MQTT y modo AUTO reportados; alimentación desde pin 5 V |
 | 5 | Servo SG90 | Actuador cerradura | GPIO23 PWM | `safedrop/estado/puerta` | `safedrop/puerta/cmd` | ABRIR/CERRAR mediante MQTT reportados |
-| 6 | Buzzer activo 3.3 V | Actuador aviso | GPIO25 | `safedrop/eventos/objeto` (evento del sistema) | `safedrop/buzzer/cmd` | Probado individualmente por MQTT |
-| 7 | Iluminacion de demostracion | Carga del relé, **fuera de protoboard** | Sin GPIO directo; se conmuta por relé | — | — | Sustituir por carga de iluminacion de bajo voltaje |
+| 6 | Buzzer activo 3.3 V | Actuador aviso | GPIO25 | `safedrop/eventos/objeto` (evento del sistema) | `safedrop/buzzer/cmd` | Directo GPIO25/GND, consumo por verificar |
+| 7 | Iluminación | Carga del relé | Sin GPIO directo; se conmuta por relé | — | — | Circuito de potencia fuera del esquema de control |
 | 8 | ESP32-S3 + OV3660 | Visión, MCU separado | No comparte GPIO con ESP32 de control | `safedrop/camara/foto`, `safedrop/camara/ia` | `safedrop/camara/cmd` | MQTT/HTTP, QR e IA integrados |
-| 9 | Celda de carga 5 kg + HX711 | **Sensor no convencional** | GPIO32 DT / GPIO33 SCK | `safedrop/sensores/peso_raw` (cuentas sin calibrar) | — | **Recibido**; driver y prueba añadidos, prueba y calibracion preliminar reportadas |
+| 9 | Celda de carga 5 kg + HX711 | **Sensor no convencional** | GPIO32 DT / GPIO33 SCK | `safedrop/sensores/peso_raw`, `safedrop/sensores/peso_g` | `safedrop/peso/cmd` | Integrado; depósito comprobado y calibración provisional |
 
 **Sensor no convencional confirmado:** celda de carga de 5 kg con modulo HX711. DOUT GPIO32 y SCK GPIO33; se reporto tara y calibracion preliminar por MQTT.
 
 ## Distribución de alimentación y señales
 
 - **3V3 ESP32:** LDR LM393 y módulo HX711 de cuatro pines si su VCC admite 3.3 V. Buzzer de 3.3 V según su consumo; la versión de prueba lo conmuta por GPIO25.
-- **5 V externos regulados, suficientes para el conjunto:** VCC del PIR,
-  HC-SR04, relé y positivo del SG90. Para el SG90 preferir conexión de
-  alimentación directa desde la fuente y no a través de pistas finas de
-  protoboard. ESP32 estándar alimentada por USB.
+- **Alimentación confirmada:** ESP32 estándar por cargador negro USB 5 V/2 A; PIR, HC-SR04 y relé desde su pin 5 V. Verificar capacidad de corriente. ESP32-S3 por EP-TA200 USB 5 V/2 A. SG90 por EP-TA800 independiente, 5 V/3 A nominales, con adaptador USB-C a USB-A; verificar tensión real. No unir positivos de fuentes. Montaje sin protoboard confirmado.
 - **GND común en baja tensión:** unir todos los GND del lado de 3.3/5 V
   con GND de ESP32, incluido el negativo de la fuente de servo.
-- **HC-SR04:** ECHO (5 V) → 1 kΩ → nodo GPIO19 → 2 kΩ → GND.
-  No conectar ECHO directamente al ESP32.
+- **HC-SR04:** resistencias de 2 kΩ y 3 kΩ confirmadas. Disposición prevista: ECHO → 2 kΩ → nodo GPIO19 → 3 kΩ → GND; 3.0 V teóricos. Orden físico por verificar; no conectar ECHO directamente.
 - **PIR:** OUT → GPIO27, comprobar nivel alto de la salida (≤3.3 V).
-- **LDR:** AO → GPIO34; DO sin conectar.
+- **LDR:** AO → GPIO34; DO sin conectar; alimentación 3V3 según esquema previo, verificar físicamente.
+- **Buzzer:** conexión directa GPIO25/GND confirmada; verificar corriente admisible.
 - **Relé:** IN1 → GPIO26, IN2 sin usar; módulo probado activo en LOW.
 - **Servo SG90:** señal naranja → GPIO23, rojo → +5 V regulados, marrón → GND compartido.
   Pulsos actuales: 1500 us (cerrado), 2200 us (abierto).
@@ -41,12 +38,7 @@ definidos. El equipo reportó 6/6 pruebas IA, 11/11 de entrega con IA y 7/7 de b
   SCK → GPIO33. Barra de carga: rojo → E+, negro → E-, blanco → A-, verde → A+,
   según los colores indicados en el kit. Montar un extremo fijo y otro en plataforma.
 
-La instalación del foco de red doméstica requiere un circuito
-**aislado, protegido y dentro de una caja adecuada**, con cableado
-realizado o revisado por personal calificado. Nunca llevar fase/neutro
-de 120/127 V a la protoboard ni a los rieles de la ESP32.
-El equipo reportó prueba unitaria del foco con relé en caja de protección;
-la inspección eléctrica del montaje definitivo sigue siendo necesaria.
+La tabla HAL describe exclusivamente el circuito de control de baja tensión. El circuito de potencia de iluminación queda fuera de su alcance.
 
 ## Comportamiento esperado del firmware integrado
 
@@ -58,9 +50,7 @@ la inspección eléctrica del montaje definitivo sigue siendo necesaria.
 - Relé admite `AUTO`, `ON`, `OFF`.
 - Servo admite `ABRIR`, `CERRAR`.
 - Buzzer admite `ON`, `OFF`, `OBJETO`, `AUTORIZADO`, `RECHAZADO`, `PAQUETE` y `PERSONA` (cuatro pitidos de 80 ms por IA).
-- HX711: al habilitar `HX711_HABILITADO = True` tras su prueba, publica
-  cuentas sin calibrar en `safedrop/sensores/peso_raw`. Los gramos requieren
-  tara y calibración con masa conocida.
+- HX711: habilitado en V3.6, publica cuentas RAW y gramos estimados, con tara inicial y factor provisional 385.56 cuentas/g. Requiere referencia reciente y estable antes de ABRIR.
 
 Los umbrales LDR 3000/2500 y distancias 17/18 cm son
 valores iniciales para calibración. No existe actualmente un sensor
@@ -68,21 +58,14 @@ que confirme que la puerta alcanzó el ángulo ordenado.
 
 ## Pruebas y pendientes
 
-- [x] PIR, LDR, HC-SR04, relé y buzzer probados individualmente
-- [x] SG90 con movimiento físico probado
-- [x] Código conjunto de sensores y actuadores; interfaz HX711 opcional incluida
-- [x] Validar funcionamiento simultáneo del circuito de control y cámara (reportado)
-- [ ] Verificar alimentación y torque del SG90 en la cerradura
-- [x] Prueba unitaria del relé y foco con caja de protección, reportada por el equipo
-- [ ] Revisar el aislamiento y el cableado del conjunto definitivo del foco
-- [x] Recibir el módulo HX711 y la celda de carga de 5 kg
-- [ ] Soldar pines si corresponde, conectar y probar lecturas del HX711
-- [x] Conectar decisión QR del servidor Python al tópico del SG90
-- [ ] Montar mecánicamente la celda y calibrar con masa conocida
-- [ ] Agregar fotos del circuito, esquema y evidencia de MQTT
+- [x] Sensores y actuadores probados; montaje funcional sin protoboard reportado.
+- [x] Alimentación independiente de ambas ESP32 y del servo.
+- [x] QR, IA, depósito, bloqueo automático, Firebase y Dashboard V2 probados según el equipo.
+- [x] Diagramas y evidencias de construcción publicados.
+- [ ] Confirmar orden físico del divisor y tensiones de LDR/HX711; verificar consumo de buzzer y ramal 5 V.
+- [ ] Evaluar estabilidad prolongada y exactitud de peso; agregar fotografías con acabado estético.
 
-La cámara ESP32-S3 se alimenta por USB aparte y envía imágenes
-por Wi-Fi al servidor Python. El flujo MQTT/HTTP, QR y registro Firebase están probados según el equipo; dashboard pendiente.
+Consultar [diagrama eléctrico](diagrama_electrico.md) para el esquema actual.
 
 ## Actualizacion de integracion reportada
 
@@ -90,7 +73,7 @@ por Wi-Fi al servidor Python. El flujo MQTT/HTTP, QR y registro Firebase están 
 - Camara S3: `safedrop/camara/cmd` (FOTO / IA:<identificador>), `safedrop/camara/estado` y `safedrop/camara/foto` (URL BMP).
 - Servo: `safedrop/puerta/cmd` (ABRIR/CERRAR) no solicita fotografía al abrir; bloqueo automático 10 s tras depósito confirmado. La puerta se cierra manualmente.
 - Puente Python: tiene validador QR previo a ABRIR, probado de extremo a extremo con QR válido y reutilizado.
-- Para la demostracion se usara iluminacion de bajo voltaje. Aviso en [media/README.md](../media/README.md).
+- Para la demostración, preferir iluminación de bajo voltaje.
 
 - Buzzer: patrones OBJETO, AUTORIZADO, RECHAZADO, PAQUETE y PERSONA. Evento de depósito probado según el equipo; tara manual y calibración de peso requieren verificación adicional.
 
@@ -99,3 +82,5 @@ por Wi-Fi al servidor Python. El flujo MQTT/HTTP, QR y registro Firebase están 
 - Seguro SG90: El SG90 acciona únicamente el seguro (no mueve la puerta). Después del depósito confirmado por HX711 y del pitido largo, espera 10 s y ordena bajar el seguro. Sin depósito, permanece desbloqueado. El comando CERRAR manual cancela la espera; si se detecta error de conexión/E/S durante la espera, se cancela el bloqueo automático y se requiere CERRAR manual. El equipo confirmó que puede cerrar manualmente la puerta incluso con el seguro abajo y que queda bloqueada. Sin sensor de posición, el sistema no verifica electrónicamente que la puerta esté cerrada ni que el seguro haya encajado.
 
 - V3.5: PIR periódico y `safedrop/eventos/paquete_datos` con peso_base_g y peso_total_g. El monitor V3 registra ambos y estima el peso individual; no cambia el control físico.
+
+- V3.6: referencia de peso reciente y estable antes de permitir ABRIR; tolerancia negativa provisional hasta -15 g, sin recortar a cero.

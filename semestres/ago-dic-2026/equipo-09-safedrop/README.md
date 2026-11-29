@@ -13,7 +13,7 @@ Desarrollar un buzón inteligente que facilite la recepción de paquetes mediant
 
 ## Estado al 28 de noviembre de 2026
 
-El equipo confirmó el montaje funcional con tres cargadores independientes, arranque de ambas placas mediante `main.py` y prueba integral de seis funciones: dashboard corregido, generación y validación QR, detección IA, apertura del seguro, depósito y bloqueo automático. Quedan el acabado estético, el esquema eléctrico definitivo y las evidencias finales de entrega. Las [fotografías de construcción y montaje](media/evidencias_montaje/README.md) documentan el proceso, no certifican el aislamiento eléctrico.
+El equipo confirmó el montaje funcional con tres cargadores independientes, arranque de ambas placas mediante `main.py` y prueba integral de seis funciones: dashboard corregido, generación y validación QR, detección IA, apertura del seguro, depósito y bloqueo automático. El equipo confirmó el montaje sin protoboard. El esquema de control está documentado; quedan verificaciones puntuales, acabado estético y evidencias finales de entrega. Las [fotografías de construcción y montaje](media/evidencias_montaje/README.md) documentan el proceso, no certifican el aislamiento eléctrico.
 
 El equipo reportó **6/6 pruebas de IA y 11/11 pruebas de entrega con IA aprobadas**. Se comprobó PIR → captura → YOLO → cuatro pitidos del buzzer sin mover el servo; además, vista previa, QR válido, apertura, dos pitidos de autorización, ausencia de tercera captura, proximidad a 17 cm, depósito HX711, pitido largo y rechazo de QR reutilizado. Son resultados de integración reportados por el equipo, no una certificación de seguridad ni de precisión del modelo con personas reales.
 
@@ -39,7 +39,7 @@ El equipo comprobó lectura/escritura Firestore y 10/10 funciones de integració
 
 ## Hardware y HAL
 
-PIR HC-SR501, LDR LM393, HC-SR04, relé de 5 V, buzzer, SG90, HX711 y celda de carga de 5 kg, ESP32 estándar y ESP32-S3 con OV3660. Consultar [diagrama eléctrico y de comunicación](hardware/diagrama_electrico.md) (pendiente de confirmación física), [tabla HAL](hardware/tabla_hal.md), [montaje](hardware/montaje_protoboard.md) y [aviso de seguridad](media/README.md). La tabla de montaje inicial y las fotos históricas no certifican el montaje definitivo.
+PIR HC-SR501, LDR LM393, HC-SR04, relé de 5 V, buzzer, SG90, HX711 y celda de carga de 5 kg, ESP32 estándar y ESP32-S3 con OV3660. Consultar [diagrama eléctrico y de comunicación](hardware/diagrama_electrico.md) (montaje confirmado por el equipo, con verificaciones puntuales pendientes), [tabla HAL](hardware/tabla_hal.md), [montaje](hardware/montaje_protoboard.md) y [aviso de seguridad](media/README.md). La tabla de montaje inicial y las fotos históricas no certifican el montaje definitivo.
 
 ## Arquitectura de datos
 
