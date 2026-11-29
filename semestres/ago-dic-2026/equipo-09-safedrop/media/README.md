@@ -17,6 +17,10 @@ aislada y separada de la protoboard.**
 
 Este archivo documenta un prototipo inicial, no la carcasa final.
 
+## Construcción y montaje funcional
+
+[Galería de nueve fotografías](evidencias_montaje/README.md): cinco del proceso de construcción y cuatro del montaje funcional anterior al acabado estético.
+
 ## Evidencias por agregar
 
 - `broker_mqtt.png`: captura real de `mosquitto_sub -h localhost -t "safedrop/#" -v`.

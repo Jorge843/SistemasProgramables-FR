@@ -1,4 +1,4 @@
-# SafeDrop — Servidor QR + IA MQTT/HTTP
+# SafeDrop — Servidor QR, IA, Firebase y Dashboard V2
 
 Objetivo: validar QR de un solo uso antes de ordenar apertura y detectar personas con YOLO11n de manera independiente. Integrantes: Alan Medina Rivas (23240436), Victor Hugo Ojeda Cabrera (23240390), equipo 09.
 
@@ -6,7 +6,7 @@ Objetivo: validar QR de un solo uso antes de ordenar apertura y detectar persona
 cd "$env:USERPROFILE\SistemasProgramables\semestres\ago-dic-2026\equipo-09-safedrop\servidor"
 py -3.14 -m venv .venv_ia
 .\.venv_ia\Scripts\python.exe -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
-.\.venv_ia\Scripts\python.exe -m pip install -r requirements_ia.txt
+.\.venv_ia\Scripts\python.exe -m pip install -r requirements_firebase.txt
 .\.venv_ia\Scripts\python.exe -m unittest test_qr_autorizacion_http -v
 .\.venv_ia\Scripts\python.exe generar_qr_http.py
 start qr_autorizado_http.png
@@ -19,7 +19,7 @@ Cerrar el visor del QR anterior antes de generar uno nuevo; si Windows impide so
 
 El equipo verificó apertura física con QR válido y rechazo de reutilizado, además de los cinco avisos sonoros, ausencia de tercera captura y depósito HX711. Pruebas unitarias de caducado, desconocido y uso único aprobadas anteriormente; faltan las dos primeras en hardware.
 
-Limitaciones: LAN sin autenticación fuerte; URL de foto mutable, sin identificador de captura; no garantía de entrega física por confirmación MQTT. Ejecutar únicamente servidor_safedrop_ia.py, que importa el puente QR. No ejecutar otros servidores QR/IA al mismo tiempo. Firebase integrado mediante monitor separado; dashboard pendiente.
+Limitaciones: LAN sin autenticación fuerte; URL de foto mutable, sin identificador de captura; no garantía de entrega física por confirmación MQTT. Ejecutar únicamente servidor_safedrop_ia.py, que importa el puente QR. No ejecutar otros servidores QR/IA al mismo tiempo. Firebase integrado mediante monitor separado y Dashboard V2 local. Los comandos manuales anteriores son una alternativa: no ejecutarlos además del script de arranque.
 
 ## IA independiente
 
@@ -43,3 +43,15 @@ Ejecutar desde servidor/. Crear Firestore Standard en modo producción y mantene
 - El monitor no publica órdenes. Las fotografías se conservan localmente; no se usa Cloud Storage. Cola de eventos limitada y en RAM, sin garantía de recuperación tras reinicio; desconexiones pueden impedir asociar el cierre con el depósito. No se vinculan autorizaciones y entregas por un identificador común. El peso es estimado y el cierre físico no se verifica electrónicamente.
 
 Pruebas reportadas: lectura/escritura real, V2 sensores/IA/QR autorizado y rechazado/depósito/bloqueo/dispositivos; V3 registro de entregas consecutivas con peso de referencia e incremento, actualización del mismo documento al bloquear. Pendiente probar vigencia PIR en inactividad y estabilidad prolongada.
+
+## Dashboard V2 y arranque automático
+
+En la instalación funcional, ejecutar `INICIAR_SAFEDROP.cmd` desde servidor/ o:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\iniciar_safedrop.ps1
+```
+
+El archivo requirements_firebase.txt ya incluye requirements_ia.txt y requirements.txt, incluido qrcode[pil]. No hace falta un entorno virtual adicional. La aplicación local http://127.0.0.1:8080/ tiene resumen, cámara e IA, pases QR temporales de un uso y un historial reciente con exportación CSV. No publica MQTT ni añade capturas automáticas. El pase usa la misma base SQLite del servidor QR. La ruta /api/salud confirma el servicio HTTP, no la disponibilidad de Firestore ni el estado físico del seguro. Las imágenes IA locales se sobrescriben y no se vinculan de forma inequívoca a una entrega.
+
+El equipo confirmó el 28 de noviembre de 2026 que el arranque en Windows, el dashboard corregido, QR, IA, apertura, detección de depósito y bloqueo automático funcionan en el prototipo. Persiste la necesidad de evaluar estabilidad prolongada y seguridad eléctrica. Ver [LEEME.txt](LEEME.txt).

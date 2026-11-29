@@ -9,9 +9,11 @@
 
 ## Objetivo
 
-Desarrollar un buzón inteligente que facilite la recepción de paquetes mediante sensores, autorización QR de un solo uso, control MQTT y registro de evidencias. La detección de personas mediante YOLO complementa la llegada del repartidor. Cloud Firestore registra sensores, autorizaciones, IA y depósitos; la interfaz general de administración es la siguiente etapa.
+Desarrollar un buzón inteligente que facilite la recepción de paquetes mediante sensores, autorización QR de un solo uso, control MQTT y registro de evidencias. La detección de personas mediante YOLO complementa la llegada del repartidor. Cloud Firestore registra sensores, autorizaciones, IA y depósitos; el Dashboard V2 permite consultar el estado, generar pases QR y revisar el historial.
 
-## Estado al 27 de noviembre de 2026
+## Estado al 28 de noviembre de 2026
+
+El equipo confirmó el montaje funcional con tres cargadores independientes, arranque de ambas placas mediante `main.py` y prueba integral de seis funciones: dashboard corregido, generación y validación QR, detección IA, apertura del seguro, depósito y bloqueo automático. Quedan el acabado estético, el esquema eléctrico definitivo y las evidencias finales de entrega. Las [fotografías de construcción y montaje](media/evidencias_montaje/README.md) documentan el proceso, no certifican el aislamiento eléctrico.
 
 El equipo reportó **6/6 pruebas de IA y 11/11 pruebas de entrega con IA aprobadas**. Se comprobó PIR → captura → YOLO → cuatro pitidos del buzzer sin mover el servo; además, vista previa, QR válido, apertura, dos pitidos de autorización, ausencia de tercera captura, proximidad a 17 cm, depósito HX711, pitido largo y rechazo de QR reutilizado. Son resultados de integración reportados por el equipo, no una certificación de seguridad ni de precisión del modelo con personas reales.
 
@@ -19,11 +21,13 @@ Se conserva la estructura de desarrollo; la reorganización final de HAL, Servid
 
 | Módulo | Versión publicada |
 |---|---|
-| ESP32 estándar | [safedrop_integrado.py](firmware/esp32-control/safedrop_integrado.py), V3.5 (PIR periódico, peso de referencia del depósito y bloqueo automático) |
+| ESP32 estándar | [safedrop_integrado.py](firmware/esp32-control/safedrop_integrado.py), V3.6 (referencia reciente y estable de peso, rechazo de apertura sin referencia válida y bloqueo automático) |
 | ESP32-S3 | [main.py](firmware/esp32s3-vision/main.py), V3.7 (QR e IA independientes, conversión BMP en RAM) |
 | Servidor PC | [servidor_safedrop_ia.py](servidor/servidor_safedrop_ia.py), utiliza [puente_camara_http.py](servidor/puente_camara_http.py) |
 | QR | [generar_qr_http.py](servidor/generar_qr_http.py), SQLite y pruebas unitarias |
 | Firebase | [monitor_firebase_v3.py](servidor/monitor_firebase_v3.py), monitor MQTT pasivo |
+| Interfaz | [dashboard_safedrop_v2.py](servidor/dashboard_safedrop_v2.py), Dashboard V2 corregido |
+| Arranque | [INICIAR_SAFEDROP.cmd](servidor/INICIAR_SAFEDROP.cmd) y [iniciar_safedrop.ps1](servidor/iniciar_safedrop.ps1) |
 
 ### Bloqueo automático del seguro
 
@@ -45,24 +49,28 @@ ESP32 estándar y ESP32-S3 se comunican mediante Wi-Fi con Mosquitto (PC). El se
 
 1. Iniciar Mosquitto en una LAN de pruebas, puerto 1883.
 2. Crear config.py privado en cada placa a partir de su config.example.py, con el SSID, contraseña e IPv4 de la PC. No subir credenciales.
-3. En Thonny, copiar hx711.py y ejecutar el firmware integrado de la ESP32 estándar con báscula vacía.
-4. En la S3, usar MicroPython compatible con camera, ejecutar main.py y anotar la IPv4 que imprime.
-5. Desde la raíz del repositorio, en PowerShell:
+3. En Thonny, copiar `hx711.py`, las dependencias MQTT y el firmware integrado V3.6 como `main.py` en la ESP32 estándar. Encender con báscula vacía.
+4. En la S3, usar MicroPython compatible con `camera`, guardar `main.py` V3.7 y anotar su IPv4. Conservar la configuración y las librerías privadas de cada placa.
+5. Para una instalación nueva, desde la raíz del repositorio en PowerShell:
 
 ```powershell
 cd semestres\ago-dic-2026\equipo-09-safedrop\servidor
 py -3.14 -m venv .venv_ia
 .\.venv_ia\Scripts\python.exe -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
-.\.venv_ia\Scripts\python.exe -m pip install -r requirements_ia.txt
+.\.venv_ia\Scripts\python.exe -m pip install -r requirements_firebase.txt
 .\.venv_ia\Scripts\python.exe -m unittest test_qr_autorizacion_http -v
-.\.venv_ia\Scripts\python.exe generar_qr_http.py
-start qr_autorizado_http.png
-$env:SAFEDROP_CAMARA_IP = "IP_ACTUAL_DE_LA_CAMARA"
-$env:SAFEDROP_BROKER_IP = "127.0.0.1"
-.\.venv_ia\Scripts\python.exe servidor_safedrop_ia.py
 ```
 
-6. El PIR activa automáticamente la IA. Abrir la interfaz HTTP de la cámara, centrar el QR, pausar la vista previa y tomar una fotografía QR. Ejecutar únicamente servidor_safedrop_ia.py, no el puente QR por separado ni el servidor TCP antiguo. El modelo yolo11n.pt se descarga al primer uso. Si el modelo no carga, el QR sigue habilitado. Consultar [servidor/README.md](servidor/README.md).
+6. Colocar las credenciales privadas de Firebase fuera del repositorio (por defecto `%USERPROFILE%\SafeDrop_privado\firebase_key.json`). En una instalación ya funcional no es necesario reinstalar dependencias.
+7. Ejecutar `INICIAR_SAFEDROP.cmd` o el siguiente comando desde servidor/:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\iniciar_safedrop.ps1
+```
+
+El script inicia el monitor Firebase, el servidor IA/QR y el dashboard local en http://127.0.0.1:8080/. Si cambia la IPv4 de la cámara, usar el parámetro `-CamaraIP`. Si cambia la IPv4 LAN de la PC, actualizar el broker en las dos placas. Consultar [LEEME.txt](servidor/LEEME.txt) y [servidor/README.md](servidor/README.md).
+
+8. Generar un pase QR desde el dashboard. Abrir la interfaz HTTP de la cámara, centrar el QR, pausar la vista previa y capturar la fotografía QR. El PIR activa la IA independientemente. No ejecutar el puente QR ni servidores antiguos al mismo tiempo que el servidor integrado. Para detener, Ctrl+C en cada una de las tres ventanas Python. Mosquitto permanece activo.
 
 ## Firebase
 
@@ -106,7 +114,7 @@ Monitor general:
 
 - Validar YOLO con personas reales, diferentes distancias, ángulos e iluminación; evaluar falsos positivos y negativos. El umbral provisional es 25%. Detectar una figura no autentica al repartidor ni distingue necesariamente una foto de una persona real.
 - Comprobar exactitud de peso, estabilidad prolongada y rechazo físico de QR desconocidos/caducados.
-- Dashboard general y montaje definitivo sin protoboard. Validar estabilidad del seguro, PIR durante inactividad, vigencia de lecturas y comportamiento ante fallos de conexión.
+- Completar el acabado estético y documentar el montaje final sin protoboard. Validar estabilidad prolongada del seguro, PIR durante inactividad y comportamiento ante fallos de conexión.
 - Organización final, reporte técnico con roles/problemas/conclusiones individuales, fotos y video máximo seis minutos.
 
 **Limitaciones:** prototipo de LAN controlada, sin autenticación fuerte de MQTT/HTTP. No exponer al exterior. El SG90 no tiene sensor de posición; ABIERTA/CERRADA es una orden, no una verificación física. No publicar configuraciones privadas, pases, bases de datos ni imágenes sensibles. Utilizar iluminación de bajo voltaje en demostraciones y respetar [media/README.md](media/README.md).
