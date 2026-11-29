@@ -124,8 +124,8 @@ Por verificar: orden físico del divisor, tensión de LDR/HX711, consumo del buz
 
 ## Fuentes internas
 
-- [Firmware ESP32 V3.6](../firmware/esp32-control/safedrop_integrado.py)
-- [Firmware ESP32-S3 V3.7](../firmware/esp32s3-vision/main.py)
+- [Firmware ESP32 V3.6](../firmware/main.py)
+- [Firmware ESP32-S3 V3.7](../firmware/cam/main.py)
 - [Tabla HAL](tabla_hal.md) y [guía de construcción histórica](montaje_protoboard.md)
 - [Evidencias de construcción y montaje](../media/evidencias_montaje/README.md)
 - [Servidor y dashboard](../servidor/README.md)

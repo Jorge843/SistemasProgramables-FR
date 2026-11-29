@@ -1,4 +1,6 @@
-# SafeDrop — Guía práctica de montaje en protoboard
+# SafeDrop — Guía histórica de montaje en protoboard
+
+> Documento de una etapa anterior; no representa el montaje final. Para el cableado y firmware actuales consultar [diagrama eléctrico](diagrama_electrico.md) y [firmware](../firmware/README.md).
 
 **Equipo 09 · Sistemas Programables · ago-dic-2026**  
 **Integrantes:** Alan Medina Rivas (23240436) y Victor Hugo Ojeda Cabrera (23240390)
@@ -115,7 +117,7 @@ eléctrico aislado y bajo revisión calificada.
 
 - En ESP32 estándar: `config.py` privado con `WIFI_SSID`,
   `WIFI_PASSWORD`, `BROKER_IP` (IP de PC con Mosquitto).
-- Ejecutar en Thonny `firmware/esp32-control/safedrop_integrado.py`.
+- Ejecutar en Thonny `firmware/main.py`.
 - No ejecutar simultáneamente scripts individuales sobre la misma placa.
 - La cámara ESP32-S3 sigue ejecutando su propio firmware y el servidor
   Python de la PC recibe por TCP puerto 5000.

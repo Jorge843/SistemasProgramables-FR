@@ -1,0 +1,18 @@
+# Cloud Firestore — SafeDrop IA
+
+Esquema obtenido de `servidor/monitor_firebase_v3.py` y del dashboard. Proyecto de pruebas safedrop-19a51, base (default). Las colecciones se encuentran en la raíz.
+
+| Ruta | Campos |
+|---|---|
+| estado_actual/sensores | pir, ldr, distancia_cm, peso_g, edad_lecturas_s, lecturas_completas, equipo, fecha_pc, fecha |
+| sensores/{id} | Mismos campos, historial nominal cada 60 s |
+| estado_actual/dispositivos | rele, seguro_ordenado, camara, mqtt_conectado, equipo, fecha |
+| eventos_ia/{id} | estado, personas, confianzas_pct, tiempo_ia_s o motivo de error, fecha_pc, fecha, equipo |
+| autorizaciones/{id} | estado (AUTORIZADO/RECHAZADO/SIN_QR), fecha_pc, fecha, equipo |
+| entregas/{id} | estado, fecha_pc, peso_total_g, peso_base_g, peso_paquete_estimado_g, fuente_peso, seguro_ordenado, cierre_fisico_verificado, equipo, fecha; fecha_bloqueo_pc al ordenar bloqueo |
+
+Los campos pueden ser nulos cuando falta una lectura vigente. `fecha_pc` es fecha del servidor local UTC; `fecha` usa SERVER_TIMESTAMP. Un mismo documento de entrega se actualiza al ordenar el bloqueo; no se verifica electrónicamente la posición de la puerta. No se guardan códigos QR ni imágenes en Firestore. MQTT QoS 0 y cola volátil no garantizan persistencia completa.
+
+## Acceso
+
+[reglas.json](reglas.json) documenta la política de referencia y [firestore.rules](firestore.rules) contiene reglas restrictivas de ejemplo. No son una exportación de las reglas activas ni se han desplegado desde este repositorio. El acceso del servidor usa Firebase Admin SDK y credenciales fuera del repositorio. El dashboard consulta por medio del servidor local, no del SDK cliente. No publicar la clave ni abrir reglas para permitir lecturas públicas.

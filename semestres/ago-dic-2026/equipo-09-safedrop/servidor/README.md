@@ -55,3 +55,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\iniciar_safedrop.ps1
 El archivo requirements_firebase.txt ya incluye requirements_ia.txt y requirements.txt, incluido qrcode[pil]. No hace falta un entorno virtual adicional. La aplicación local http://127.0.0.1:8080/ tiene resumen, cámara e IA, pases QR temporales de un uso y un historial reciente con exportación CSV. No publica MQTT ni añade capturas automáticas. El pase usa la misma base SQLite del servidor QR. La ruta /api/salud confirma el servicio HTTP, no la disponibilidad de Firestore ni el estado físico del seguro. Las imágenes IA locales se sobrescriben y no se vinculan de forma inequívoca a una entrega.
 
 El equipo confirmó el 28 de noviembre de 2026 que el arranque en Windows, el dashboard corregido, QR, IA, apertura, detección de depósito y bloqueo automático funcionan en el prototipo. Persiste la necesidad de evaluar estabilidad prolongada y seguridad eléctrica. Ver [LEEME.txt](LEEME.txt).
+
+## Rutas tras la reorganización
+
+El código integrado reside en `ia/servidor_safedrop_ia.py`; las entradas `servidor_safedrop_ia.py` y `mqtt_bridge.py` inician la misma aplicación, nunca ambas. La interfaz reside en `../interfaz/dashboard_safedrop_v2.py`; su entrada original permanece en servidor/. No se mueven SQLite, entorno virtual, credenciales, modelos o evidencias locales. Ejecutar desde servidor/.

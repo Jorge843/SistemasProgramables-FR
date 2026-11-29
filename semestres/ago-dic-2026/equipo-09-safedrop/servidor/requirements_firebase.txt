@@ -1,4 +1,2 @@
-# Entorno completo de SafeDrop: IA, QR, Firebase y Dashboard V2.
-# Torch y torchvision CPU se instalan por separado (ver README).
--r requirements_ia.txt
-firebase-admin==7.8.0
+# Alias compatible de instalacion del entorno completo.
+-r requirements.txt
