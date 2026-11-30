@@ -53,8 +53,9 @@ PIN_RGB_B = 2          # el azul (el 19 ahora es del RFID)
 PIN_LED_VERDE = 32
 PIN_LED_ROJO  = 33
 
-# Cable de sujecion anti-corte (un cable delgado de este pin a GND
-# que acompana al cable con el que la caja se amarra a la bici)
+# Cable de sujecion anti-corte (OPCIONAL, no se usa en la entrega final:
+# la caja se sujeta solo con abrazaderas). Si algun dia se pone: un cable
+# delgado de este pin a GND que rodee el tubo, y USAR_LAZO = True.
 PIN_LAZO = 14
 
 # Sensor de movimiento PIR HC-SR501 (OUT), opcional
@@ -73,7 +74,7 @@ USAR_ACELEROMETRO = True
 USAR_ULTRASONICO  = True
 USAR_RFID         = True   # 3er sensor: reconoce al dueno
 USAR_SENSOR_TAPA  = True   # reed switch de la tapa (extra)
-USAR_LAZO         = True
+USAR_LAZO         = False  # sin cable de sujecion (solo abrazaderas)
 USAR_PIR          = False  # True cuando conecten el PIR
 USAR_CAMARA       = True
 USAR_WIFI_MQTT    = True   # False = funciona sin red (solo Telegram)

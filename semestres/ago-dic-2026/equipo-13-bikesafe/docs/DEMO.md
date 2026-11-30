@@ -9,7 +9,7 @@
 - [ ] Chat del bot abierto y **proyectado o a la vista** de la maestra
 - [ ] Borrar `estado.txt` de la ESP32 para empezar en **DESARMADO**
 - [ ] **Tarjeta del dueño** (su UID en `TARJETAS_DUENO`) y **otra tarjeta o llavero** que no esté registrado
-- [ ] Caja **cerrada con sus 4 tornillos**, sujeta al cuadro con la abrazadera, y cable de sujeción conectado (**ENTERO**)
+- [ ] Caja **cerrada con sus 4 tornillos**, sujeta al cuadro con las abrazaderas
 - [ ] Probar una vez **tarjeta → golpecito → tarjeta** antes de que les toque
 - [ ] (Para el final) Laptop con `INICIAR_DEMO.bat` y sesión de Google en el dashboard
 

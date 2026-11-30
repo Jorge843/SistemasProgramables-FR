@@ -34,9 +34,9 @@
 
 ### Cómo se usa
 
-1. El dueño **sujeta la caja al cuadro** con la abrazadera y pasa el cable de sujeción alrededor del tubo.
+1. El dueño **sujeta la caja al cuadro** con las abrazaderas.
 2. **Pasa su tarjeta RFID** (o toca **Armar** en Telegram). El servo **destapa la cámara**, el LED se pone azul y empieza a **VIGILAR**.
-3. Si alguien mueve la bici, se acerca mucho, abre la caja, corta el cable o pasa tarjetas ajenas, BikeSafe **pita, prende luz, toma fotos y le manda todo al dueño**.
+3. Si alguien mueve la bici, se acerca mucho, abre la caja o pasa tarjetas ajenas, BikeSafe **pita, prende luz, toma fotos y le manda todo al dueño**.
 4. Al regresar, **pasa su tarjeta** (o toca **Desarmar**). El servo **vuelve a tapar la cámara** y el LED regresa a verde.
 
 ### Alcance y límites (honestos)
@@ -47,7 +47,7 @@
 | Reconocer al dueño por su tarjeta RFID y reaccionar ante tarjetas desconocidas | Resistir que alguien rompa la caja a golpes: si lo hacen, ya sonó la alarma y llegaron las fotos |
 | Disuadir: sirena de 60 s, luz roja y evidencia fotográfica | Funcionar sin energía. Con una powerbank de 10 000 mAh dura ~10–12 h vigilando |
 
-La caja se sujeta al cuadro con una **abrazadera sin fin (tipo gusano) de acero inoxidable** con almohadilla de hule. El **sensor magnético (reed switch)** detecta si alguien **abre la caja**, y el **cable de sujeción** lleva un hilo por dentro: si lo cortan, el circuito se abre y suena la alarma.
+La caja se sujeta al cuadro con una **abrazadera sin fin (tipo gusano) de acero inoxidable** con almohadilla de hule. El **sensor magnético (reed switch)** detecta si alguien **abre la caja** para desconectarla (anti-sabotaje).
 
 ---
 
@@ -67,7 +67,7 @@ La caja se sujeta al cuadro con una **abrazadera sin fin (tipo gusano) de acero 
 | Estado | LED | Cámara | Qué pasa |
 |---|---|---|---|
 | **DESARMADO** | Verde parpadeando | **Tapada** por el obturador | El dueño está con su bici. Una tarjeta ajena solo pita |
-| **VIGILANDO** | Azul fijo | Destapada | Revisa los sensores. Un toque = **aviso** (amarillo + foto); varios toques, inclinación, caja abierta, cable cortado o 3 tarjetas ajenas = **ALARMA** |
+| **VIGILANDO** | Verde fijo | Destapada | Revisa los sensores. Un toque = **aviso** (verde + rojo + foto); varios toques, inclinación, caja abierta o 3 tarjetas ajenas = **ALARMA** |
 | **ALARMA** | Rojo parpadeando | Destapada | Sirena 60 s y ráfaga de 3 fotos. Se calla con **Silenciar** o sola al minuto, y regresa a VIGILANDO |
 
 ### ¿Qué pasa si se apaga la laptop?
@@ -82,7 +82,6 @@ Nada grave. La alarma, la sirena, el RFID, las fotos y el bot de Telegram viven 
 | `bikesafe/sensor/movimiento` | ESP32 → Broker | Cambio de aceleración del MPU6050 (g) |
 | `bikesafe/sensor/inclinacion` | ESP32 → Broker | Inclinación de la bici (°) |
 | `bikesafe/sensor/tapa` | ESP32 → Broker | Reed switch de la tapa: `CERRADA` / `ABIERTA` |
-| `bikesafe/sensor/lazo` | ESP32 → Broker | Cable de sujeción: `ENTERO` / `CORTADO` |
 | `bikesafe/sensores` | ESP32 → Broker | Todas las lecturas en JSON (cada 2 s), con el color del LED y el obturador |
 | `bikesafe/estado` | ESP32 → Broker | `DESARMADO` / `VIGILANDO` / `ALARMA` (retenido) |
 | `bikesafe/conexion` | ESP32 → Broker | `online`; `offline` lo publica el broker si la ESP32 se cae (*last will*) |
@@ -133,7 +132,6 @@ Esto se comprueba en la prueba de punta a punta: el frame que pasa por el broker
 | 5 | Buzzer | **Actuador 2** | Pitidos de confirmación y sirena de alarma |
 | 6 | LED verde + LED rojo (220 Ω c/u) | **Actuador 3** | Muestra el estado: verde parpadeando = desarmado, verde fijo = vigilando, rojo = alarma, los dos = aviso. *El código también soporta un LED RGB (`USAR_LED_RGB = True`, azul en GPIO2); no lo conseguimos para la entrega* |
 | — | Reed switch + imán | Apoyo | Detecta si abren la tapa de la caja |
-| — | Hilo dentro del cable de sujeción | Apoyo | Detecta si cortan el cable |
 | — | Freenove ESP32-WROVER (cámara GC0308) | Cámara | Toma las fotos y atiende el bot |
 
 ### Costos
@@ -145,18 +143,17 @@ Esto se comprueba en la prueba de punta a punta: el frame que pasa por el broker
 | 3 | MPU6050, HC-SR04, servo SG90, buzzer, LEDs | 1 c/u | $170* | Préstamo de la maestra |
 | 4 | RFID RC522 + tarjeta y llavero | 1 | $80* | Préstamo de la maestra |
 | 5 | Reed switch + imán | 1 | $25 | Compra |
-| 6 | Cable de sujeción con hilo sensor | 1 | $15 | Compra |
 | 7 | Divisor 1 kΩ/2 kΩ, capacitores 1000 µF, 470 µF y 2 × 104 | — | $31 | Compra |
-| 8 | Placa fenólica perforada, estaño y headers | 1 | $25 | Placa regalada por la maestra + headers |
+| 8 | Protoboard, cable rígido, cinchos y cinta doble cara | — | $25 | Kit + compra |
 | 9 | Carcasa impresa en 3D (PETG) | 1 | $150 | Impresión con Gael |
 | 10 | Abrazadera sin fin inoxidable + almohadilla de hule | 1 | $40 | Compra |
 | 11 | Powerbank USB + cable "Y" | 1 | $0 | Propia |
-| | **Gastado por el equipo** (2, 5, 6, 7, 8, 9, 10) | | **$706** | |
-| | **Costo total del prototipo** (con kit y préstamos) | | **$1,076** | |
+| | **Gastado por el equipo** (2, 5, 7, 8, 9, 10) | | **$691** | |
+| | **Costo total del prototipo** (con kit y préstamos) | | **$1,061** | |
 
 \* Precio de referencia en tiendas en línea de México. No lo pagamos: es préstamo.
 
-> **Sobre el límite de $800:** lo que el equipo gastó ($706) entra en el presupuesto. El costo total lo rebasa por la Freenove ($420). La elegimos porque se programa directo por USB-C y trae PSRAM para las fotos; la ESP32-CAM común es más barata, pero necesita una base programadora aparte.
+> **Sobre el límite de $800:** lo que el equipo gastó ($691) entra en el presupuesto. El costo total lo rebasa por la Freenove ($420). La elegimos porque se programa directo por USB-C y trae PSRAM para las fotos; la ESP32-CAM común es más barata, pero necesita una base programadora aparte.
 
 ### Montaje y diagrama de conexiones
 
@@ -178,7 +175,7 @@ Esto se comprueba en la prueba de punta a punta: el frame que pasa por el broker
 
 ![Carcasa BikeSafe](hardware/carcasa-3d/render_frente.png)
 
-Caja de PETG (181 × 146 × 75 mm armada) diseñada en OpenSCAD y paramétrica. Tiene orificios para el HC-SR04, el LED y el buzzer en la pared frontal, una ventana para la cámara en la tapa (con el obturador del servo por dentro), ranuras para el USB y el cable de sujeción, y la tapa va con 4 tornillos. Archivos en [`hardware/carcasa-3d/`](hardware/carcasa-3d/).
+Caja de PETG (181 × 146 × 75 mm armada) diseñada en OpenSCAD y paramétrica. Tiene orificios para el HC-SR04, el LED y el buzzer en la pared frontal, una ventana para la cámara en la tapa (con el obturador del servo por dentro), una ranura para el USB, y la tapa va con 4 tornillos. Archivos en [`hardware/carcasa-3d/`](hardware/carcasa-3d/).
 
 ---
 
@@ -279,7 +276,6 @@ Sin placas: `python simular_placas.py ../media/ia-deteccion-persona.jpg`. Con `?
 | 2 | HC-SR04 (ultrasónico) | TRIG GPIO26 · ECHO GPIO27 (divisor 1 kΩ/2 kΩ) | `bikesafe/sensor/distancia` | cm | 2 – 400 (presencia < 50 por 3 s) |
 | 3 | RFID RC522 | SPI (VSPI): SCK GPIO18 · MOSI GPIO23 · MISO GPIO19 · SDA GPIO5 · RST GPIO4 · **3.3 V** | `bikesafe/evento` (tipo `rfid`) | UID | 4 bytes en hex (`TARJETAS_DUENO`) |
 | 3b | Reed switch (tapa) | GPIO15 (pull-up interno) | `bikesafe/sensor/tapa` | — | `CERRADA` / `ABIERTA` (robo si abre > 0.5 s vigilando) |
-| 3c | Cable de sujeción | GPIO14 (pull-up interno) | `bikesafe/sensor/lazo` | — | `ENTERO` / `CORTADO` |
 | 4 | Servo SG90 (obturador) | GPIO13 (PWM 50 Hz) | `bikesafe/servo/cmd` | ° | 0 (tapado) – 90 (destapado) |
 | 5 | Buzzer | GPIO25 | `bikesafe/buzzer/cmd` | — | `pitido` / `sirena_off` |
 | 6 | LED verde + LED rojo | Verde GPIO32 · Rojo GPIO33 (220 Ω c/u) | `bikesafe/led/cmd` | color | verde parpadeando = desarmado · verde fijo = vigilando · rojo parpadeando = alarma · verde + rojo = aviso. (Con LED RGB: B en GPIO2) |
@@ -323,13 +319,13 @@ Cloud Firestore en **las dos direcciones**:
 
 ```
 proyectos/bikesafe/
-  lecturas/{id}     distancia, movimiento, inclinacion, tapa, obturador, lazo, luz, estado, ts
+  lecturas/{id}     distancia, movimiento, inclinacion, tapa, obturador, luz, estado, ts
   alertas/{id}      texto, estado, ts
   eventos/{id}      tipo (estado|comando|conexion|tapa|rfid), detalle, origen, estado, ts
   eventos_ia/{id}   deteccion, confianza, personas, modelo, giro, nivel, motivo, imagen (JPEG base64), ts
   comandos/{id}     cmd (armar|desarmar|silenciar|foto|buscar|pitido|led_prueba), uid, nombre, creado
                     estado: pendiente → enviado / caducado / rechazado, nota, procesado  ← lo marca el servidor
-  estado/actual     estado, conexion (LWT), servidor, tapa, obturador, lazo, luz, distancia, ultima_ia, ultima_alerta, actualizado
+  estado/actual     estado, conexion (LWT), servidor, tapa, obturador, luz, distancia, ultima_ia, ultima_alerta, actualizado
 ```
 
 **Reglas (nada público)** — [`interfaz/firestore.rules`](interfaz/firestore.rules):

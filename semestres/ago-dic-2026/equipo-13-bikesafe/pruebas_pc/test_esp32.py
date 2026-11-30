@@ -7,7 +7,7 @@
 # Materia:   Sistemas Programables - ISC TecNM Leon
 # Semestre:  ago-dic-2026
 # ============================================
-import os, sys, shutil, json, tempfile
+import re, os, sys, shutil, json, tempfile
 AQUI=os.path.dirname(os.path.abspath(__file__))
 FW=os.path.join(AQUI,"..","firmware","esp32")
 tmp=tempfile.mkdtemp(); os.chdir(tmp)
@@ -16,6 +16,7 @@ shutil.copytree(os.path.join(FW,"hal"), os.path.join(tmp,"hal"))
 cfg=open(os.path.join(FW,"config.example.py")).read()
 cfg=cfg.replace('MQTT_CLAVE = ""','MQTT_CLAVE = "clave-de-prueba-123"')
 cfg=cfg.replace('"A1B2C3D4",','"DUE00001",')
+cfg=re.sub(r"USAR_LAZO\s*=\s*False","USAR_LAZO = True",cfg)   # la funcion sigue en el codigo
 open("config.py","w").write(cfg)
 sys.path[:0]=[AQUI+"/fakes",AQUI,tmp]
 import reloj; reloj.instalar(); from reloj import Reloj

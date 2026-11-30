@@ -35,7 +35,7 @@ Todas las piezas comparten **GND**. La Freenove va con su propio USB, pero su GN
 | 7b | RC522: 3.3V / GND | Riel **3.3 V** / GND | **Nunca a 5 V** |
 | 7c | RC522: SCK / MOSI / MISO | **GPIO18** / **GPIO23** / **GPIO19** | SPI por hardware (VSPI) |
 | 7d | RC522: SDA (SS) / RST | **GPIO5** / **GPIO4** | IRQ no se conecta |
-| 8 | Hilo del cable de sujeción | **GPIO14** y GND | Sin resistencia: pull-up interna |
+| 8 | (Opcional, no se usa) cable anti-corte | GPIO14 y GND | Solo si se activa `USAR_LAZO`; la entrega final no lo lleva |
 | 9 | Servo (obturador): señal (naranja) / + (rojo) / − (café) | **GPIO13** / +5 V / GND | La pestaña tapa la ventana de la cámara |
 | 10 | Buzzer (+) / (−) | **GPIO25** / GND | Directo, sin el 2N2222 |
 | 11 | LED RGB: R / G / B | 220 Ω → **GPIO33** / 220 Ω → **GPIO32** / 220 Ω → **GPIO2** | Patita larga: GND (cátodo común) o 3.3 V (ánodo común) |
@@ -50,7 +50,7 @@ Todas las piezas comparten **GND**. La Freenove va con su propio USB, pero su GN
 2. **Headers hembra** para la ESP32 y el MPU6050. Así las placas se pueden quitar sin desoldar.
 3. **Rieles** de +5 V, 3.3 V y GND con alambre desnudo por la cara de abajo.
 4. **Resistencias:** el divisor 1 kΩ/2 kΩ y las 3 de 220 Ω del LED RGB.
-5. **Conectores** (tiras macho) para todo lo que sale a la carcasa: servo, HC-SR04, RC522, reed, cable de sujeción y UART. El RC522 va pegado por dentro de la pared, a menos de 3 cm de donde se pasa la tarjeta (el PETG no estorba).
+5. **Conectores** (tiras macho) para todo lo que sale a la carcasa: servo, HC-SR04, RC522, reed y UART. El RC522 va pegado por dentro de la pared, a menos de 3 cm de donde se pasa la tarjeta (el PETG no estorba).
 6. **Capacitores,** respetando la polaridad.
 7. **Revisión con multímetro antes de conectar la energía:**
    - continuidad +5 V ↔ GND → **no debe pitar** (si pita hay un corto, como el que tuvimos con el RFID);

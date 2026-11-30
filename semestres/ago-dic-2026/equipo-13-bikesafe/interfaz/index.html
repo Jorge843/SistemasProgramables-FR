@@ -83,7 +83,7 @@ de ejemplo sin Firebase.
   <div id="aviso"></div>
 
   <section class="card s3"><h2>Estado</h2><div class="estado"><span id="led" class="led" title="Color del LED RGB"></span><span id="estado">—</span></div><div class="sub" id="actualizado">sin datos</div></section>
-  <section class="card s3"><h2>Cámara y caja</h2><div class="valor" id="obturador">—</div><div class="sub">Tapa: <b id="tapa">—</b> · Cable de sujeción: <b id="lazo">—</b></div></section>
+  <section class="card s3"><h2>Cámara y caja</h2><div class="valor" id="obturador">—</div><div class="sub">Tapa: <b id="tapa">—</b></div></section>
   <section class="card s2"><h2>Distancia</h2><div><span class="valor" id="distancia">—</span> <span class="unidad">cm</span></div><div class="sub">HC-SR04 · cerca &lt; 50 cm</div></section>
   <section class="card s2"><h2>Movimiento</h2><div><span class="valor" id="movimiento">—</span> <span class="unidad">g</span></div><div class="sub">MPU6050 · <span id="inclinacion">—</span>°</div></section>
   <section class="card s2"><h2>Última IA</h2><div class="valor" id="ultima_ia">—</div><div class="sub" id="ultima_alerta">sin alertas</div></section>
@@ -147,8 +147,6 @@ function pintarEstado(e) {
   $("obturador").title = "Obturador de privacidad (servo)";
   $("tapa").textContent = e.tapa || "—";
   $("tapa").className = e.tapa === "ABIERTA" ? "malo" : "ok";
-  $("lazo").textContent = e.lazo || "—";
-  $("lazo").className = e.lazo === "CORTADO" ? "malo" : "ok";
   $("distancia").textContent = fmt(e.distancia);
   $("movimiento").textContent = fmt(e.movimiento, 2);
   $("inclinacion").textContent = fmt(e.inclinacion);

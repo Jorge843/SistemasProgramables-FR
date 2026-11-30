@@ -19,7 +19,7 @@ Hay otras dos interfaces:
 | Armar | "🛡 BikeSafe: VIGILANDO tu bici" (o "ya estaba vigilando"). Si la tapa de la caja está abierta, contesta "⛔ NO armé…" |
 | Desarmar | Pregunta "¿Seguro que quieres DESARMAR la vigilancia?" con los botones **Sí, desarmar** / **No**. La confirmación dura 30 s |
 | Foto | 📷 Foto de ese momento. Si estaba desarmado, el obturador destapa la cámara 6 s y la vuelve a tapar |
-| Estado | Resumen: estado, cámara (tapada o destapada), tapa de la caja, cable de sujeción, distancia, inclinación, última IA, RFID, conexión del dashboard, avisos y robos |
+| Estado | Resumen: estado, cámara (tapada o destapada), tapa de la caja, distancia, inclinación, última IA, RFID, conexión del dashboard, avisos y robos |
 | Buscar | "Sonando 5 segundos para que la encuentres" |
 | Silenciar | "Alarma silenciada, sigo vigilando" |
 
@@ -32,7 +32,7 @@ También acepta los comandos **escritos**, con o sin "/" y en mayúsculas o min�
 | ⚠️ | AVISO: Movimiento (1 de 4) | Un toque a la bici |
 | ⚠️ | AVISO: Tarjeta desconocida 4F2A9C11 | Alguien pasó una tarjeta que no es del dueño |
 | 👀 | PRESENCIA: Alguien a 20 cm | Alguien parado junto a la bici |
-| 🚨 | ROBO: Forcejeo / Bici inclinada / Abrieron la caja / Cable cortado / 3 tarjetas desconocidas | Intento de robo (3 fotos) |
+| 🚨 | ROBO: Forcejeo / Bici inclinada / Abrieron la caja / 3 tarjetas desconocidas | Intento de robo (3 fotos) |
 | 🤖 | La IA confirmó una PERSONA junto a tu bici (58 %) | El servidor informó "persona" y **la ESP32 decidió** que es aviso (con 2 personas y la bici movida pasa a ROBO) |
 | 👋 | DESARMADO (desde dashboard) | Alguien del equipo desarmó desde el dashboard |
 | ⚠️ | Alguien más (chat 123) intentó usar tu bot | Un extraño le escribió al bot (se avisa una vez por chat) |

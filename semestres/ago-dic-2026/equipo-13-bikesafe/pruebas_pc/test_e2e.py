@@ -37,7 +37,7 @@ tmp=tempfile.mkdtemp(); os.chdir(tmp)
 os.makedirs("esp32"); os.makedirs("cam")
 for f in ("main.py","red.py","firma.py"): shutil.copy(REPO+"/firmware/esp32/"+f, "esp32")
 shutil.copytree(REPO+"/firmware/esp32/hal","esp32/hal")
-c=open(REPO+"/firmware/esp32/config.example.py").read().replace('MQTT_CLAVE = ""','MQTT_CLAVE = "%s"'%CLAVE).replace('MQTT_BROKER = "broker.hivemq.com"','MQTT_BROKER = "localhost"')
+c=open(REPO+"/firmware/esp32/config.example.py").read().replace("USAR_LAZO         = False","USAR_LAZO = True").replace('MQTT_CLAVE = ""','MQTT_CLAVE = "%s"'%CLAVE).replace('MQTT_BROKER = "broker.hivemq.com"','MQTT_BROKER = "localhost"')
 open("esp32/config.py","w").write(c)
 sys.path[:0]=[AQUI+"/fakes_real",AQUI+"/fakes_cam",AQUI+"/fakes",AQUI]
 import reloj
