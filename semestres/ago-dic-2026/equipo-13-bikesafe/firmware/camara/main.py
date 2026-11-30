@@ -249,8 +249,12 @@ class Fotografo:
                    time.ticks_diff(limite, time.ticks_ms()) > 0):
                 time.sleep_ms(250)
         if self.wlan.isconnected():
-            print("WiFi OK. Para ver la camara abre  http://{}".format(
-                self.wlan.ifconfig()[0]))
+            if cfg.USAR_WEB:
+                print("WiFi OK. Para ver la camara abre  http://{}".format(
+                    self.wlan.ifconfig()[0]))
+            else:
+                print("WiFi OK ({}). Vista web apagada (privacidad)".format(
+                    self.wlan.ifconfig()[0]))
             return True
         print("WiFi: sin conexion (las fotos se guardan en la placa)")
         return False
