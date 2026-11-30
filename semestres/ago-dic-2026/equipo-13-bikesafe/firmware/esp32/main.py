@@ -342,6 +342,16 @@ class BikeSafe:
             self._telegram(texto)
             self._evento("tapa", "no armo: tapa abierta", origen)
             return False
+        # Si el cable de sujecion no esta puesto, sonaria luego luego.
+        if self.lazo and self.lazo.cortado():
+            self.buzzer.pitido(3, 40, 40)
+            self.luz.destello("amarillo", 1500)
+            texto = ("⛔ BikeSafe: NO arme. El cable de sujecion no esta "
+                     "conectado: pasalo alrededor del tubo y conectalo.")
+            print(texto)
+            self._telegram(texto)
+            self._evento("lazo", "no armo: cable sin conectar", origen)
+            return False
         self.buzzer.pitido(1)
         self._entrar_vigilando(origen)
         return True
