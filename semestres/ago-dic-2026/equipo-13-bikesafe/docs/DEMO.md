@@ -19,7 +19,7 @@
 |---|---|---|---|
 | 1 | Conectan la powerbank | "BikeSafe es un **sistema de vigilancia y alarma** que se sujeta al cuadro. No traba la bici: vigila y avisa." | LED cian y luego verde parpadeando; llega "BikeSafe encendido" |
 | 2 | Pasan la **tarjeta ajena** | "Solo reconoce al dueño. Otra tarjeta no hace nada, solo pita." | Pitido largo y LED rojo un momento; sigue DESARMADO |
-| 3 | Pasan la **tarjeta del dueño** | "Con su tarjeta empieza a vigilar. El servo **destapa la cámara**." | 🛡 VIGILANDO en Telegram, LED **azul**, la pestaña se mueve |
+| 3 | Pasan la **tarjeta del dueño** | "Con su tarjeta empieza a vigilar. El servo **destapa la cámara**." | 🛡 VIGILANDO en Telegram, LED **verde fijo**, la pestaña se mueve |
 | 4 | Un golpecito | "Un roce no dispara la sirena: es nivel 1." | 2 pitidos, LED amarillo, ⚠️ foto de AVISO |
 | 5 | Se paran frente a la caja | "Si alguien se queda junto a la bici, toma foto." | 👀 foto de PRESENCIA, LED cian |
 | 6 | Pasan la tarjeta ajena **3 veces** | "Alguien probando tarjetas es intento de robo." | Avisos y luego 🚨 sirena, LED **rojo**, ráfaga de 3 fotos |

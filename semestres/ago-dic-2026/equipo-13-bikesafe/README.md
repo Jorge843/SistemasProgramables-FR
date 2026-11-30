@@ -131,7 +131,7 @@ Esto se comprueba en la prueba de punta a punta: el frame que pasa por el broker
 | 3 | Lector RFID RC522 (prestado por la maestra) + tarjeta y llavero | **Sensor 3** | Reconoce al dueño para armar y desarmar; cuenta tarjetas ajenas |
 | 4 | Servo SG90 | **Actuador 1** | **Obturador de privacidad:** tapa la cámara desarmado y la destapa al vigilar |
 | 5 | Buzzer | **Actuador 2** | Pitidos de confirmación y sirena de alarma |
-| 6 | LED RGB + 3 resistencias 220 Ω | **Actuador 3** | Muestra el estado con colores |
+| 6 | LED verde + LED rojo (220 Ω c/u) | **Actuador 3** | Muestra el estado: verde parpadeando = desarmado, verde fijo = vigilando, rojo = alarma, los dos = aviso. *El código también soporta un LED RGB (`USAR_LED_RGB = True`, azul en GPIO2); no lo conseguimos para la entrega* |
 | — | Reed switch + imán | Apoyo | Detecta si abren la tapa de la caja |
 | — | Hilo dentro del cable de sujeción | Apoyo | Detecta si cortan el cable |
 | — | Freenove ESP32-WROVER (cámara GC0308) | Cámara | Toma las fotos y atiende el bot |
@@ -142,7 +142,7 @@ Esto se comprueba en la prueba de punta a punta: el frame que pasa por el broker
 |---|-----------|------|-----------|--------|
 | 1 | ESP32 DevKit (WROOM-32) | 1 | $120 | Kit ESP32 propio |
 | 2 | Freenove ESP32-WROVER con cámara GC0308 | 1 | $420 | Compra |
-| 3 | MPU6050, HC-SR04, servo SG90, buzzer, LED RGB | 1 c/u | $170* | Préstamo de la maestra |
+| 3 | MPU6050, HC-SR04, servo SG90, buzzer, LEDs | 1 c/u | $170* | Préstamo de la maestra |
 | 4 | RFID RC522 + tarjeta y llavero | 1 | $80* | Préstamo de la maestra |
 | 5 | Reed switch + imán | 1 | $25 | Compra |
 | 6 | Cable de sujeción con hilo sensor | 1 | $15 | Compra |
@@ -282,7 +282,7 @@ Sin placas: `python simular_placas.py ../media/ia-deteccion-persona.jpg`. Con `?
 | 3c | Cable de sujeción | GPIO14 (pull-up interno) | `bikesafe/sensor/lazo` | — | `ENTERO` / `CORTADO` |
 | 4 | Servo SG90 (obturador) | GPIO13 (PWM 50 Hz) | `bikesafe/servo/cmd` | ° | 0 (tapado) – 90 (destapado) |
 | 5 | Buzzer | GPIO25 | `bikesafe/buzzer/cmd` | — | `pitido` / `sirena_off` |
-| 6 | LED RGB | R GPIO33 · G GPIO32 · B GPIO2 (220 Ω c/u) | `bikesafe/led/cmd` | color | verde desarmado · azul vigilando · rojo alarma · amarillo aviso · morado IA · cian presencia · blanco buscar |
+| 6 | LED verde + LED rojo | Verde GPIO32 · Rojo GPIO33 (220 Ω c/u) | `bikesafe/led/cmd` | color | verde parpadeando = desarmado · verde fijo = vigilando · rojo parpadeando = alarma · verde + rojo = aviso. (Con LED RGB: B en GPIO2) |
 | 7 | Freenove ESP32-WROVER | UART: TX2 GPIO17 → GPIO33 · RX2 GPIO16 ← GPIO32 | `bikesafe/cam/frame` | JPEG cifrado | 320 × 240 |
 
 > **Cambio de pines por el RFID:** el RC522 usa el bus SPI por hardware (VSPI: 18, 19, 23), donde antes estaban el reed (18) y el azul del LED (19). El reed se movió a **GPIO15** y el azul a **GPIO2**. Los dos son *strapping pins*, pero no estorban: el reed lleva pull-up y el LED solo enciende cuando el programa ya arrancó.
@@ -394,7 +394,7 @@ Antes de cargarlo a las placas, el firmware se probó en una **simulación** con
 
 | Sprint | Entregable | Estado |
 |--------|-----------|--------|
-| 1 · HAL + MQTT | 3 sensores (MPU6050, HC-SR04, RFID) y 3 actuadores (servo, buzzer, LED RGB), tópicos, Tabla HAL | ✅ Código y pruebas · 🟡 montar RFID, reed y LED RGB en la protoboard final |
+| 1 · HAL + MQTT | 3 sensores (MPU6050, HC-SR04, RFID) y 3 actuadores (servo, buzzer, LEDs de estado), tópicos, Tabla HAL | ✅ Código y pruebas · ✅ RFID (`0xB2`, lee tarjeta y llavero) y reed probados en la protoboard (30/nov) |
 | 2 · CAM + IA | Cámara publica frames cifrados, IA de personas, la ESP32 decide | ✅ YOLOv5 probado con fotos reales |
 | 3 · Firebase + carcasa | Firestore en las 2 direcciones, dashboard con control, carcasa | ✅ Firebase y dashboard · ✅ carcasa impresa · 🟡 montaje fijo y obturador · ⏭️ soldadura (siguiente paso) |
 | 4 · Final | Video, reporte PDF, fotos de la versión final | 🟡 En proceso (cierre: lunes 30 de noviembre, 11:59) |
