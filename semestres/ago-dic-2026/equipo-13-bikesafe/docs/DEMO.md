@@ -17,7 +17,7 @@
 
 | # | Qué hacen | Qué dicen | Qué se ve |
 |---|---|---|---|
-| 1 | Conectan la powerbank | "BikeSafe es un **sistema de vigilancia y alarma** que se sujeta al cuadro. No es un candado: vigila y avisa." | LED cian y luego verde parpadeando; llega "BikeSafe encendido" |
+| 1 | Conectan la powerbank | "BikeSafe es un **sistema de vigilancia y alarma** que se sujeta al cuadro. No traba la bici: vigila y avisa." | LED cian y luego verde parpadeando; llega "BikeSafe encendido" |
 | 2 | Pasan la **tarjeta ajena** | "Solo reconoce al dueño. Otra tarjeta no hace nada, solo pita." | Pitido largo y LED rojo un momento; sigue DESARMADO |
 | 3 | Pasan la **tarjeta del dueño** | "Con su tarjeta empieza a vigilar. El servo **destapa la cámara**." | 🛡 VIGILANDO en Telegram, LED **azul**, la pestaña se mueve |
 | 4 | Un golpecito | "Un roce no dispara la sirena: es nivel 1." | 2 pitidos, LED amarillo, ⚠️ foto de AVISO |
@@ -31,7 +31,7 @@
 
 ## Preguntas probables
 
-- **¿Por qué ya no es un candado?** Un servo SG90 no puede trabar una bici de verdad. Lo honesto es lo que sí hace bien: **vigilar, alarmar y avisar** con evidencia. Recomendamos usarlo junto con un candado.
+- **¿Por qué no traba la bici?** Un servo SG90 no puede trabar una bici de verdad. Lo honesto es lo que sí hace bien: **vigilar, alarmar y avisar** con evidencia. Recomendamos usarlo junto con una cadena o U-lock.
 - **¿Para qué sirve el servo?** Es un **obturador de privacidad**: tapa la cámara cuando está desarmado y la destapa al vigilar.
 - **¿Qué falló con el RFID la primera vez?** El primer RC522 tuvo un corto por un puente de estaño y después nunca contestó por SPI (`0x00`/`0xFF` en 8 combinaciones; MISO "al aire"). Con el módulo que nos prestaron, soldado y en el SPI por hardware, sí funciona. Detalle en el README.
 - **¿Y si no hay internet?** Sigue vigilando y sonando, porque eso no depende de la red. Las alertas se guardan y se mandan al volver la conexión. El RFID funciona sin internet.

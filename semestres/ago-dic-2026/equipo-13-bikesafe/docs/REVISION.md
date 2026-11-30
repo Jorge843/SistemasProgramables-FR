@@ -2,11 +2,11 @@
 
 ## Revisión del 27 de noviembre (cambios solicitados en el PR + plática en clase)
 
-Decisión acordada con la maestra: **BikeSafe deja de ser candado y es un sistema de vigilancia y alarma**. El dueño se reconoce con el **RFID** que nos prestó (con él se completan los 3 sensores), se usan los 3 actuadores, se conserva la caja impresa en 3D y el servo necesitaba una función real.
+Decisión acordada con la maestra: **BikeSafe es un sistema de vigilancia y alarma** (ya no intenta trabar la bici). El dueño se reconoce con el **RFID** que nos prestó (con él se completan los 3 sensores), se usan los 3 actuadores, se conserva la caja impresa en 3D y el servo necesitaba una función real.
 
 | # | Observación | Qué hicimos | Dónde verlo | Estado |
 |---|---|---|---|---|
-| 1 | **Un solo enfoque y un solo nombre** en todo el repo | Se eligió **vigilancia y alarma**. Estados `DESARMADO / VIGILANDO / ALARMA`; comandos `armar / desarmar`; se quitó "candado", "cerrojo", "asegurar" y "liberar" del código, `config.example.py`, encabezados, bot, dashboard, reglas, README y DEMO. `simular_candado.py` → `simular_placas.py`, `e14_cerrojo_reed.py` → `e14_tapa_reed.py` | Todo el repositorio | ✅ |
+| 1 | **Un solo enfoque y un solo nombre** en todo el repo | Se eligió **vigilancia y alarma**. Estados `DESARMADO / VIGILANDO / ALARMA`; comandos `armar / desarmar`; se quitaron los nombres del concepto anterior del código, `config.example.py`, encabezados, bot, dashboard, reglas, README y DEMO, y se renombraron los archivos (`simular_placas.py`, `e14_tapa_reed.py`). **30/nov:** búsqueda final en todo el repo (código, docs y nombres de archivo): 0 coincidencias | Todo el repositorio | ✅ |
 | 2 | **Función real del servo** | **Obturador de privacidad:** tapa la lente de la cámara cuando está desarmado y la destapa al vigilar (o 6 s para una foto pedida) | `Obturador` en `firmware/esp32/hal/actuadores.py` · `e02_servo.py` | ✅ Código · 🟡 pestaña en la caja |
 | 3 | **RFID: explicar qué falló, con evidencia** y regresarlo | Historia completa con las mediciones (corto, `0x00`/`0xFF`, MISO "al aire", 8 combinaciones, 0.48 V en MOSI). El RC522 prestado se integra como **sensor 3**: tarjeta del dueño arma/desarma, una ajena desarmado solo pita, 3 ajenas en 1 min vigilando = ALARMA | [README › RFID](../README.md#-rfid-qué-falló-la-primera-vez-y-cómo-se-resolvió) · `LectorRFID` en `hal/sensores.py` | ✅ Código · 🟡 soldar y fotos |
 | 4 | **Componente no convencional** | El **bot de Telegram** | [README › Bot](../README.md#-bot-de-telegram-componente-no-convencional) | ✅ |
@@ -28,12 +28,12 @@ Decisión acordada con la maestra: **BikeSafe deja de ser candado y es un sistem
 
 ## Revisión del 25 de noviembre
 
-Respuesta punto por punto al plan de acción de la maestra (PR, equipo 13). *Nota: en esta revisión el proyecto todavía era "candado"; los nombres se cambiaron el 27 de noviembre.*
+Respuesta punto por punto al plan de acción de la maestra (PR, equipo 13). *Nota: en esta revisión el proyecto todavía intentaba trabar la bici con el servo; el enfoque y los nombres se cambiaron el 27 de noviembre.*
 
 | # | Observación | Qué hicimos | Dónde verlo | Estado |
 |---|---|---|---|---|
 | 1 | **Soldadura y placa:** no depender de Dupont sueltos (vibración en la bici) | *(27/nov: por tiempo, la entrega final queda en protoboard fija; ver punto 8 arriba.)* Plan de placa fenólica con headers hembra para la ESP32 y el MPU6050, rieles soldados, conectores para todo lo que sale a la carcasa y revisión con continuidad antes de energizar | [SOLDADURA.md](SOLDADURA.md) · [placa-perforada.png](../hardware/placa-perforada.png) | ⏭️ Protoboard fija; soldadura pendiente |
-| 2 | **3 sensores + 3 actuadores** | **Sensores:** MPU6050, HC-SR04 y **reed switch** del cerrojo (nuevo). **Actuadores:** servo, buzzer y **LED RGB** (nuevo, prestado). El reed impide asegurar si el cable no está metido y dispara ROBO si lo sacan a la fuerza. El RGB muestra el estado con colores | `firmware/esp32/hal/` · pruebas `e13_led_rgb.py` y `e14_cerrojo_reed.py` | ✅ Código · 🟡 montaje |
+| 2 | **3 sensores + 3 actuadores** | **Sensores:** MPU6050, HC-SR04 y **reed switch** (nuevo; hoy detecta la tapa de la caja). **Actuadores:** servo, buzzer y **LED RGB** (nuevo, prestado). El reed no deja armar con la tapa abierta y dispara ROBO si la abren vigilando. El RGB muestra el estado con colores | `firmware/esp32/hal/` · pruebas `e13_led_rgb.py` y `e14_tapa_reed.py` | ✅ Código · 🟡 montaje |
 | 3 | **Sujeción real a la bici** | Abrazadera sin fin inoxidable con hule alrededor del tubo del cuadro, en lugar de la cinta de los tenis. El alcance se redefinió como **sistema de alarma y bloqueo disuasorio**, con sus límites mecánicos explicados | [README › Alcance](../README.md#alcance-y-límites-mecánicos-honestos) | 🟡 Por comprar la abrazadera |
 | 4a | **Detección de persona** (MobileNet-SSD / YOLO) en lugar de rostro | YuNet (caras) se reemplazó por **YOLOv5s (COCO, clase "person")** con `cv2.dnn`. MobileNet-SSD no se pudo usar porque OpenCV 5 ya no lee modelos Caffe. Con fotos reales de nuestra cámara detecta cuerpos y hasta una mano | `servidor/ia/detector.py` | ✅ |
 | 4b | **La alarma no debe depender de la laptop** | El servidor ya **no** manda órdenes a los actuadores (`alerta_ia` se eliminó): solo publica el resultado firmado. La **ESP32 decide**: con 1 persona da un aviso morado; con 2 personas y la bici movida, ROBO. Sin laptop, la alarma, las fotos y Telegram siguen funcionando | `firmware/esp32/main.py` → `_resultado_ia()` | ✅ |
@@ -42,7 +42,7 @@ Respuesta punto por punto al plan de acción de la maestra (PR, equipo 13). *Not
 
 ## Mejoras extra que encontramos al revisar
 
-- **Seguridad MQTT:** `broker.hivemq.com` es público, así que antes cualquiera podía publicar `liberar`. Ahora todo lo que entra a la ESP32 va **firmado con HMAC-SHA256** y lleva un contador anti-repetición guardado en la flash.
+- **Seguridad MQTT:** `broker.hivemq.com` es público, así que antes cualquiera podía publicar órdenes como `desarmar`. Ahora todo lo que entra a la ESP32 va **firmado con HMAC-SHA256** y lleva un contador anti-repetición guardado en la flash.
 - **Conexión en vivo:** con el *last will* de MQTT, el dashboard sabe si la ESP32 se desconectó aunque ya no pueda avisar.
 - **Ultrasónico filtrado** con la mediana de 3 lecturas, para que un eco raro no tome fotos falsas.
 - **Autodiagnóstico:** si el MPU6050 deja de responder (cable suelto o arrancado), se avisa y se intenta reiniciarlo.

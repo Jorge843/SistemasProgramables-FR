@@ -20,10 +20,10 @@
 
 ## 📌 Descripción General
 
-**BikeSafe es un sistema de vigilancia y alarma** que se sujeta al cuadro de la bicicleta. **No es un candado:** no traba la bici. Lo que hace es vigilarla, distinguir un roce de un intento de robo, tomar fotos del sospechoso y avisarle al dueño al celular en segundos.
+**BikeSafe es un sistema de vigilancia y alarma** que se sujeta al cuadro de la bicicleta. **No traba la bici:** lo que hace es vigilarla, distinguir un roce de un intento de robo, tomar fotos del sospechoso y avisarle al dueño al celular en segundos.
 
 - **¿A quién ayuda?** A estudiantes y trabajadores que dejan su bici en bici-estacionamientos públicos (escuela, trabajo, centro), donde los robos son frecuentes.
-- **¿Qué problema resuelve?** Con un candado común, el dueño se entera del robo cuando regresa. BikeSafe avisa **mientras** pasa, con sirena, luz, fotos y mensaje de Telegram.
+- **¿Qué problema resuelve?** Con un seguro común, el dueño se entera del robo cuando regresa. BikeSafe avisa **mientras** pasa, con sirena, luz, fotos y mensaje de Telegram.
 - **¿Qué lo hace diferente?**
   - **Reconoce al dueño con su tarjeta RFID:** la pasa frente a la caja para armar o desarmar. Si alguien pasa una tarjeta que no es la suya, **pita, toma foto y avisa**.
   - **Bot de Telegram** (componente no convencional): controla todo desde el celular, sin instalar ninguna app.
@@ -43,7 +43,7 @@
 
 | Sí hace | No pretende |
 |---|---|
-| Detectar el intento de robo en segundos y avisar con sirena, luz, fotos y Telegram | Impedir físicamente el robo. **No es un candado**: recomendamos usarlo junto con uno |
+| Detectar el intento de robo en segundos y avisar con sirena, luz, fotos y Telegram | Impedir físicamente el robo: no traba la bici, por eso recomendamos usarlo junto con un seguro (cadena o U-lock) |
 | Reconocer al dueño por su tarjeta RFID y reaccionar ante tarjetas desconocidas | Resistir que alguien rompa la caja a golpes: si lo hacen, ya sonó la alarma y llegaron las fotos |
 | Disuadir: sirena de 60 s, luz roja y evidencia fotográfica | Funcionar sin energía. Con una powerbank de 10 000 mAh dura ~10–12 h vigilando |
 
@@ -376,7 +376,7 @@ En la primera versión el equipo compró un **RC522** para armar y desarmar con 
 4. **Las pruebas corrían en la placa equivocada:** Thonny estaba en la Freenove (`SPIRAM`) y no en la ESP32 (COM8).
 5. **El primer lector RFID nunca respondió** (ver la sección anterior). Se resolvió con un módulo nuevo, conectado directo y en el bus SPI por hardware.
 6. **Conflicto de pines:** el RFID necesita 18, 19 y 23 (SPI). El reed pasó a GPIO15 y el azul del LED a GPIO2.
-7. **El concepto de "candado" no se cumplía:** un servo SG90 no traba una bici. Se cambió el enfoque a **vigilancia y alarma**, y el servo pasó a ser el **obturador de privacidad** de la cámara.
+7. **El primer concepto (trabar la bici con el servo) no se cumplía:** un servo SG90 no tiene fuerza para eso. Se cambió el enfoque a **vigilancia y alarma**, y el servo pasó a ser el **obturador de privacidad** de la cámara.
 8. **`Wifi Internal State Error`:** se arregló con `disconnect()` y apagar/prender el WiFi antes de conectar, más 3 reintentos.
 9. **Broker público = cualquiera puede publicar y ver.** Solución: órdenes firmadas con HMAC-SHA256 y contador anti-repetición, y **fotos cifradas** con AES-256.
 10. **OpenCV 5 ya no lee Caffe:** por eso MobileNet-SSD no corría y elegimos YOLOv5 en ONNX.
