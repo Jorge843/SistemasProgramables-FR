@@ -257,10 +257,41 @@ Sin placas: `python simular_placas.py ../media/ia-deteccion-persona.jpg`. Con `?
 
 ## 🎥 Demostración
 
-**Video demostrativo (YouTube):** _(se sube con la versión final)_ · Guion: [docs/DEMO.md](docs/DEMO.md)
+**Video demostrativo (YouTube, no listado):** _(se agrega al subir el video)_ · Guion: [docs/DEMO.md](docs/DEMO.md)
 
-| Prototipo (frente) | Interior (versión anterior) | En operación | Telegram: alerta con foto |
-|---|---|---|---|
+### Prototipo final montado en la bici
+
+| Vista lateral | Detalle de la caja | Tres cuartos |
+|---|---|---|
+| ![lateral](media/prototipo-final-bici-lateral.jpg) | ![detalle](media/prototipo-final-bici-detalle.jpg) | ![3/4](media/prototipo-final-bici-3cuartos.jpg) |
+
+| Carcasa armada (LED verde = desarmado) | Tapa: cámara con obturador (servo) | Lector RFID RC522 |
+|---|---|---|
+| ![carcasa](media/carcasa-armada-led-verde.jpg) | ![tapa](media/tapa-camara-obturador-servo.jpg) | ![rfid](media/lector-rfid-rc522.jpg) |
+
+### Uso: el dueño arma y desarma con su tarjeta
+
+| Tarjeta en la bici | Tarjeta + aviso en Telegram | Telegram: "DESARMADO, bienvenido" |
+|---|---|---|
+| ![desarmar](media/rfid-desarmar-en-bici.jpg) | ![telegram](media/rfid-tarjeta-y-telegram.jpg) | ![desarmado](media/telegram-desarmado-con-tarjeta.jpg) |
+
+### Prueba en vivo: sensor → IA → actuador
+
+| Alertas en Telegram | Dashboard en ALARMA | Fotos analizadas por YOLOv5 |
+|---|---|---|
+| ![alertas](media/telegram-alertas-en-vivo.jpg) | ![alarma](media/dashboard-alarma-en-vivo.jpg) | ![ia](media/dashboard-ia-fotos-analizadas-2.jpg) |
+
+| Dashboard: comandos firmados enviados | Dashboard: de vuelta a DESARMADO |
+|---|---|
+| ![comandos](media/dashboard-comandos-en-vivo.jpg) | ![desarmado](media/dashboard-desarmado.jpg) |
+
+### Proceso de armado
+
+| Pruebas en protoboard (antes de meterla a la caja) | Interior de la caja |
+|---|---|
+| ![protoboard](media/montaje-protoboard-pruebas.jpg) | ![interior](media/interior-caja-armado.jpg) |
+
+---|---|---|---|
 | ![frontal](media/prototipo-frontal.jpg) | ![interna](media/prototipo-interno-dupont.jpg) | ![operacion](media/sistema-operacion.jpg) | ![telegram](media/telegram-demo-cable-cortado.jpg) |
 
 > La foto del interior es de la versión anterior, con Dupont sueltos (lo que observó la maestra). En la versión final la protoboard va fija dentro de la caja, con cable rígido y cinchos (ver *Montaje*).
@@ -360,7 +391,7 @@ En la primera versión el equipo compró un **RC522** para armar y desarmar con 
 
 **Ahora:** la maestra nos prestó un **RC522 que sí funciona**, y el RFID volvió como **sensor 3**: reconoce al dueño. Va conectado con **jumpers hembra-macho directos** (sin unir jumpers entre sí, que fue la falla de la primera vez) y usa el **SPI por hardware** (VSPI). Por eso el reed y el azul del LED cambiaron de pin. El firmware revisa la versión del chip al arrancar: si contesta `0x00`/`0xFF`, avisa por Telegram y BikeSafe sigue funcionando con el bot y el dashboard.
 
-> 📷 Las fotos del primer RC522 conectado en la protoboard están en [`media/rfid-primer-intento-*.jpg`](media/) y la captura de `diag_rfid.py` en [`media/rfid-diagnostico.jpg`](media/).
+> 📷 El RC522 prestado conectado en la protoboard: [`media/lector-rfid-rc522.jpg`](media/lector-rfid-rc522.jpg) y [`media/montaje-protoboard-pruebas.jpg`](media/montaje-protoboard-pruebas.jpg).
 
 ---
 
@@ -393,7 +424,7 @@ Antes de cargarlo a las placas, el firmware se probó en una **simulación** con
 | 1 · HAL + MQTT | 3 sensores (MPU6050, HC-SR04, RFID) y 3 actuadores (servo, buzzer, LEDs de estado), tópicos, Tabla HAL | ✅ Código y pruebas · ✅ RFID (`0xB2`, lee tarjeta y llavero) y reed probados en la protoboard (30/nov) |
 | 2 · CAM + IA | Cámara publica frames cifrados, IA de personas, la ESP32 decide | ✅ YOLOv5 probado con fotos reales |
 | 3 · Firebase + carcasa | Firestore en las 2 direcciones, dashboard con control, carcasa | ✅ Firebase y dashboard · ✅ carcasa impresa · 🟡 montaje fijo y obturador · ⏭️ soldadura (siguiente paso) |
-| 4 · Final | Video, reporte PDF, fotos de la versión final | 🟡 En proceso (cierre: lunes 30 de noviembre, 11:59) |
+| 4 · Final | Video, reporte PDF, fotos de la versión final | ✅ Fotos del prototipo final y del dashboard · 🟡 video y reporte PDF (entrega: miércoles 2 de diciembre) |
 
 ---
 
