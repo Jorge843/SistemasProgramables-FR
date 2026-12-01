@@ -1,0 +1,256 @@
+# ============================================
+# Proyecto: SafeDrop IA V4 (prueba independiente)
+# Archivo: prueba_visitas_v4.py
+# Objetivo: Capturar secuencias PIR/IA y reconocer QR sin autorizar.
+# Equipo: 09 - Alan Medina Rivas (23240436); Victor Hugo Ojeda Cabrera (23240390)
+# Materia: Sistemas Programables - ISC TecNM Leon
+# Semestre: ago-dic-2026
+# ============================================
+"""Ensayo de visitas con la camara V3.7. No publica ordenes de actuadores,
+no genera pases y no consume QR. Ejecutar EN LUGAR del servidor IA/QR V3.
+Los datos permanecen locales; el ensayo no modifica Firebase."""
+import argparse
+import html
+import ipaddress
+import json
+import os
+import queue
+import secrets
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+import cv2
+import numpy as np
+import requests
+import paho.mqtt.client as mqtt
+from ultralytics import YOLO
+from pyzbar.pyzbar import decode, ZBarSymbol
+
+PIR = 'safedrop/sensores/pir'
+CMD = 'safedrop/camara/cmd'
+FOTO = 'safedrop/camara/ia'
+BASE = Path(__file__).resolve().parent / 'resultados_visitas_v4_local'
+MAX_FOTOS = 5
+MAX_VISITAS = 10
+VENTANA_S = 100
+ESPERA_FOTO_S = 35
+INTERVALO_S = 2
+ENFRIAMIENTO_S = 15
+MAX_BMP = 230454
+CONF = 0.25
+
+
+def descargar(url, limite):
+    with requests.Session() as sesion:
+        sesion.trust_env = False
+        restante = limite - time.monotonic()
+        if restante <= 0:
+            raise TimeoutError('visita vencida')
+        with sesion.get(url, timeout=(min(5, restante), min(10, restante)),
+                        stream=True, allow_redirects=False) as r:
+            if r.status_code != 200:
+                raise ValueError(f'HTTP {r.status_code}')
+            datos = bytearray()
+            for bloque in r.iter_content(8192):
+                datos.extend(bloque)
+                if len(datos) > MAX_BMP or time.monotonic() >= limite:
+                    raise ValueError('BMP excede limite')
+    if (len(datos) != MAX_BMP or datos[:2] != b'BM'
+            or int.from_bytes(datos[2:6], 'little') != len(datos)):
+        raise ValueError('BMP incompleto')
+    imagen = cv2.imdecode(np.frombuffer(datos, dtype=np.uint8), cv2.IMREAD_COLOR)
+    if imagen is None or imagen.shape[:2] != (240, 320):
+        raise ValueError('resolucion inesperada')
+    return imagen
+
+
+def analizar(modelo, imagen):
+    # No registrar ni imprimir contenido de los codigos.
+    codigos = decode(imagen, symbols=[ZBarSymbol.QRCODE])
+    if not codigos:
+        ampliada = cv2.resize(imagen, None, fx=2, fy=2)
+        codigos = decode(ampliada, symbols=[ZBarSymbol.QRCODE])
+    r = modelo.predict(source=imagen, classes=[0], conf=CONF,
+                       imgsz=640, device='cpu', verbose=False)[0]
+    valores = [round(float(c.conf.item()) * 100, 2) for c in r.boxes]
+    # No conservar ninguna imagen en la que se reconozca un QR.
+    # Un QR no reconocido podria seguir siendo visible: usar solo pruebas
+    # consentidas con codigos de ejemplo, nunca pases validos.
+    return valores, bool(codigos), None if codigos else r.plot()
+
+
+def escribir_atomico(ruta, contenido):
+    temporal = ruta.with_suffix(ruta.suffix + '.tmp')
+    temporal.write_text(contenido, encoding='utf-8')
+    temporal.replace(ruta)
+
+
+def mostrar(visitas):
+    # Solo IDs y nombres generados por este programa. No se muestran QR.
+    partes = ['<!doctype html><html lang="es"><meta charset="utf-8">',
+              '<meta http-equiv="refresh" content="3">',
+              '<meta name="viewport" content="width=device-width,initial-scale=1">',
+              '<title>SafeDrop V4 | Visitas</title><style>body{font:16px system-ui;'
+              'background:#101b2a;color:#eef4fa;max-width:1050px;margin:32px auto;'
+              'padding:0 20px}section{background:#1b2b3b;padding:18px;border-radius:12px;'
+              'margin:16px 0}.fotos{display:grid;grid-template-columns:repeat(auto-fit,'
+              'minmax(200px,1fr));gap:14px}img{width:100%;border-radius:8px}'
+              'small{color:#b8cedd}</style><h1>SafeDrop V4 | Visitas</h1>'
+              '<p>Ensayo local sin apertura automatica. Actualizacion cada 3 s.</p>']
+    for v in reversed(visitas):
+        partes.append('<section><h2>Visita ' + html.escape(v['id']) + '</h2><p>'
+                      + html.escape(v['inicio'] + ' | ' + v['estado']) + '</p><div class="fotos">')
+        for f in v['fotos']:
+            partes.append('<div>')
+            if f.get('archivo'):
+                partes.append('<img alt="Evidencia IA" src="' + html.escape(f['archivo'], quote=True) + '">')
+            else:
+                partes.append('<p>Imagen no conservada</p>')
+            partes.append('<small>' + html.escape(f["hora"] + ' | ' + str(f["personas"])
+                          + ' persona(s) | QR: ' + ('detectado' if f["qr"] else 'no detectado'))
+                          + '</small></div>')
+        partes.append('</div></section>')
+    partes.append('</html>')
+    escribir_atomico(BASE / 'index.html', ''.join(partes))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--camara', required=True)
+    args = parser.parse_args()
+    ip = str(ipaddress.IPv4Address(args.camara))
+    BASE.mkdir(exist_ok=True)
+    # Cada ejecucion usa un directorio nuevo. No borrar evidencias ajenas.
+    global_run = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S') + '_' + secrets.token_hex(3)
+    carpeta = BASE / global_run
+    carpeta.mkdir()
+    visitas = []
+    mostrar(visitas)
+    print('PRUEBA V4: sin ABRIR, CERRAR ni consumo de QR. Solo codigos de ejemplo.')
+    print('Galeria: http://127.0.0.1:8081/ (servidor HTTP local separado)')
+    modelo = YOLO('yolo11n.pt')
+    eventos = queue.Queue(maxsize=100)
+    cliente = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id='safedrop_visitas_v4')
+
+    def conectado(c, u, flags, razon, props):
+        if not razon.is_failure:
+            c.subscribe([(PIR, 0), (FOTO, 0)])
+            print('MQTT conectado; esperando movimiento nuevo', flush=True)
+
+    def mensaje(c, u, m):
+        if m.retain:
+            return
+        try:
+            eventos.put_nowait((time.monotonic(), m.topic, m.payload.decode('utf-8').strip()))
+        except (queue.Full, UnicodeError):
+            pass
+
+    cliente.on_connect = conectado
+    cliente.on_message = mensaje
+    cliente.connect(os.getenv('SAFEDROP_BROKER_IP', '127.0.0.1'), 1883, 60)
+    cliente.loop_start()
+    visita = None
+    anterior = None
+    solicitud = None
+    siguiente = 0
+    fin = 0
+    ultimo_fin = -1e20
+    intentos = 0
+    vio_persona = False
+    ausentes = 0
+
+    def guardar():
+        if visita:
+            escribir_atomico(carpeta / (visita['id'] + '.json'),
+                              json.dumps(visita, ensure_ascii=False, indent=2))
+        mostrar(visitas)
+
+    try:
+        while True:
+            ahora = time.monotonic()
+            if visita and (ahora >= fin or intentos >= MAX_FOTOS and solicitud is None
+                           or vio_persona and ausentes >= 2):
+                visita['estado'] = 'FINALIZADA'
+                guardar()
+                visita = None
+                solicitud = None
+                ultimo_fin = ahora
+                if len(visitas) >= MAX_VISITAS:
+                    print('Limite de 10 visitas por ensayo; finalizado.')
+                    break
+            if visita and solicitud and ahora >= solicitud[2]:
+                print('Captura sin respuesta; no se autoriza nada.', flush=True)
+                solicitud = None
+                siguiente = ahora + INTERVALO_S
+            if visita and solicitud is None and ahora >= siguiente and intentos < MAX_FOTOS:
+                if cliente.is_connected():
+                    ident = secrets.token_hex(6)
+                    url = f'http://{ip}/ia/{ident}.bmp'
+                    info = cliente.publish(CMD, 'IA:' + ident, qos=0, retain=False)
+                    intentos += 1
+                    if info.rc == mqtt.MQTT_ERR_SUCCESS:
+                        solicitud = (url, ahora, min(fin, ahora + ESPERA_FOTO_S))
+                        print(f'Visita {visita["id"]}: solicitud {intentos}/{MAX_FOTOS}', flush=True)
+                    else:
+                        siguiente = ahora + INTERVALO_S
+            try:
+                marca, topico, valor = eventos.get(timeout=.2)
+            except queue.Empty:
+                continue
+            if topico == PIR and valor in ('0', '1'):
+                pir = int(valor)
+                if (anterior == 0 and pir == 1 and visita is None
+                        and time.monotonic() - marca <= 5
+                        and time.monotonic() >= ultimo_fin + ENFRIAMIENTO_S):
+                    ahora = time.monotonic()
+                    visita = {'id': secrets.token_hex(5),
+                              'inicio': datetime.now().astimezone().isoformat(timespec='seconds'),
+                              'estado': 'ACTIVA', 'fotos': []}
+                    visitas.append(visita)
+                    fin = ahora + VENTANA_S
+                    siguiente = ahora + 3
+                    intentos = 0
+                    vio_persona = False
+                    ausentes = 0
+                    guardar()
+                anterior = pir
+            elif topico == FOTO and visita and solicitud:
+                if valor != solicitud[0] or not solicitud[1] <= marca <= solicitud[2]:
+                    continue
+                limite = solicitud[2]
+                solicitud = None
+                try:
+                    imagen = descargar(valor, limite)
+                    confianzas, qr, anotada = analizar(modelo, imagen)
+                    foto = {'hora': datetime.now().astimezone().isoformat(timespec='seconds'),
+                            'personas': len(confianzas), 'confianzas_pct': confianzas, 'qr': qr}
+                    if anotada is not None:
+                        nombre = f'{visita["id"]}_{intentos:02d}.jpg'
+                        if not cv2.imwrite(str(carpeta / nombre), anotada,
+                                           [cv2.IMWRITE_JPEG_QUALITY, 75]):
+                            raise OSError('No se pudo escribir JPG')
+                        foto['archivo'] = global_run + '/' + nombre
+                    visita['fotos'].append(foto)
+                    if confianzas:
+                        vio_persona = True
+                        ausentes = 0
+                    elif vio_persona:
+                        ausentes += 1
+                    guardar()
+                    print(f'IA: {len(confianzas)} persona(s), QR: {qr}; SIN APERTURA', flush=True)
+                except Exception as exc:
+                    print('Error de captura:', type(exc).__name__, str(exc), flush=True)
+                siguiente = time.monotonic() + INTERVALO_S
+    except KeyboardInterrupt:
+        print('Ensayo detenido.')
+    finally:
+        if visita:
+            visita['estado'] = 'DETENIDA'
+            guardar()
+        cliente.disconnect()
+        cliente.loop_stop()
+
+
+if __name__ == '__main__':
+    main()
