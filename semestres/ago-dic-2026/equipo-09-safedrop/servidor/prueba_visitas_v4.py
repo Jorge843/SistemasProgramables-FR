@@ -30,6 +30,7 @@ from ultralytics import YOLO
 from pyzbar.pyzbar import decode, ZBarSymbol
 from qr_v4_ensayo import evaluar_qr
 from qr_v42 import evaluar_v42
+from vista_qr_v42 import Vista, iniciar as iniciar_vista
 import re
 
 PIR = 'safedrop/sensores/pir'
@@ -68,6 +69,35 @@ def descargar(url, limite):
     if imagen is None or imagen.shape[:2] != (240, 320):
         raise ValueError('resolucion inesperada')
     return imagen
+
+
+def descargar_guia(ip):
+    # Vista ligera de la V3.7: 96x72 BMP, sin publicar MQTT.
+    limite = time.monotonic() + 3
+    with requests.Session() as sesion:
+        sesion.trust_env = False
+        with sesion.get(f'http://{ip}/vista.bmp', timeout=(1, 1.5),
+                        stream=True, allow_redirects=False) as r:
+            if r.status_code != 200:
+                raise ValueError('HTTP vista')
+            datos = bytearray()
+            for bloque in r.iter_content(4096):
+                datos.extend(bloque)
+                if len(datos) > 20790 or time.monotonic() >= limite:
+                    raise ValueError('Vista excede limite')
+    if len(datos) != 20790 or datos[:2] != b'BM' or int.from_bytes(datos[2:6], 'little') != len(datos):
+        raise ValueError('BMP de vista invalido')
+    img = cv2.imdecode(np.frombuffer(datos, dtype=np.uint8), cv2.IMREAD_COLOR)
+    if img is None or img.shape[:2] != (72, 96):
+        raise ValueError('Resolucion de vista inesperada')
+    return img
+
+
+def publicar_vista(vista, imagen, modo):
+    if vista.activa():
+        ok, jpg = cv2.imencode('.jpg', imagen, [cv2.IMWRITE_JPEG_QUALITY, 80])
+        if ok:
+            vista.publicar(jpg.tobytes(), modo)
 
 
 def analizar(modelo, imagen):
@@ -176,6 +206,10 @@ def main():
     intentos = 0
     vio_persona = False
     ausentes = 0
+    vista = Vista()
+    servidor_vista = None
+    siguiente_vista = 0
+    token_vista = os.getenv('SAFEDROP_VISTA_TOKEN', '')
 
     def guardar():
         if visita:
@@ -184,14 +218,19 @@ def main():
         mostrar(visitas)
 
     try:
+        if token_vista:
+            servidor_vista = iniciar_vista(vista, token_vista)
+            print('Vista QR local habilitada (RAM).', flush=True)
         while True:
             ahora = time.monotonic()
+            demanda_vista = vista.activa()
             if visita and (ahora >= fin or intentos >= MAX_FOTOS and solicitud is None
                            or vio_persona and ausentes >= 2):
                 visita['estado'] = 'FINALIZADA'
                 guardar()
                 visita = None
                 solicitud = None
+                vista.limpiar()
                 ultimo_fin = ahora
                 if not args.continuo and total_visitas >= MAX_VISITAS:
                     print('Limite de 10 visitas por ensayo; finalizado.')
@@ -214,6 +253,13 @@ def main():
             try:
                 marca, topico, valor = eventos.get(timeout=.2)
             except queue.Empty:
+                # No competir con las capturas de una visita activa.
+                if demanda_vista and visita is None and time.monotonic() >= siguiente_vista:
+                    try:
+                        publicar_vista(vista, descargar_guia(ip), 'GUIA')
+                    except Exception:
+                        pass  # la interfaz caduca la imagen si no hay datos recientes
+                    siguiente_vista = time.monotonic() + 1.5
                 continue
             if topico == PIR and valor in ('0', '1'):
                 pir = int(valor)
@@ -221,6 +267,7 @@ def main():
                         and time.monotonic() - marca <= 5
                         and time.monotonic() >= ultimo_fin + ENFRIAMIENTO_S):
                     ahora = time.monotonic()
+                    vista.limpiar()
                     visita = {'id': secrets.token_hex(5),
                               'inicio': datetime.now().astimezone().isoformat(timespec='seconds'),
                               'estado': 'ACTIVA', 'fotos': [], 'qr_autorizado_ensayo': False,
@@ -243,6 +290,11 @@ def main():
                 solicitud = None
                 try:
                     imagen = descargar(valor, limite)
+                    if demanda_vista:
+                        try:
+                            publicar_vista(vista, imagen, 'CAPTURA')
+                        except Exception:
+                            pass  # la vista nunca impide la validacion QR
                     confianzas, codigos, anotada = analizar(modelo, imagen)
                     qr = bool(codigos)
                     decision = 'NO_EVALUADO'
@@ -292,6 +344,10 @@ def main():
             guardar()
         cliente.disconnect()
         cliente.loop_stop()
+        vista.limpiar()
+        if servidor_vista is not None:
+            servidor_vista.shutdown()
+            servidor_vista.server_close()
 
 
 if __name__ == '__main__':

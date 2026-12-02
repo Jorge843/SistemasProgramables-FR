@@ -62,11 +62,11 @@ try {
         $existentes | Select-Object ProcessId,Name,CommandLine | Format-Table -Wrap | Out-Host
         throw 'Ya hay programas SafeDrop activos. Detenlos con Ctrl+C en sus ventanas.'
     }
-    foreach ($puerto in @(8080,8081,8082,8083)) {
+    foreach ($puerto in @(8080,8081,8082,8083,8084)) {
         if (Test-Puerto '127.0.0.1' $puerto) { throw "Puerto $puerto ocupado. Cierra el servicio anterior." }
     }
     foreach ($archivo in @('.venv_ia\Scripts\python.exe','monitor_firebase_v3.py',
-            'prueba_visitas_v4.py','evidencias_firebase_v4.py','qr_v42.py',
+            'prueba_visitas_v4.py','evidencias_firebase_v4.py','qr_v42.py','vista_qr_v42.py',
             '..\interfaz\dashboard_safedrop_v3.py','yolo11n.pt')) {
         if (-not (Test-Path -LiteralPath (Join-Path $base $archivo) -PathType Leaf)) { throw "Falta $archivo" }
     }
@@ -95,6 +95,7 @@ try {
     if ((Read-Host 'Confirma consentimiento de las personas y servo desconectado (SI/NO)') -ne 'SI') { throw 'Arranque cancelado.' }
     $Sesion = [DateTime]::UtcNow.ToString('yyyyMMddTHHmmss') + '_' + [Guid]::NewGuid().ToString('N').Substring(0,6)
     $env:SAFEDROP_V42_INICIO = $Sesion
+    $env:SAFEDROP_VISTA_TOKEN = [Guid]::NewGuid().ToString('N') + [Guid]::NewGuid().ToString('N')
     $carpeta = Join-Path (Join-Path $base 'resultados_visitas_v4_local') $Sesion
     if (Test-Path -LiteralPath $carpeta) { throw 'La sesion ya existe; reintenta.' }
     $shell = Join-Path $PSHOME 'powershell.exe'

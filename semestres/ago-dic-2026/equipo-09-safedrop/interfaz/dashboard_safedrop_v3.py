@@ -10,6 +10,7 @@
 import argparse
 import importlib.util
 import io
+import os
 import secrets
 import subprocess
 import time
@@ -30,6 +31,7 @@ _spec_v2.loader.exec_module(v2)
 from evidencias_firebase_v4 import conectar, VISITAS, FOTOS, FOTO_ID, MAX_JPG, coincide
 from qr_v4_ensayo import crear_pase_ensayo
 from qr_v42 import crear_pase_v42
+from vista_qr_v42 import consultar as consultar_vista
 
 HOST, PORT = '127.0.0.1', 8083
 HTML = r'''<!doctype html><html lang="es"><head><meta charset="utf-8">
@@ -54,9 +56,9 @@ article.visita{margin:12px 0}.tag{color:var(--cyan)}.placeholder{padding:20px;co
 table{width:100%;border-collapse:collapse}td,th{padding:10px;text-align:left;border-bottom:1px solid var(--line);font-size:13px}
 .scroll{overflow:auto}button{background:#17607b;color:white;border:1px solid #3e93aa;padding:12px 16px;border-radius:8px;cursor:pointer;font-weight:600}button:disabled{opacity:.5}
 figure a{display:inline-block;margin:0 10px 10px;font-size:13px}figure img{cursor:zoom-in}.pruebas{display:flex;gap:12px;flex-wrap:wrap}[hidden]{display:none!important}#qrimg{max-width:240px;width:100%;background:white;margin:12px 0}svg{width:100%;height:auto}
-@media(max-width:740px){.row{grid-template-columns:1fr}.status{margin-left:0}}
-</style></head><body><header><div class="logo">SD</div><div><h1>SafeDrop IA</h1><small>Equipo 09 · Centro de monitoreo V4.2</small></div><span class="status" id="estado">Consultando Firestore...</span></header>
-<main><nav><a href="#inicio">Inicio</a><a href="#visitas">Visitas y evidencias</a><a href="#pases">Pases QR</a><a href="#diagnostico">Diagnóstico</a></nav>
+.vista-marco{position:relative;width:min(100%,560px);aspect-ratio:4/3;background:#080e17;border:1px solid var(--cyan);border-radius:12px;overflow:hidden;margin:16px auto}.vista-marco img{width:100%;height:100%;object-fit:contain;display:block}.vista-guia{position:absolute;left:22%;right:22%;top:13%;bottom:13%;border:2px dashed #61e2ad;pointer-events:none;border-radius:8px}.vista-centro{position:absolute;left:50%;top:50%;color:#61e2ad;transform:translate(-50%,-50%);font-size:25px;pointer-events:none}@media(max-width:740px){.row{grid-template-columns:1fr}.status{margin-left:0}}
+</style></head><body><header><div class="logo">SD</div><div><h1>SafeDrop IA</h1><small>Equipo 09 · Centro de monitoreo V4.2 · Vista QR</small></div><span class="status" id="estado">Consultando Firestore...</span></header>
+<main><nav><a href="#inicio">Inicio</a><a href="#visitas">Visitas y evidencias</a><a href="#pases">Pases QR</a><a id="navVista" href="#vistaqr" hidden>Cámara QR</a><a href="#diagnostico">Diagnóstico</a></nav>
 <div class="notice">Modo de validación V4.2: la detección QR no abre el seguro. Los estados físicos provienen del monitor V3; no prueban la posición real del servo. Solo capturas consentidas.</div>
 <section id="inicio"><h2>Estado del sistema</h2><p class="muted" id="fecha">Sin datos todavía</p><div class="grid" id="tarjetas"></div>
 <div class="row"><div class="panel"><h3>Historial de peso (g)</h3><svg id="grafico" viewBox="0 0 400 150" role="img" aria-label="Historial de peso"></svg><small id="graficoNota">Esperando muestras.</small></div>
@@ -64,6 +66,7 @@ figure a{display:inline-block;margin:0 10px 10px;font-size:13px}figure img{curso
 <section id="visitas"><h2>Visitas y evidencias fotográficas</h2><p class="muted" id="visitasNota">Actualización automática · últimas diez visitas.</p><div id="lista"></div></section>
 <section id="pases" class="panel"><h2>Pases QR · __MODO_PASE__</h2><p class="muted">Pases temporales de un solo uso en la base local correspondiente. No abren el seguro ni son pases de producción.</p>
 <div id="emision" hidden><button id="generar">Generar QR temporal</button><div><img id="qrimg" alt="QR de ensayo" hidden></div><a id="guardar" download="qr_safedrop_validacion.png" hidden>Guardar QR</a></div><p id="qrNota" role="status">Consulta únicamente.</p></section>
+<section id="vistaqr" class="panel" hidden><h2>Cámara QR · vista previa</h2><p class="muted">Encuadra el código completo dentro de la guía, de frente y sin reflejos. La guía es orientativa; el reconocimiento automático analiza toda la foto.</p><div class="vista-marco"><img id="vistaImg" alt="Vista previa de la cámara" hidden><div class="vista-guia"></div><div class="vista-centro">+</div></div><p id="vistaNota" role="status">Esperando una imagen reciente.</p><button id="vistaPausa">Pausar vista</button><small> La vista solo funciona en la PC del prototipo. No se guarda ni se sube esta vista previa. Durante una visita se muestran las capturas automáticas, sin solicitar otra foto.</small></section>
 <section id="diagnostico" class="panel"><h2>Diagnóstico de componentes</h2><p class="muted">Pruebas de integración y lectura de sensores. No confirman por sí mismas el funcionamiento físico.</p><div class="grid" id="diagTarjetas"></div><div id="diagAcciones" hidden class="pruebas"><button id="probarBuzzer">Probar buzzer (1 s)</button></div><p id="diagNota" role="status">Solo consulta. Relé en modo normal; servo sin actuación desde el panel.</p><small>Para verificar el relé, observa su reporte al activar el PIR en oscuridad. No se envían órdenes al relé ni al servo desde este panel.</small></section>
 <small>Actualización automática cada 20 s con la pestaña visible. Las fotos se consultan de Firestore. Panel local, sin acceso público.</small></main>
 <script>
@@ -75,6 +78,7 @@ const num=(x,u='')=>typeof x==='number'&&Number.isFinite(x)?x.toFixed(1)+u:'—'
 let ocupado=false,ultimaLista=null,qrURL=null,vence=null;
 const habilitado=__HABILITADO__;
 const diagnostico=__DIAGNOSTICO__;
+const vistaHabilitada=__VISTA_HABILITADA__;
 function tarjetas(s,d){
  const valores=[['Movimiento',s.pir===1?'Detectado':s.pir===0?'Sin movimiento':'—'],['Luz',num(s.ldr,' ADC')],['Distancia',num(s.distancia_cm,' cm')],['Peso total',num(s.peso_g,' g')],['Cámara',d.camara||'—'],['Seguro · última orden',d.seguro_ordenado||'—']];
  $('tarjetas').replaceChildren(...valores.map(([k,v])=>{const t=nodo('div',undefined,'tile');t.append(nodo('small',k),nodo('strong',v));return t;}));
@@ -139,6 +143,36 @@ if(habilitado){
  }catch(e){$('qrNota').textContent=e.message;}finally{b.disabled=false;}};
 }
 setInterval(()=>{if(vence&&Date.now()>=Date.parse(vence)){if(qrURL)URL.revokeObjectURL(qrURL);qrURL=null;vence=null;$('qrimg').hidden=true;$('guardar').hidden=true;$('qrNota').textContent='Pase caducado.';}},1000);
+if(vistaHabilitada){
+ $('navVista').hidden=false;$('vistaqr').hidden=false;
+ let visible=false,pausa=false,enCurso=false,urlVista=null,venceVista=0,controlVista=null;
+ const limpiarVista=()=>{if(urlVista)URL.revokeObjectURL(urlVista);urlVista=null;venceVista=0;$('vistaImg').hidden=true;$('vistaImg').removeAttribute('src');};
+ const activa=()=>visible&&!pausa&&!document.hidden;
+ function suspender(){if(controlVista)controlVista.abort();limpiarVista();$('vistaNota').textContent=pausa?'Vista pausada.':'Vista en espera.';}
+ async function refrescarVista(){
+  if(!activa()||enCurso)return;
+  enCurso=true;const c=new AbortController();controlVista=c;
+  const limite=setTimeout(()=>c.abort(),5000);
+  try{
+   const r=await fetch('/api/vista-qr',{cache:'no-store',headers:{'X-SafeDrop-Vista':'__TOKEN_VISTA_WEB__'},signal:c.signal});
+   if(!activa())return;
+   if(r.status===204){limpiarVista();$('vistaNota').textContent='Esperando una nueva imagen de la cámara…';return;}
+   if(!r.ok)throw Error('Vista no disponible');
+   const edad=Number(r.headers.get('X-Vista-Edad')),modo=r.headers.get('X-Vista-Modo');
+   if(!Number.isFinite(edad)||edad<0||edad>12)throw Error('Imagen anterior');
+   const blob=await r.blob();if(!activa())return;
+   const nueva=URL.createObjectURL(blob);if(urlVista)URL.revokeObjectURL(urlVista);urlVista=nueva;
+   $('vistaImg').src=nueva;$('vistaImg').hidden=false;venceVista=Date.now()+(12-edad)*1000;
+   $('vistaNota').textContent=(modo==='CAPTURA'?'Captura automática 320 × 240':'Guía de encuadre 96 × 72')+' · actualización por imágenes';
+  }catch(e){if(activa()){$('vistaNota').textContent='Sin nueva imagen; reintentando…';if(Date.now()>=venceVista)limpiarVista();}}
+  finally{clearTimeout(limite);controlVista=null;enCurso=false;}
+ }
+ const observador=new IntersectionObserver(e=>{visible=e[0].isIntersecting;if(activa())refrescarVista();else suspender();},{threshold:0});
+ observador.observe($('vistaqr'));
+ $('vistaPausa').onclick=()=>{pausa=!pausa;$('vistaPausa').textContent=pausa?'Reanudar vista':'Pausar vista';if(activa())refrescarVista();else suspender();};
+ document.addEventListener('visibilitychange',()=>{if(activa())refrescarVista();else suspender();});
+ setInterval(()=>{if(urlVista&&Date.now()>=venceVista){limpiarVista();$('vistaNota').textContent='Esperando imagen reciente…';}refrescarVista();},1500);
+}
 actualizar();setInterval(actualizar,20000);document.addEventListener('visibilitychange',actualizar);
 </script></body></html>'''
 
@@ -167,7 +201,9 @@ def publicar_buzzer():
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
-def crear_handler(db, permitir_pases=False, permitir_diagnostico=False, modo_v42=False):
+def crear_handler(db, permitir_pases=False, permitir_diagnostico=False, modo_v42=False, token_vista=''):
+    token_web_vista = secrets.token_urlsafe(32)
+    vista_habilitada = bool(token_vista and permitir_pases and modo_v42)
     token_diag = secrets.token_urlsafe(32)
     ultima_prueba = -float('inf')
     # Reutilizar la proteccion Host/Origin/token y las cabeceras de V2.
@@ -176,7 +212,9 @@ def crear_handler(db, permitir_pases=False, permitir_diagnostico=False, modo_v42
     v2.HTML = (HTML.replace('__HABILITADO__', 'true' if permitir_pases else 'false')
                .replace('__DIAGNOSTICO__', 'true' if permitir_diagnostico else 'false')
                .replace('__DIAG_TOKEN__', token_diag)
-               .replace('__MODO_PASE__', 'V4.2' if modo_v42 else 'Ensayo V4.1'))
+               .replace('__MODO_PASE__', 'V4.2' if modo_v42 else 'Ensayo V4.1')
+               .replace('__VISTA_HABILITADA__', 'true' if vista_habilitada else 'false')
+               .replace('__TOKEN_VISTA_WEB__', token_web_vista))
     consulta = v2.Consulta(db)
     padre = v2.crear_handler(consulta, emitir=emitir_v42 if modo_v42 else emitir_ensayo)
 
@@ -203,6 +241,19 @@ def crear_handler(db, permitir_pases=False, permitir_diagnostico=False, modo_v42
                 return super().do_GET()
             if self.path == '/api/salud':
                 return self.json({'servicio': 'safedrop-dashboard-v3-ensayo', 'version': '4.2', 'modo_qr': 'V42' if modo_v42 else 'ENSAYO', 'pases': permitir_pases})
+            if self.path == '/api/vista-qr':
+                if (not vista_habilitada or not secrets.compare_digest(
+                        self.headers.get('X-SafeDrop-Vista', ''), token_web_vista)):
+                    return self.json({'error': 'Vista no autorizada'}, 403)
+                try:
+                    frame = consultar_vista(token_vista)
+                except Exception:
+                    return self.json({'error': 'Capturador no disponible'}, 503)
+                if frame is None:
+                    return self.respuesta(b'', 'image/jpeg', 204)
+                datos, modo, edad = frame
+                return self.respuesta(datos, 'image/jpeg', extras={
+                    'X-Vista-Modo': modo, 'X-Vista-Edad': str(edad)})
             if self.path == '/api/resumen':
                 return self.json({
                     'estado': consulta.cargar('estado', 30, consulta.estado),
@@ -260,7 +311,7 @@ def main():
     parser.add_argument('--diagnostico-local', action='store_true', help='Habilita prueba supervisada de buzzer con broker local')
     args = parser.parse_args()
     db = conectar()
-    with HTTPServer((HOST, PORT), crear_handler(db, args.pases_ensayo or args.pases_v42, args.diagnostico_local, args.pases_v42)) as servidor:
+    with HTTPServer((HOST, PORT), crear_handler(db, args.pases_ensayo or args.pases_v42, args.diagnostico_local, args.pases_v42, os.getenv('SAFEDROP_VISTA_TOKEN', ''))) as servidor:
         print('SafeDrop Dashboard V4.2 sin apertura: http://127.0.0.1:8083/', flush=True)
         try:
             servidor.serve_forever()
