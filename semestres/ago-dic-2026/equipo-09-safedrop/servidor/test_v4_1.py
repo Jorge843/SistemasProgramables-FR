@@ -44,9 +44,9 @@ class DiagnosticoTest(unittest.TestCase):
         self.assertTrue(callable(panel.v2.Consulta))
         self.assertTrue(callable(panel.v2.crear_handler))
 
-    def iniciar(self, habilitar, pases=False, v42=False):
+    def iniciar(self, habilitar, pases=False, v42=False, token_vista=''):
         srv = HTTPServer(('127.0.0.1', 0),
-                         panel.crear_handler(Mock(), pases, habilitar, v42))
+                         panel.crear_handler(Mock(), pases, habilitar, v42, token_vista))
         hilo = threading.Thread(target=srv.serve_forever, daemon=True)
         hilo.start()
         self.addCleanup(srv.server_close)
@@ -89,6 +89,28 @@ class DiagnosticoTest(unittest.TestCase):
             status, cuerpo = self.peticion('GET', '/api/salud')
             self.assertEqual(status, 200)
             self.assertEqual(json.loads(cuerpo)['modo_qr'], 'V42')
+
+    def test_vista_no_disponible_en_consulta(self):
+        self.iniciar(False)
+        _, html = self.peticion('GET', '/')
+        self.assertIn('const vistaHabilitada=false;', html)
+        with patch.object(panel, 'consultar_vista') as consulta:
+            self.assertEqual(self.peticion('GET', '/api/vista-qr')[0], 403)
+            consulta.assert_not_called()
+
+    def test_vista_local_token_y_espera(self):
+        self.iniciar(False, pases=True, v42=True, token_vista='token-interno')
+        _, html = self.peticion('GET', '/')
+        self.assertIn('const vistaHabilitada=true;', html)
+        self.assertIn('id="vistaqr"', html)
+        self.assertNotIn('token-interno', html)
+        token = re.search(r"'X-SafeDrop-Vista':'([^']+)'", html).group(1)
+        with patch.object(panel, 'consultar_vista', return_value=None) as consulta:
+            self.assertEqual(self.peticion('GET', '/api/vista-qr')[0], 403)
+            consulta.assert_not_called()
+            self.assertEqual(self.peticion('GET', '/api/vista-qr',
+                extras={'X-SafeDrop-Vista': token})[0], 204)
+            consulta.assert_called_once_with('token-interno')
 
     def test_desactivado(self):
         self.iniciar(False)
