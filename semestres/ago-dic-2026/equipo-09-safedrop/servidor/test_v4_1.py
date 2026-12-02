@@ -1,0 +1,101 @@
+# Proyecto: SafeDrop IA V4.1 | Equipo 09
+# Objetivo: Pruebas sin hardware ni Firebase de los nuevos cambios.
+# Alan Medina Rivas; Victor Hugo Ojeda Cabrera
+import http.client
+import json
+import re
+import sys
+import tempfile
+import threading
+import unittest
+from pathlib import Path
+from unittest.mock import Mock, patch
+from http.server import HTTPServer
+
+import evidencias_firebase_v4 as ev
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'interfaz'))
+import dashboard_safedrop_v3 as panel
+
+
+class ContinuidadTest(unittest.TestCase):
+    def test_sincroniza_mas_de_diez(self):
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp)
+            sesion = '20261202T120000_abcdef'
+            carpeta = base / sesion
+            carpeta.mkdir()
+            for i in range(11):
+                vid = f'{i:010x}'
+                (carpeta / (vid + '.json')).write_text(json.dumps({
+                    'id': vid, 'inicio': '2026-12-02T12:00:00+00:00',
+                    'estado': 'FINALIZADA', 'fotos': []}), encoding='utf-8')
+            db = Mock()
+            with patch.object(ev, 'BASE', base), patch.object(
+                    ev.time, 'sleep', side_effect=KeyboardInterrupt):
+                with self.assertRaises(KeyboardInterrupt):
+                    ev.sincronizar(db, sesion)
+            self.assertEqual(db.batch.return_value.commit.call_count, 11)
+
+
+class DiagnosticoTest(unittest.TestCase):
+    def iniciar(self, habilitar):
+        srv = HTTPServer(('127.0.0.1', 0),
+                         panel.crear_handler(Mock(), False, habilitar))
+        hilo = threading.Thread(target=srv.serve_forever, daemon=True)
+        hilo.start()
+        self.addCleanup(srv.server_close)
+        self.addCleanup(hilo.join, 2)
+        self.addCleanup(srv.shutdown)
+        self.puerto = srv.server_address[1]
+
+    def peticion(self, metodo, ruta, cuerpo=None, extras=None):
+        conn = http.client.HTTPConnection('127.0.0.1', self.puerto, timeout=3)
+        try:
+            cab = {'Host': '127.0.0.1:8083'}
+            cab.update(extras or {})
+            conn.request(metodo, ruta, body=cuerpo, headers=cab)
+            r = conn.getresponse()
+            return r.status, r.read().decode('utf-8')
+        finally:
+            conn.close()
+
+    def cabeceras(self):
+        _, html = self.peticion('GET', '/')
+        token = re.search(r"'X-SafeDrop-Diagnostico':'([^']+)'", html).group(1)
+        return {'Origin': 'http://127.0.0.1:8083',
+                'Content-Type': 'application/json',
+                'X-SafeDrop-Diagnostico': token}
+
+    def test_desactivado(self):
+        self.iniciar(False)
+        with patch.object(panel, 'publicar_buzzer') as publicar:
+            status, _ = self.peticion('POST', '/api/diagnostico/buzzer', '{}',
+                                      self.cabeceras())
+            self.assertEqual(status, 403)
+            publicar.assert_not_called()
+
+    def test_token_y_limite(self):
+        self.iniciar(True)
+        with patch.object(panel, 'publicar_buzzer') as publicar:
+            cab = self.cabeceras()
+            self.assertEqual(self.peticion('POST', '/api/diagnostico/buzzer',
+                                           '{}')[0], 403)
+            self.assertEqual(self.peticion('POST', '/api/diagnostico/buzzer',
+                                           '{}', cab)[0], 200)
+            self.assertEqual(self.peticion('POST', '/api/diagnostico/buzzer',
+                                           '{}', cab)[0], 429)
+            publicar.assert_called_once()
+
+    def test_no_comandos_arbitrarios(self):
+        self.iniciar(True)
+        with patch.object(panel, 'publicar_buzzer') as publicar:
+            cab = self.cabeceras()
+            self.assertEqual(self.peticion('POST', '/api/diagnostico/rele',
+                                           '{}', cab)[0], 403)
+            self.assertEqual(self.peticion('POST', '/api/diagnostico/buzzer',
+                                           '{"cmd":"ABRIR"}', cab)[0], 400)
+            publicar.assert_not_called()
+
+
+if __name__ == '__main__':
+    unittest.main()

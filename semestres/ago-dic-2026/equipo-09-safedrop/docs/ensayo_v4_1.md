@@ -61,3 +61,11 @@ Pendientes: pruebas físicas, optimización de transferencia, política de
 retención, autorización real con actuación deshabilitada, correlación de
 entregas y visitas, arranque unificado y seguridad MQTT. No activar
 producción ni cambiar el servo en esta iteración.
+
+## Pruebas automatizadas
+
+Desde servidor/:
+
+    .\.venv_ia\Scripts\python.exe -m unittest test_qr_v4_ensayo test_evidencias_firebase_v4 test_v4_1 -v
+
+Las pruebas nuevas simulan Firestore y publicación MQTT; no mueven hardware.

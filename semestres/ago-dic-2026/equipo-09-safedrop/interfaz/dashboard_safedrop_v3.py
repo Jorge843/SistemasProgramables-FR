@@ -10,6 +10,7 @@
 import argparse
 import io
 import secrets
+import subprocess
 import time
 import sys
 from datetime import datetime, timezone
@@ -44,7 +45,7 @@ figure img{width:100%;aspect-ratio:4/3;object-fit:contain;display:block}figcapti
 article.visita{margin:12px 0}.tag{color:var(--cyan)}.placeholder{padding:20px;color:var(--muted)}
 table{width:100%;border-collapse:collapse}td,th{padding:10px;text-align:left;border-bottom:1px solid var(--line);font-size:13px}
 .scroll{overflow:auto}button{background:#17607b;color:white;border:1px solid #3e93aa;padding:12px 16px;border-radius:8px;cursor:pointer;font-weight:600}button:disabled{opacity:.5}
-figure a{display:inline-block;margin:0 10px 10px;font-size:13px}figure img{cursor:zoom-in}.pruebas{display:flex;gap:12px;flex-wrap:wrap}#qrimg{max-width:240px;width:100%;background:white;margin:12px 0}svg{width:100%;height:auto}
+figure a{display:inline-block;margin:0 10px 10px;font-size:13px}figure img{cursor:zoom-in}.pruebas{display:flex;gap:12px;flex-wrap:wrap}[hidden]{display:none!important}#qrimg{max-width:240px;width:100%;background:white;margin:12px 0}svg{width:100%;height:auto}
 @media(max-width:740px){.row{grid-template-columns:1fr}.status{margin-left:0}}
 </style></head><body><header><div class="logo">SD</div><div><h1>SafeDrop IA</h1><small>Equipo 09 · Centro de monitoreo V3</small></div><span class="status" id="estado">Consultando Firestore...</span></header>
 <main><nav><a href="#inicio">Inicio</a><a href="#visitas">Visitas y evidencias</a><a href="#pases">Pases de ensayo</a><a href="#diagnostico">Diagnóstico</a></nav>
@@ -108,7 +109,7 @@ async function actualizar(){
   const edadD=(Date.now()-Date.parse(d.fecha||''))/1000;
   const vigD=Number.isFinite(edadD)&&edadD>=-10&&edadD<=90&&!x.estado.error;
   tarjetas(vigentes?s:{},vigD?d:{});
-  const diag=[['PIR',vigentes&&(s.pir===0||s.pir===1)?'Lectura reciente':'Sin lectura reciente'],['LDR',vigentes?num(s.ldr,' ADC'):'—'],['Ultrasónico',vigentes?num(s.distancia_cm,' cm'):'—'],['HX711',vigentes?num(s.peso_g,' g'):'—'],['Relé · reporte',vigD?String(d.rele??'—'):'Sin reporte reciente'],['Cámara',vigD?(d.camara||'—'):'Sin reporte reciente']];
+  const diag=[['PIR',vigentes&&(s.pir===0||s.pir===1)?'Lectura reciente':'Sin lectura reciente'],['LDR',vigentes?num(s.ldr,' ADC'):'—'],['Ultrasónico',vigentes?num(s.distancia_cm,' cm'):'—'],['HX711',vigentes?num(s.peso_g,' g'):'—'],['Relé · reporte',vigD?(String(d.rele)==='1'?'Encendido':String(d.rele)==='0'?'Apagado':'—'):'Sin reporte reciente'],['Cámara',vigD?(d.camara||'—'):'Sin reporte reciente']];
   $('diagTarjetas').replaceChildren(...diag.map(([k,v])=>{const t=nodo('div',undefined,'tile');t.append(nodo('small',k),nodo('strong',v));return t;}));
   $('fecha').textContent='Sensores: '+fecha(s.fecha_pc)+' · '+(vigentes?'reporte reciente':'sin reporte reciente')+' | Dispositivos: '+fecha(d.fecha)+' · '+(vigD?'reporte reciente':'sin reporte reciente');
   grafico(x.sensores.datos||[]);$('entregas').replaceChildren(...(x.entregas.datos||[]).slice(0,10).map(r=>{const tr=nodo('tr');for(const z of [fecha(r.fecha_pc),num(r.peso_paquete_estimado_g,' g'),r.estado||'—'])tr.append(nodo('td',z));return tr;}));
@@ -138,6 +139,16 @@ def emitir_ensayo():
     imagen = io.BytesIO()
     qrcode.make(codigo).save(imagen, format='PNG')
     return imagen.getvalue(), datetime.fromtimestamp(vence, timezone.utc).isoformat()
+
+def publicar_buzzer():
+    # Proceso acotado: no bloquear HTTP indefinidamente ante un broker caido.
+    # No aceptar topicos ni mensajes de la solicitud del navegador.
+    codigo = ("from paho.mqtt import publish; "
+              "publish.single('safedrop/buzzer/cmd', 'ON', qos=1, "
+              "retain=False, hostname='127.0.0.1', port=1883)")
+    subprocess.run([sys.executable, '-c', codigo], timeout=6, check=True,
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
 
 def crear_handler(db, permitir_pases=False, permitir_diagnostico=False):
     token_diag = secrets.token_urlsafe(32)
@@ -212,11 +223,7 @@ def crear_handler(db, permitir_pases=False, permitir_diagnostico=False):
                     return self.json({'error': 'Espera 10 segundos entre pruebas'}, 429)
                 ultima_prueba = ahora
                 try:
-                    from paho.mqtt import publish
-                    # Unico comando permitido, local, no retenido. El firmware
-                    # limita ON del buzzer a 1000 ms. Sin rele, puerta ni tara.
-                    publish.single('safedrop/buzzer/cmd', 'ON', qos=1,
-                                   retain=False, hostname='127.0.0.1', port=1883)
+                    publicar_buzzer()
                 except Exception as exc:
                     print('Diagnostico buzzer:', type(exc).__name__, flush=True)
                     return self.json({'error': 'Broker local no disponible'}, 503)
@@ -235,7 +242,7 @@ def main():
     args = parser.parse_args()
     db = conectar()
     with HTTPServer((HOST, PORT), crear_handler(db, args.pases_ensayo, args.diagnostico_local)) as servidor:
-        print('SafeDrop Dashboard V3 ensayo: http://127.0.0.1:8083/', flush=True)
+        print('SafeDrop Dashboard V3 / V4.1 ensayo: http://127.0.0.1:8083/', flush=True)
         try:
             servidor.serve_forever()
         except KeyboardInterrupt:
