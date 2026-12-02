@@ -7,7 +7,8 @@
 # Semestre: ago-dic-2026
 # ============================================
 """Ensayo de visitas con la camara V3.7. No publica ordenes de actuadores,
-no genera pases; con --qr-ensayo valida y consume solo pases de ensayo.
+no genera pases; --qr-ensayo y --qr-v42 validan bases independientes.
+Ningun modo publica ordenes de apertura.
 Ejecutar EN LUGAR del servidor IA/QR V3. Los datos permanecen locales hasta sincronizarlos. --continuo conserva solo
 las ultimas diez visitas en la galeria local, sin detener la captura."""
 import argparse
@@ -28,6 +29,8 @@ import paho.mqtt.client as mqtt
 from ultralytics import YOLO
 from pyzbar.pyzbar import decode, ZBarSymbol
 from qr_v4_ensayo import evaluar_qr
+from qr_v42 import evaluar_v42
+import re
 
 PIR = 'safedrop/sensores/pir'
 CMD = 'safedrop/camara/cmd'
@@ -120,13 +123,18 @@ def mostrar(visitas):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--camara', required=True)
-    parser.add_argument('--qr-ensayo', action='store_true', help='Validar solo pases de ensayo; nunca abre el seguro')
+    modos = parser.add_mutually_exclusive_group()
+    modos.add_argument('--qr-ensayo', action='store_true', help='Validar solo pases de ensayo V4.1')
+    modos.add_argument('--qr-v42', action='store_true', help='Validacion V4.2 sin apertura; base independiente')
+    parser.add_argument('--sesion', help='ID nuevo de sesion asignado por el lanzador')
     parser.add_argument('--continuo', action='store_true', help='Sin limite de visitas por ejecucion; requiere supervision y limpieza de evidencias')
     args = parser.parse_args()
     ip = str(ipaddress.IPv4Address(args.camara))
     BASE.mkdir(exist_ok=True)
     # Cada ejecucion usa un directorio nuevo. No borrar evidencias ajenas.
-    global_run = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S') + '_' + secrets.token_hex(3)
+    global_run = args.sesion or (datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S') + '_' + secrets.token_hex(3))
+    if not re.fullmatch(r'[0-9]{8}T[0-9]{6}_[0-9a-f]{6}', global_run):
+        parser.error('ID de sesion invalido')
     carpeta = BASE / global_run
     carpeta.mkdir()
     print('SESION:', global_run, flush=True)
@@ -134,7 +142,8 @@ def main():
     visitas = []
     total_visitas = 0
     mostrar(visitas)
-    print('PRUEBA V4: sin ABRIR ni CERRAR. Solo QR de ensayo, nunca pases reales.')
+    print('PRUEBA V4.2: sin ABRIR ni CERRAR. Pases independientes, no productivos.')
+    print('Validacion V4.2:', args.qr_v42)
     print('Validacion QR de ensayo:', args.qr_ensayo)
     print('Galeria: http://127.0.0.1:8081/ (servidor HTTP local separado)')
     modelo = YOLO('yolo11n.pt')
@@ -214,7 +223,8 @@ def main():
                     ahora = time.monotonic()
                     visita = {'id': secrets.token_hex(5),
                               'inicio': datetime.now().astimezone().isoformat(timespec='seconds'),
-                              'estado': 'ACTIVA', 'fotos': [], 'qr_autorizado_ensayo': False}
+                              'estado': 'ACTIVA', 'fotos': [], 'qr_autorizado_ensayo': False,
+                              'qr_autorizado_v42': False, 'modo_qr': 'V42' if args.qr_v42 else 'ENSAYO'}
                     total_visitas += 1
                     visitas.append(visita)
                     if len(visitas) > MAX_VISITAS:
@@ -243,10 +253,20 @@ def main():
                             decision = 'ERROR_VALIDACION'
                         if decision == 'AUTORIZADO_ENSAYO':
                             visita['qr_autorizado_ensayo'] = True
+                    decision_v42 = 'NO_EVALUADO'
+                    if args.qr_v42:
+                        try:
+                            decision_v42 = evaluar_v42(codigos, visita['qr_autorizado_v42'])
+                        except Exception:
+                            decision_v42 = 'ERROR_VALIDACION'
+                        if decision_v42 == 'AUTORIZADO_V42_SIN_APERTURA':
+                            visita['qr_autorizado_v42'] = True
                     del codigos
                     foto = {'hora': datetime.now().astimezone().isoformat(timespec='seconds'),
                             'personas': len(confianzas), 'confianzas_pct': confianzas, 'qr': qr,
                             'resultado_qr_ensayo': decision}
+                    if args.qr_v42:
+                        foto['resultado_qr_v42'] = decision_v42
                     if anotada is not None:
                         nombre = f'{visita["id"]}_{intentos:02d}.jpg'
                         if not cv2.imwrite(str(carpeta / nombre), anotada,
@@ -260,7 +280,7 @@ def main():
                     elif vio_persona:
                         ausentes += 1
                     guardar()
-                    print(f'IA: {len(confianzas)} persona(s), QR: {decision}; SIN APERTURA', flush=True)
+                    print(f'IA: {len(confianzas)} persona(s), QR: {decision_v42 if args.qr_v42 else decision}; SIN APERTURA', flush=True)
                 except Exception as exc:
                     print('Error de captura:', type(exc).__name__, str(exc), flush=True)
                 siguiente = time.monotonic() + INTERVALO_S

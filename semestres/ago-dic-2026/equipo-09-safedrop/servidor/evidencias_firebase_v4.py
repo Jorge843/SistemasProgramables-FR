@@ -27,6 +27,7 @@ RUN = r'[0-9]{8}T[0-9]{6}_[0-9a-f]{6}'
 VISITA = r'[0-9a-f]{10}'
 FOTO_ID = RUN + '_' + VISITA + r'_0[1-5]'
 from qr_v4_ensayo import RESULTADOS
+from qr_v42 import RESULTADOS_V42
 MAX_JPG = 100 * 1024
 INTERVALO_SUBIDA = 5
 INTERVALO_GALERIA = 20
@@ -59,6 +60,9 @@ def preparar(carpeta, archivo):
     if not isinstance(v['fotos'], list) or len(v['fotos']) > 5:
         raise ValueError('Cantidad invalida')
     id_visita = run + '_' + vid
+    modo = v.get('modo_qr', 'ENSAYO')
+    if modo not in ('ENSAYO', 'V42'):
+        raise ValueError('Modo QR invalido')
     items, imagenes = [], {}
     for f in v['fotos']:
         personas = f['personas']
@@ -76,6 +80,13 @@ def preparar(carpeta, archivo):
         if not isinstance(decision, str) or decision not in RESULTADOS:
             raise ValueError('Decision QR invalida')
         item['resultado_qr_ensayo'] = decision
+        if modo == 'V42':
+            decision42 = f.get('resultado_qr_v42', 'NO_EVALUADO')
+            if not isinstance(decision42, str) or decision42 not in RESULTADOS_V42:
+                raise ValueError('Decision V42 invalida')
+            if decision42 == 'AUTORIZADO_V42_SIN_APERTURA' and not qr:
+                raise ValueError('Autorizacion sin QR')
+            item['resultado_qr_v42'] = decision42
         ruta = f.get('archivo')
         # Defensa adicional: no subir imagenes con QR reconocido.
         if ruta and not qr:
@@ -102,6 +113,10 @@ def preparar(carpeta, archivo):
            'fotos': items, 'cantidad_imagenes': len(imagenes),
            'equipo': '09', 'ensayo': True,
            'qr_autorizado_ensayo': any(i['resultado_qr_ensayo'] == 'AUTORIZADO_ENSAYO' for i in items)}
+    if modo == 'V42':
+        doc['modo_qr'] = modo
+        doc['qr_autorizado_v42'] = any(i.get('resultado_qr_v42') == 'AUTORIZADO_V42_SIN_APERTURA' for i in items)
+        doc['actuacion'] = 'DESHABILITADA'
     return id_visita, doc, imagenes
 
 

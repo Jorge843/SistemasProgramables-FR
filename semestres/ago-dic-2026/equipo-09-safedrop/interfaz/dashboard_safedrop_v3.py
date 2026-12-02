@@ -29,6 +29,7 @@ v2 = importlib.util.module_from_spec(_spec_v2)
 _spec_v2.loader.exec_module(v2)
 from evidencias_firebase_v4 import conectar, VISITAS, FOTOS, FOTO_ID, MAX_JPG, coincide
 from qr_v4_ensayo import crear_pase_ensayo
+from qr_v42 import crear_pase_v42
 
 HOST, PORT = '127.0.0.1', 8083
 HTML = r'''<!doctype html><html lang="es"><head><meta charset="utf-8">
@@ -54,15 +55,15 @@ table{width:100%;border-collapse:collapse}td,th{padding:10px;text-align:left;bor
 .scroll{overflow:auto}button{background:#17607b;color:white;border:1px solid #3e93aa;padding:12px 16px;border-radius:8px;cursor:pointer;font-weight:600}button:disabled{opacity:.5}
 figure a{display:inline-block;margin:0 10px 10px;font-size:13px}figure img{cursor:zoom-in}.pruebas{display:flex;gap:12px;flex-wrap:wrap}[hidden]{display:none!important}#qrimg{max-width:240px;width:100%;background:white;margin:12px 0}svg{width:100%;height:auto}
 @media(max-width:740px){.row{grid-template-columns:1fr}.status{margin-left:0}}
-</style></head><body><header><div class="logo">SD</div><div><h1>SafeDrop IA</h1><small>Equipo 09 · Centro de monitoreo V3</small></div><span class="status" id="estado">Consultando Firestore...</span></header>
-<main><nav><a href="#inicio">Inicio</a><a href="#visitas">Visitas y evidencias</a><a href="#pases">Pases de ensayo</a><a href="#diagnostico">Diagnóstico</a></nav>
-<div class="notice">Modo ensayo V4: la detección QR no abre el seguro. Los estados físicos provienen del monitor V3; no prueban la posición real del servo. Solo capturas consentidas.</div>
+</style></head><body><header><div class="logo">SD</div><div><h1>SafeDrop IA</h1><small>Equipo 09 · Centro de monitoreo V4.2</small></div><span class="status" id="estado">Consultando Firestore...</span></header>
+<main><nav><a href="#inicio">Inicio</a><a href="#visitas">Visitas y evidencias</a><a href="#pases">Pases QR</a><a href="#diagnostico">Diagnóstico</a></nav>
+<div class="notice">Modo de validación V4.2: la detección QR no abre el seguro. Los estados físicos provienen del monitor V3; no prueban la posición real del servo. Solo capturas consentidas.</div>
 <section id="inicio"><h2>Estado del sistema</h2><p class="muted" id="fecha">Sin datos todavía</p><div class="grid" id="tarjetas"></div>
 <div class="row"><div class="panel"><h3>Historial de peso (g)</h3><svg id="grafico" viewBox="0 0 400 150" role="img" aria-label="Historial de peso"></svg><small id="graficoNota">Esperando muestras.</small></div>
 <div class="panel"><h3>Entregas recientes V3</h3><div class="scroll"><table><thead><tr><th>Fecha</th><th>Peso estimado</th><th>Estado</th></tr></thead><tbody id="entregas"></tbody></table></div></div></div></section>
 <section id="visitas"><h2>Visitas y evidencias fotográficas</h2><p class="muted" id="visitasNota">Actualización automática · últimas diez visitas.</p><div id="lista"></div></section>
-<section id="pases" class="panel"><h2>Pases QR de ensayo</h2><p class="muted">Solo funcionan en la base de ensayo de la computadora del prototipo. No abren el seguro ni son pases de producción.</p>
-<div id="emision" hidden><button id="generar">Generar QR de ensayo</button><div><img id="qrimg" alt="QR de ensayo" hidden></div><a id="guardar" download="qr_ensayo_v4.png" hidden>Guardar QR</a></div><p id="qrNota" role="status">Consulta únicamente.</p></section>
+<section id="pases" class="panel"><h2>Pases QR · __MODO_PASE__</h2><p class="muted">Pases temporales de un solo uso en la base local correspondiente. No abren el seguro ni son pases de producción.</p>
+<div id="emision" hidden><button id="generar">Generar QR temporal</button><div><img id="qrimg" alt="QR de ensayo" hidden></div><a id="guardar" download="qr_safedrop_validacion.png" hidden>Guardar QR</a></div><p id="qrNota" role="status">Consulta únicamente.</p></section>
 <section id="diagnostico" class="panel"><h2>Diagnóstico de componentes</h2><p class="muted">Pruebas de integración y lectura de sensores. No confirman por sí mismas el funcionamiento físico.</p><div class="grid" id="diagTarjetas"></div><div id="diagAcciones" hidden class="pruebas"><button id="probarBuzzer">Probar buzzer (1 s)</button></div><p id="diagNota" role="status">Solo consulta. Relé en modo normal; servo sin actuación desde el panel.</p><small>Para verificar el relé, observa su reporte al activar el PIR en oscuridad. No se envían órdenes al relé ni al servo desde este panel.</small></section>
 <small>Actualización automática cada 20 s con la pestaña visible. Las fotos se consultan de Firestore. Panel local, sin acceso público.</small></main>
 <script>
@@ -95,13 +96,14 @@ function visitas(filas){
  for(const v of filas){
   const a=nodo('article',undefined,'panel visita');a.append(nodo('h3','Visita '+v.id),nodo('p',fecha(v.inicio)+' · '+v.estado+' · '+(v.cantidad_imagenes||0)+' imágenes','muted'));
   if(v.qr_autorizado_ensayo)a.append(nodo('p','QR autorizado en ensayo · sin apertura','tag'));
+  if(v.qr_autorizado_v42)a.append(nodo('p','QR V4.2 autorizado y consumido · sin apertura','tag'));
   const g=nodo('div',undefined,'fotos');
   for(const f of (v.fotos||[]).slice(0,5)){
    const fig=nodo('figure');if(f.foto_id&&!f.qr_detectado&&/^[0-9]{8}T[0-9]{6}_[0-9a-f]{6}_[0-9a-f]{10}_0[1-5]$/.test(f.foto_id)){
     const im=nodo('img');im.alt='Evidencia de visita';im.loading='lazy';im.src='/api/foto/'+f.foto_id;im.onerror=()=>{im.replaceWith(nodo('div','Imagen no disponible','placeholder'));ultimaLista=null;};const enlace=nodo('a');enlace.href=im.src;enlace.target='_blank';enlace.rel='noopener noreferrer';enlace.append(im);enlace.style.margin='0';enlace.style.display='block';const descarga=nodo('a','Descargar JPG');descarga.href=im.src;descarga.download=f.foto_id+'.jpg';fig.append(enlace,descarga);
    }else fig.append(nodo('div','Imagen no conservada','placeholder'));
    const conf=Array.isArray(f.confianzas_pct)&&f.confianzas_pct.length?Math.max(...f.confianzas_pct).toFixed(1)+'%':'—';
-   fig.append(nodo('figcaption',fecha(f.hora)+' · '+f.personas+' persona(s) · Confianza '+conf+' · '+(f.resultado_qr_ensayo|| (f.qr_detectado?'QR detectado':'Sin QR'))));g.append(fig);
+   fig.append(nodo('figcaption',fecha(f.hora)+' · '+f.personas+' persona(s) · Confianza '+conf+' · '+(f.resultado_qr_v42||f.resultado_qr_ensayo|| (f.qr_detectado?'QR detectado':'Sin QR'))));g.append(fig);
   }
   a.append(g);$('lista').append(a);
  }
@@ -147,6 +149,14 @@ def emitir_ensayo():
     qrcode.make(codigo).save(imagen, format='PNG')
     return imagen.getvalue(), datetime.fromtimestamp(vence, timezone.utc).isoformat()
 
+def emitir_v42():
+    import qrcode
+    codigo, vence = crear_pase_v42()
+    imagen = io.BytesIO()
+    qrcode.make(codigo).save(imagen, format='PNG')
+    return imagen.getvalue(), datetime.fromtimestamp(vence, timezone.utc).isoformat()
+
+
 def publicar_buzzer():
     # Proceso acotado: no bloquear HTTP indefinidamente ante un broker caido.
     # No aceptar topicos ni mensajes de la solicitud del navegador.
@@ -157,7 +167,7 @@ def publicar_buzzer():
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
-def crear_handler(db, permitir_pases=False, permitir_diagnostico=False):
+def crear_handler(db, permitir_pases=False, permitir_diagnostico=False, modo_v42=False):
     token_diag = secrets.token_urlsafe(32)
     ultima_prueba = -float('inf')
     # Reutilizar la proteccion Host/Origin/token y las cabeceras de V2.
@@ -165,9 +175,10 @@ def crear_handler(db, permitir_pases=False, permitir_diagnostico=False):
     v2.ORIGENES = {f'http://{HOST}:{PORT}', f'http://localhost:{PORT}'}
     v2.HTML = (HTML.replace('__HABILITADO__', 'true' if permitir_pases else 'false')
                .replace('__DIAGNOSTICO__', 'true' if permitir_diagnostico else 'false')
-               .replace('__DIAG_TOKEN__', token_diag))
+               .replace('__DIAG_TOKEN__', token_diag)
+               .replace('__MODO_PASE__', 'V4.2' if modo_v42 else 'Ensayo V4.1'))
     consulta = v2.Consulta(db)
-    padre = v2.crear_handler(consulta, emitir=emitir_ensayo)
+    padre = v2.crear_handler(consulta, emitir=emitir_v42 if modo_v42 else emitir_ensayo)
 
     def consultar_visitas():
         return [v2.documento(s) for s in db.collection(VISITAS).order_by(
@@ -191,7 +202,7 @@ def crear_handler(db, permitir_pases=False, permitir_diagnostico=False):
             if self.path == '/':
                 return super().do_GET()
             if self.path == '/api/salud':
-                return self.json({'servicio': 'safedrop-dashboard-v3-ensayo'})
+                return self.json({'servicio': 'safedrop-dashboard-v3-ensayo', 'version': '4.2', 'modo_qr': 'V42' if modo_v42 else 'ENSAYO', 'pases': permitir_pases})
             if self.path == '/api/resumen':
                 return self.json({
                     'estado': consulta.cargar('estado', 30, consulta.estado),
@@ -243,13 +254,14 @@ def crear_handler(db, permitir_pases=False, permitir_diagnostico=False):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--pases-ensayo', action='store_true',
-                        help='Solo en PC del prototipo: habilita emision en SQLite de ensayo')
+    modos = parser.add_mutually_exclusive_group()
+    modos.add_argument('--pases-ensayo', action='store_true', help='Emision local de ensayo V4.1')
+    modos.add_argument('--pases-v42', action='store_true', help='Emision local V4.2 sin apertura')
     parser.add_argument('--diagnostico-local', action='store_true', help='Habilita prueba supervisada de buzzer con broker local')
     args = parser.parse_args()
     db = conectar()
-    with HTTPServer((HOST, PORT), crear_handler(db, args.pases_ensayo, args.diagnostico_local)) as servidor:
-        print('SafeDrop Dashboard V3 / V4.1 ensayo: http://127.0.0.1:8083/', flush=True)
+    with HTTPServer((HOST, PORT), crear_handler(db, args.pases_ensayo or args.pases_v42, args.diagnostico_local, args.pases_v42)) as servidor:
+        print('SafeDrop Dashboard V4.2 sin apertura: http://127.0.0.1:8083/', flush=True)
         try:
             servidor.serve_forever()
         except KeyboardInterrupt:
