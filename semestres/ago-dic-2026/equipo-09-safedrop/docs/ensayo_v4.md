@@ -31,3 +31,7 @@ Los JPG y JSON son privados, se guardan en resultados_visitas_v4_local y no se d
 - Validar primero la secuencia sin abrir, después el reconocimiento QR, almacenamiento y galería. La activación del seguro autónomo requiere pruebas supervisadas de pases válidos, caducados, reutilizados y fallos de red/peso.
 
 Este código es un ensayo nuevo, no una versión validada en hardware. No cambia el arranque habitual, firmware, dashboard ni la rama docente.
+
+## Actualizacion
+
+La opcion `--qr-ensayo` permite consumir pases de una base independiente sin accionar el seguro. Ver `dashboard_v3_ensayo.md`. El capturador sigue siendo local, y la sincronizacion opcional es un proceso separado.

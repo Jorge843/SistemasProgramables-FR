@@ -7,8 +7,8 @@
 # Semestre: ago-dic-2026
 # ============================================
 """Ensayo de visitas con la camara V3.7. No publica ordenes de actuadores,
-no genera pases y no consume QR. Ejecutar EN LUGAR del servidor IA/QR V3.
-Los datos permanecen locales; el ensayo no modifica Firebase."""
+no genera pases; con --qr-ensayo valida y consume solo pases de ensayo.
+Ejecutar EN LUGAR del servidor IA/QR V3. Los datos permanecen locales."""
 import argparse
 import html
 import ipaddress
@@ -26,6 +26,7 @@ import requests
 import paho.mqtt.client as mqtt
 from ultralytics import YOLO
 from pyzbar.pyzbar import decode, ZBarSymbol
+from qr_v4_ensayo import evaluar_qr
 
 PIR = 'safedrop/sensores/pir'
 CMD = 'safedrop/camara/cmd'
@@ -77,7 +78,7 @@ def analizar(modelo, imagen):
     # No conservar ninguna imagen en la que se reconozca un QR.
     # Un QR no reconocido podria seguir siendo visible: usar solo pruebas
     # consentidas con codigos de ejemplo, nunca pases validos.
-    return valores, bool(codigos), None if codigos else r.plot()
+    return valores, [c.data.decode('utf-8', errors='replace') for c in codigos], None if codigos else r.plot()
 
 
 def escribir_atomico(ruta, contenido):
@@ -118,6 +119,7 @@ def mostrar(visitas):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--camara', required=True)
+    parser.add_argument('--qr-ensayo', action='store_true', help='Validar solo pases de ensayo; nunca abre el seguro')
     args = parser.parse_args()
     ip = str(ipaddress.IPv4Address(args.camara))
     BASE.mkdir(exist_ok=True)
@@ -127,7 +129,8 @@ def main():
     carpeta.mkdir()
     visitas = []
     mostrar(visitas)
-    print('PRUEBA V4: sin ABRIR, CERRAR ni consumo de QR. Solo codigos de ejemplo.')
+    print('PRUEBA V4: sin ABRIR ni CERRAR. Solo QR de ensayo, nunca pases reales.')
+    print('Validacion QR de ensayo:', args.qr_ensayo)
     print('Galeria: http://127.0.0.1:8081/ (servidor HTTP local separado)')
     modelo = YOLO('yolo11n.pt')
     eventos = queue.Queue(maxsize=100)
@@ -206,7 +209,7 @@ def main():
                     ahora = time.monotonic()
                     visita = {'id': secrets.token_hex(5),
                               'inicio': datetime.now().astimezone().isoformat(timespec='seconds'),
-                              'estado': 'ACTIVA', 'fotos': []}
+                              'estado': 'ACTIVA', 'fotos': [], 'qr_autorizado_ensayo': False}
                     visitas.append(visita)
                     fin = ahora + VENTANA_S
                     siguiente = ahora + 3
@@ -222,9 +225,20 @@ def main():
                 solicitud = None
                 try:
                     imagen = descargar(valor, limite)
-                    confianzas, qr, anotada = analizar(modelo, imagen)
+                    confianzas, codigos, anotada = analizar(modelo, imagen)
+                    qr = bool(codigos)
+                    decision = 'NO_EVALUADO'
+                    if args.qr_ensayo:
+                        try:
+                            decision = evaluar_qr(codigos, visita['qr_autorizado_ensayo'])
+                        except Exception:
+                            decision = 'ERROR_VALIDACION'
+                        if decision == 'AUTORIZADO_ENSAYO':
+                            visita['qr_autorizado_ensayo'] = True
+                    del codigos
                     foto = {'hora': datetime.now().astimezone().isoformat(timespec='seconds'),
-                            'personas': len(confianzas), 'confianzas_pct': confianzas, 'qr': qr}
+                            'personas': len(confianzas), 'confianzas_pct': confianzas, 'qr': qr,
+                            'resultado_qr_ensayo': decision}
                     if anotada is not None:
                         nombre = f'{visita["id"]}_{intentos:02d}.jpg'
                         if not cv2.imwrite(str(carpeta / nombre), anotada,
@@ -238,7 +252,7 @@ def main():
                     elif vio_persona:
                         ausentes += 1
                     guardar()
-                    print(f'IA: {len(confianzas)} persona(s), QR: {qr}; SIN APERTURA', flush=True)
+                    print(f'IA: {len(confianzas)} persona(s), QR: {decision}; SIN APERTURA', flush=True)
                 except Exception as exc:
                     print('Error de captura:', type(exc).__name__, str(exc), flush=True)
                 siguiente = time.monotonic() + INTERVALO_S

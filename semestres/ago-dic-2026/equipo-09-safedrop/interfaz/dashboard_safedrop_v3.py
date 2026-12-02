@@ -1,0 +1,201 @@
+# ============================================
+# Proyecto: SafeDrop IA V4
+# Archivo: dashboard_safedrop_v3.py
+# Objetivo: Panel automatico y galeria de visitas en Firestore.
+# Equipo: 09 - Alan Medina Rivas (23240436); Victor Hugo Ojeda Cabrera (23240390)
+# Materia: Sistemas Programables - ISC TecNM Leon
+# Semestre: ago-dic-2026
+# ============================================
+"""Panel local V3 en ensayo: sin comandos de actuadores."""
+import argparse
+import io
+import sys
+from datetime import datetime, timezone
+from functools import lru_cache
+from http.server import HTTPServer
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'servidor'))
+import dashboard_safedrop_v2 as v2
+from evidencias_firebase_v4 import conectar, VISITAS, FOTOS, FOTO_ID, MAX_JPG, coincide
+from qr_v4_ensayo import crear_pase_ensayo
+
+HOST, PORT = '127.0.0.1', 8083
+HTML = r'''<!doctype html><html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SafeDrop IA | Centro de monitoreo V3</title>
+<style>
+:root{color-scheme:dark;--bg:#0d1522;--panel:#142233;--line:#2b4056;--text:#e9f4fd;--muted:#a7bdce;--cyan:#63d7eb;--green:#61e2ad;--amber:#ffc86e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,sans-serif}
+header{border-bottom:1px solid var(--line);padding:22px max(20px,5vw);display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.logo{background:#174151;color:var(--cyan);padding:12px;border-radius:12px;font-weight:800}
+h1,h2,h3,p{margin:0 0 10px}h1{font-size:24px;margin:0}h2{font-size:20px}h3{font-size:15px}
+small,.muted{color:var(--muted)}.status{margin-left:auto;color:var(--muted)}main{max-width:1250px;margin:28px auto;padding:0 20px}
+nav{display:flex;gap:24px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:22px}
+a{color:var(--cyan)}.panel,.tile{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0}
+.tile strong{display:block;font-size:24px;margin:8px 0}.row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+section{margin:22px 0;scroll-margin-top:12px}.notice{border:1px solid #826536;background:#30271c;border-radius:10px;padding:12px;color:var(--amber);margin-bottom:18px}
+.fotos{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px;margin-top:12px}
+figure{margin:0;min-width:0;background:#0b1420;border-radius:9px;overflow:hidden}
+figure img{width:100%;aspect-ratio:4/3;object-fit:contain;display:block}figcaption{padding:10px;font-size:13px;overflow-wrap:anywhere}
+article.visita{margin:12px 0}.tag{color:var(--cyan)}.placeholder{padding:20px;color:var(--muted)}
+table{width:100%;border-collapse:collapse}td,th{padding:10px;text-align:left;border-bottom:1px solid var(--line);font-size:13px}
+.scroll{overflow:auto}button{background:#17607b;color:white;border:1px solid #3e93aa;padding:12px 16px;border-radius:8px;cursor:pointer;font-weight:600}button:disabled{opacity:.5}
+#qrimg{max-width:240px;width:100%;background:white;margin:12px 0}svg{width:100%;height:auto}
+@media(max-width:740px){.row{grid-template-columns:1fr}.status{margin-left:0}}
+</style></head><body><header><div class="logo">SD</div><div><h1>SafeDrop IA</h1><small>Equipo 09 · Centro de monitoreo V3</small></div><span class="status" id="estado">Consultando Firestore...</span></header>
+<main><nav><a href="#inicio">Inicio</a><a href="#visitas">Visitas y evidencias</a><a href="#pases">Pases de ensayo</a></nav>
+<div class="notice">Modo ensayo V4: la detección QR no abre el seguro. Los estados físicos provienen del monitor V3; no prueban la posición real del servo. Solo capturas consentidas.</div>
+<section id="inicio"><h2>Estado del sistema</h2><p class="muted" id="fecha">Sin datos todavía</p><div class="grid" id="tarjetas"></div>
+<div class="row"><div class="panel"><h3>Historial de peso (g)</h3><svg id="grafico" viewBox="0 0 400 150" role="img" aria-label="Historial de peso"></svg><small id="graficoNota">Esperando muestras.</small></div>
+<div class="panel"><h3>Entregas recientes V3</h3><div class="scroll"><table><thead><tr><th>Fecha</th><th>Peso estimado</th><th>Estado</th></tr></thead><tbody id="entregas"></tbody></table></div></div></div></section>
+<section id="visitas"><h2>Visitas y evidencias fotográficas</h2><p class="muted" id="visitasNota">Actualización automática · últimas diez visitas.</p><div id="lista"></div></section>
+<section id="pases" class="panel"><h2>Pases QR de ensayo</h2><p class="muted">Solo funcionan en la base de ensayo de la computadora del prototipo. No abren el seguro ni son pases de producción.</p>
+<div id="emision" hidden><button id="generar">Generar QR de ensayo</button><div><img id="qrimg" alt="QR de ensayo" hidden></div><a id="guardar" download="qr_ensayo_v4.png" hidden>Guardar QR</a></div><p id="qrNota" role="status">Consulta únicamente.</p></section>
+<small>Actualización automática cada 20 s con la pestaña visible. Las fotos se consultan de Firestore. Panel local, sin acceso público.</small></main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const nodo=(tipo,txt,clase)=>{const n=document.createElement(tipo);if(txt!==undefined)n.textContent=String(txt);if(clase)n.className=clase;return n;};
+const fecha=x=>{const d=new Date(x||'');return Number.isFinite(+d)?d.toLocaleString('es-MX'):'—';};
+const num=(x,u='')=>typeof x==='number'&&Number.isFinite(x)?x.toFixed(1)+u:'—';
+let ocupado=false,ultimaLista=null,qrURL=null,vence=null;
+const habilitado=__HABILITADO__;
+function tarjetas(s,d){
+ const valores=[['Movimiento',s.pir===1?'Detectado':s.pir===0?'Sin movimiento':'—'],['Luz',num(s.ldr,' ADC')],['Distancia',num(s.distancia_cm,' cm')],['Peso total',num(s.peso_g,' g')],['Cámara',d.camara||'—'],['Seguro · última orden',d.seguro_ordenado||'—']];
+ $('tarjetas').replaceChildren(...valores.map(([k,v])=>{const t=nodo('div',undefined,'tile');t.append(nodo('small',k),nodo('strong',v));return t;}));
+}
+function grafico(filas){
+ const svg=$('grafico');svg.replaceChildren();const datos=[...filas].reverse().map(r=>r.peso_g),v=datos.filter(x=>typeof x==='number'&&Number.isFinite(x));
+ if(!v.length){$('graficoNota').textContent='No hay muestras válidas.';return;}
+ let min=Math.min(...v),max=Math.max(...v);if(min===max){min-=1;max+=1;}
+ const ns='http://www.w3.org/2000/svg',X=i=>48+i*335/Math.max(1,datos.length-1),Y=n=>125-(n-min)*105/(max-min);
+ const forma=(t,a,txt)=>{const e=document.createElementNS(ns,t);for(const [k,x] of Object.entries(a))e.setAttribute(k,x);if(txt!==undefined)e.textContent=txt;svg.append(e);};
+ forma('text',{x:3,y:20,fill:'#a7bdce','font-size':11},max.toFixed(1));forma('text',{x:3,y:125,fill:'#a7bdce','font-size':11},min.toFixed(1));let prev=null;
+ datos.forEach((n,i)=>{if(typeof n!=='number'||!Number.isFinite(n)){prev=null;return;}const x=X(i),y=Y(n);if(prev)forma('line',{x1:prev[0],y1:prev[1],x2:x,y2:y,stroke:'#63d7eb','stroke-width':2});forma('circle',{cx:x,cy:y,r:3,fill:'#63d7eb'});prev=[x,y];});
+ $('graficoNota').textContent=v.length+' muestras válidas de las últimas '+datos.length+'.';
+}
+function visitas(filas){
+ const clave=JSON.stringify(filas);if(clave===ultimaLista)return;
+ ultimaLista=clave;$('lista').replaceChildren();
+ if(!filas.length){$('lista').append(nodo('p','Todavía no hay visitas sincronizadas.','muted'));return;}
+ for(const v of filas){
+  const a=nodo('article',undefined,'panel visita');a.append(nodo('h3','Visita '+v.id),nodo('p',fecha(v.inicio)+' · '+v.estado+' · '+(v.cantidad_imagenes||0)+' imágenes','muted'));
+  if(v.qr_autorizado_ensayo)a.append(nodo('p','QR autorizado en ensayo · sin apertura','tag'));
+  const g=nodo('div',undefined,'fotos');
+  for(const f of (v.fotos||[]).slice(0,5)){
+   const fig=nodo('figure');if(f.foto_id&&!f.qr_detectado&&/^[0-9]{8}T[0-9]{6}_[0-9a-f]{6}_[0-9a-f]{10}_0[1-5]$/.test(f.foto_id)){
+    const im=nodo('img');im.alt='Evidencia de visita';im.loading='lazy';im.src='/api/foto/'+f.foto_id;im.onerror=()=>{im.replaceWith(nodo('div','Imagen no disponible','placeholder'));ultimaLista=null;};fig.append(im);
+   }else fig.append(nodo('div','Imagen no conservada','placeholder'));
+   const conf=Array.isArray(f.confianzas_pct)&&f.confianzas_pct.length?Math.max(...f.confianzas_pct).toFixed(1)+'%':'—';
+   fig.append(nodo('figcaption',fecha(f.hora)+' · '+f.personas+' persona(s) · Confianza '+conf+' · '+(f.resultado_qr_ensayo|| (f.qr_detectado?'QR detectado':'Sin QR'))));g.append(fig);
+  }
+  a.append(g);$('lista').append(a);
+ }
+}
+async function actualizar(){
+ if(ocupado||document.hidden)return;ocupado=true;
+ try{
+  const r=await fetch('/api/resumen',{cache:'no-store'});if(!r.ok)throw Error('HTTP');
+  const x=await r.json(),e=x.estado.datos||{},s=e.sensores||{},d=e.dispositivos||{};
+  const edad=(Date.now()-Date.parse(s.fecha_pc||''))/1000;
+  const vigentes=Number.isFinite(edad)&&edad>=-10&&edad<=90&&!x.estado.error;
+  const edadD=(Date.now()-Date.parse(d.fecha||''))/1000;
+  const vigD=Number.isFinite(edadD)&&edadD>=-10&&edadD<=90&&!x.estado.error;
+  tarjetas(vigentes?s:{},vigD?d:{});
+  $('fecha').textContent='Sensores: '+fecha(s.fecha_pc)+' · '+(vigentes?'reporte reciente':'sin reporte reciente')+' | Dispositivos: '+fecha(d.fecha)+' · '+(vigD?'reporte reciente':'sin reporte reciente');
+  grafico(x.sensores.datos||[]);$('entregas').replaceChildren(...(x.entregas.datos||[]).slice(0,10).map(r=>{const tr=nodo('tr');for(const z of [fecha(r.fecha_pc),num(r.peso_paquete_estimado_g,' g'),r.estado||'—'])tr.append(nodo('td',z));return tr;}));
+  visitas(x.visitas.datos||[]);$('visitasNota').textContent=x.visitas.error||'Últimas diez visitas · consulta: '+fecha(x.visitas.consulta);
+  $('estado').textContent=[x.estado,x.sensores,x.entregas,x.visitas].some(k=>k.error)?'Consulta parcial · datos previos':'Firestore · consulta disponible';
+ }catch(e){$('estado').textContent='Sin conexión · datos anteriores';$('fecha').textContent='No se confirma la vigencia de los estados.';tarjetas({},{});}
+ finally{ocupado=false;}
+}
+if(habilitado){
+ $('emision').hidden=false;$('qrNota').textContent='Genera un pase temporal para validar el flujo automático sin accionar el seguro.';
+ $('generar').onclick=async()=>{const b=$('generar');b.disabled=true;try{
+ const r=await fetch('/api/pase',{method:'POST',headers:{'Content-Type':'application/json','X-SafeDrop-Token':'__TOKEN__'},body:'{}'});if(!r.ok)throw Error('No se pudo emitir');
+ if(qrURL)URL.revokeObjectURL(qrURL);qrURL=URL.createObjectURL(await r.blob());vence=r.headers.get('X-Vence');$('qrimg').src=qrURL;$('qrimg').hidden=false;$('guardar').href=qrURL;$('guardar').hidden=false;$('qrNota').textContent='Vence: '+fecha(vence)+' · solo ensayo.';
+ }catch(e){$('qrNota').textContent=e.message;}finally{b.disabled=false;}};
+}
+setInterval(()=>{if(vence&&Date.now()>=Date.parse(vence)){if(qrURL)URL.revokeObjectURL(qrURL);qrURL=null;vence=null;$('qrimg').hidden=true;$('guardar').hidden=true;$('qrNota').textContent='Pase caducado.';}},1000);
+actualizar();setInterval(actualizar,20000);document.addEventListener('visibilitychange',actualizar);
+</script></body></html>'''
+
+def emitir_ensayo():
+    import qrcode
+    codigo, vence = crear_pase_ensayo()
+    imagen = io.BytesIO()
+    qrcode.make(codigo).save(imagen, format='PNG')
+    return imagen.getvalue(), datetime.fromtimestamp(vence, timezone.utc).isoformat()
+
+def crear_handler(db, permitir_pases=False):
+    # Reutilizar la proteccion Host/Origin/token y las cabeceras de V2.
+    v2.PORT = PORT
+    v2.ORIGENES = {f'http://{HOST}:{PORT}', f'http://localhost:{PORT}'}
+    v2.HTML = HTML.replace('__HABILITADO__', 'true' if permitir_pases else 'false')
+    consulta = v2.Consulta(db)
+    padre = v2.crear_handler(consulta, emitir=emitir_ensayo)
+
+    def consultar_visitas():
+        return [v2.documento(s) for s in db.collection(VISITAS).order_by(
+            'inicio', direction='DESCENDING').limit(10).stream(retry=None, timeout=8)]
+
+    @lru_cache(maxsize=50)
+    def foto(ident):
+        snap = db.collection(FOTOS).document(ident).get(retry=None, timeout=8)
+        datos = snap.to_dict().get('jpeg') if snap.exists else None
+        if not isinstance(datos, bytes) or not 0 < len(datos) <= MAX_JPG:
+            raise ValueError('Imagen no disponible')
+        if not datos.startswith(b'\xff\xd8') or not datos.endswith(b'\xff\xd9'):
+            raise ValueError('JPEG invalido')
+        return datos
+
+    class Handler(padre):
+        def do_GET(self):
+            if not self.host_valido():
+                self.send_error(403)
+                return
+            if self.path == '/':
+                return super().do_GET()
+            if self.path == '/api/salud':
+                return self.json({'servicio': 'safedrop-dashboard-v3-ensayo'})
+            if self.path == '/api/resumen':
+                return self.json({
+                    'estado': consulta.cargar('estado', 30, consulta.estado),
+                    'sensores': consulta.cargar('sensores', 120, lambda: consulta.historial('sensores', 12)),
+                    'entregas': consulta.cargar('entregas', 120, lambda: consulta.historial('entregas', 10)),
+                    'visitas': consulta.cargar('visitas', 20, consultar_visitas)})
+            if self.path.startswith('/api/foto/'):
+                ident = self.path.removeprefix('/api/foto/')
+                if coincide(FOTO_ID, ident):
+                    try:
+                        return self.respuesta(foto(ident), 'image/jpeg')
+                    except ValueError:
+                        pass
+                    except Exception:
+                        return self.json({'error': 'Firestore no disponible'}, 503)
+            self.send_error(404)
+
+        def do_POST(self):
+            if not permitir_pases:
+                return self.json({'error': 'Emision deshabilitada'}, 403)
+            return super().do_POST()
+
+    return Handler
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--pases-ensayo', action='store_true',
+                        help='Solo en PC del prototipo: habilita emision en SQLite de ensayo')
+    args = parser.parse_args()
+    db = conectar()
+    with HTTPServer((HOST, PORT), crear_handler(db, args.pases_ensayo)) as servidor:
+        print('SafeDrop Dashboard V3 ensayo: http://127.0.0.1:8083/', flush=True)
+        try:
+            servidor.serve_forever()
+        except KeyboardInterrupt:
+            print('Dashboard detenido.')
+
+if __name__ == '__main__':
+    main()

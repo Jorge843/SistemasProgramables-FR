@@ -26,6 +26,7 @@ FOTOS = 'evidencias_v4_ensayo'
 RUN = r'[0-9]{8}T[0-9]{6}_[0-9a-f]{6}'
 VISITA = r'[0-9a-f]{10}'
 FOTO_ID = RUN + '_' + VISITA + r'_0[1-5]'
+from qr_v4_ensayo import RESULTADOS
 MAX_JPG = 100 * 1024
 INTERVALO_SUBIDA = 5
 INTERVALO_GALERIA = 20
@@ -71,6 +72,10 @@ def preparar(carpeta, archivo):
             raise ValueError('Resultado IA invalido')
         item = {'hora': fecha(f['hora']), 'personas': personas,
                 'confianzas_pct': confianza, 'qr_detectado': qr}
+        decision = f.get('resultado_qr_ensayo', 'NO_EVALUADO')
+        if not isinstance(decision, str) or decision not in RESULTADOS:
+            raise ValueError('Decision QR invalida')
+        item['resultado_qr_ensayo'] = decision
         ruta = f.get('archivo')
         # Defensa adicional: no subir imagenes con QR reconocido.
         if ruta and not qr:
@@ -95,7 +100,8 @@ def preparar(carpeta, archivo):
         items.append(item)
     doc = {'inicio': fecha(v['inicio']), 'estado': v['estado'],
            'fotos': items, 'cantidad_imagenes': len(imagenes),
-           'equipo': '09', 'ensayo': True}
+           'equipo': '09', 'ensayo': True,
+           'qr_autorizado_ensayo': any(i['resultado_qr_ensayo'] == 'AUTORIZADO_ENSAYO' for i in items)}
     return id_visita, doc, imagenes
 
 
