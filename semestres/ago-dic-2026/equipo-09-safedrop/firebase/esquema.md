@@ -16,3 +16,9 @@ Los campos pueden ser nulos cuando falta una lectura vigente. `fecha_pc` es fech
 ## Acceso
 
 [reglas.json](reglas.json) documenta la política de referencia y [firestore.rules](firestore.rules) contiene reglas restrictivas de ejemplo. No son una exportación de las reglas activas ni se han desplegado desde este repositorio. El acceso del servidor usa Firebase Admin SDK y credenciales fuera del repositorio. El dashboard consulta por medio del servidor local, no del SDK cliente. No publicar la clave ni abrir reglas para permitir lecturas públicas.
+
+## Ensayo V4 opcional (no cambia V3)
+
+`visitas_v4_ensayo/{id}`: inicio, estado, fotos (metadatos), cantidad_imagenes, equipo, ensayo.
+`evidencias_v4_ensayo/{id}`: visita_id, hora, jpeg (bytes, maximo 100 KiB), bytes, equipo, ensayo.
+La subida requiere consentimiento y seleccion explicita de sesion. No se guardan imagenes con QR reconocido. Galeria local en puerto 8082. Ver `docs/evidencias_firebase_v4.md`. No se desplegaron reglas ni se escribieron datos reales.
