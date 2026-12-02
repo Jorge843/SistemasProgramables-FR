@@ -19,6 +19,7 @@ import time
 import uuid
 from collections import deque
 from datetime import datetime, timezone
+from historial_v43 import visita_activa
 
 PROYECTO = 'safedrop-19a51'
 INTERVALO_S = 60
@@ -108,7 +109,8 @@ def validar_detalle_paquete(texto):
 
 
 class Monitor:
-    def __init__(self):
+    def __init__(self, contexto_sesion=None):
+        self.contexto_sesion = contexto_sesion
         self.mutex = threading.Lock()
         self.lecturas = {}
         self.estados = {'rele': None, 'seguro_ordenado': None, 'camara': None,
@@ -222,7 +224,10 @@ class Monitor:
                     incremento = round(peso - base, 2)
                     fuente = 'ESTIMACION_MONITOR'
                 id_entrega = uuid.uuid4().hex
+                vinculo = visita_activa(self.contexto_sesion, ahora)
                 self.agregar('entregas', id_entrega, {
+                    'visita_id': vinculo,
+                    'asociacion_visita': 'COINCIDENCIA_EN_VISITA_ACTIVA' if vinculo else 'SIN_VINCULO',
                     'estado': 'DEPOSITO_DETECTADO', 'fecha_pc': fecha,
                     'peso_total_g': peso, 'peso_paquete_estimado_g': incremento,
                     'peso_base_g': base, 'fuente_peso': fuente,
@@ -242,7 +247,7 @@ def main():
     if app.project_id != PROYECTO:
         raise SystemExit('Credenciales de otro proyecto; no se escribiran datos.')
     db = firestore.client()
-    monitor = Monitor()
+    monitor = Monitor(os.getenv('SAFEDROP_V42_INICIO'))
     cliente = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2,
                           client_id='safedrop_monitor_firebase')
 

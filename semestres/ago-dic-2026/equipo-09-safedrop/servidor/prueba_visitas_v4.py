@@ -31,6 +31,7 @@ from pyzbar.pyzbar import decode, ZBarSymbol
 from qr_v4_ensayo import evaluar_qr
 from qr_v42 import evaluar_v42
 from vista_qr_v42 import Vista, iniciar as iniciar_vista
+from historial_v43 import escribir_contexto, limpiar_contexto, guardar_autorizacion
 import re
 
 PIR = 'safedrop/sensores/pir'
@@ -167,6 +168,7 @@ def main():
         parser.error('ID de sesion invalido')
     carpeta = BASE / global_run
     carpeta.mkdir()
+    contexto_sesion = global_run if os.getenv('SAFEDROP_V42_INICIO') == global_run else None
     print('SESION:', global_run, flush=True)
     print('Modo continuo:', args.continuo, flush=True)
     visitas = []
@@ -227,6 +229,11 @@ def main():
             if visita and (ahora >= fin or intentos >= MAX_FOTOS and solicitud is None
                            or vio_persona and ausentes >= 2):
                 visita['estado'] = 'FINALIZADA'
+                if contexto_sesion:
+                    try:
+                        limpiar_contexto(contexto_sesion)
+                    except OSError:
+                        print('Aviso: contexto local no limpiado; caducara.', flush=True)
                 guardar()
                 visita = None
                 solicitud = None
@@ -277,6 +284,11 @@ def main():
                     if len(visitas) > MAX_VISITAS:
                         del visitas[:-MAX_VISITAS]
                     fin = ahora + VENTANA_S
+                    if contexto_sesion:
+                        try:
+                            escribir_contexto(contexto_sesion, visita['id'], ahora, fin)
+                        except OSError:
+                            print('Aviso: no se pudo publicar contexto de visita.', flush=True)
                     siguiente = ahora + 3
                     intentos = 0
                     vio_persona = False
@@ -319,6 +331,17 @@ def main():
                             'resultado_qr_ensayo': decision}
                     if args.qr_v42:
                         foto['resultado_qr_v42'] = decision_v42
+                    # Solo el QR V4.2 que acaba de consumirse; no guardar
+                    # codigos ajenos, rechazados o aun utilizables por esta via.
+                    if decision_v42 == 'AUTORIZADO_V42_SIN_APERTURA':
+                        try:
+                            ok, jpg = cv2.imencode('.jpg', imagen, [cv2.IMWRITE_JPEG_QUALITY, 90])
+                            if not ok:
+                                raise ValueError('JPEG')
+                            guardar_autorizacion(global_run, visita['id'], intentos, jpg.tobytes())
+                            print('Foto de autorizacion guardada solo localmente.', flush=True)
+                        except (OSError, ValueError, cv2.error) as exc:
+                            print('Respaldo QR local no guardado:', type(exc).__name__, flush=True)
                     if anotada is not None:
                         nombre = f'{visita["id"]}_{intentos:02d}.jpg'
                         if not cv2.imwrite(str(carpeta / nombre), anotada,
@@ -339,6 +362,11 @@ def main():
     except KeyboardInterrupt:
         print('Ensayo detenido.')
     finally:
+        if contexto_sesion:
+            try:
+                limpiar_contexto(contexto_sesion)
+            except OSError:
+                pass
         if visita:
             visita['estado'] = 'DETENIDA'
             guardar()

@@ -57,13 +57,14 @@ table{width:100%;border-collapse:collapse}td,th{padding:10px;text-align:left;bor
 .scroll{overflow:auto}button{background:#17607b;color:white;border:1px solid #3e93aa;padding:12px 16px;border-radius:8px;cursor:pointer;font-weight:600}button:disabled{opacity:.5}
 figure a{display:inline-block;margin:0 10px 10px;font-size:13px}figure img{cursor:zoom-in}.pruebas{display:flex;gap:12px;flex-wrap:wrap}[hidden]{display:none!important}#qrimg{max-width:240px;width:100%;background:white;margin:12px 0}svg{width:100%;height:auto}
 .vista-marco{position:relative;width:min(100%,560px);aspect-ratio:4/3;background:#080e17;border:1px solid var(--cyan);border-radius:12px;overflow:hidden;margin:16px auto}.vista-marco img{width:100%;height:100%;object-fit:contain;display:block}.vista-guia{position:absolute;left:22%;right:22%;top:13%;bottom:13%;border:2px dashed #61e2ad;pointer-events:none;border-radius:8px}.vista-centro{position:absolute;left:50%;top:50%;color:#61e2ad;transform:translate(-50%,-50%);font-size:25px;pointer-events:none}@media(max-width:740px){.row{grid-template-columns:1fr}.status{margin-left:0}}
-</style></head><body><header><div class="logo">SD</div><div><h1>SafeDrop IA</h1><small>Equipo 09 · Centro de monitoreo V4.2 · Vista QR</small></div><span class="status" id="estado">Consultando Firestore...</span></header>
-<main><nav><a href="#inicio">Inicio</a><a href="#visitas">Visitas y evidencias</a><a href="#pases">Pases QR</a><a id="navVista" href="#vistaqr" hidden>Cámara QR</a><a href="#diagnostico">Diagnóstico</a></nav>
+</style></head><body><header><div class="logo">SD</div><div><h1>SafeDrop IA</h1><small>Equipo 09 · Centro de monitoreo V4.3</small></div><span class="status" id="estado">Consultando Firestore...</span></header>
+<main><nav><a href="#inicio">Inicio</a><a href="#visitas">Visitas y evidencias</a><a href="#actividad">Actividad</a><a href="#pases">Pases QR</a><a id="navVista" href="#vistaqr" hidden>Cámara QR</a><a href="#diagnostico">Diagnóstico</a></nav>
 <div class="notice">Modo de validación V4.2: la detección QR no abre el seguro. Los estados físicos provienen del monitor V3; no prueban la posición real del servo. Solo capturas consentidas.</div>
 <section id="inicio"><h2>Estado del sistema</h2><p class="muted" id="fecha">Sin datos todavía</p><div class="grid" id="tarjetas"></div>
 <div class="row"><div class="panel"><h3>Historial de peso (g)</h3><svg id="grafico" viewBox="0 0 400 150" role="img" aria-label="Historial de peso"></svg><small id="graficoNota">Esperando muestras.</small></div>
 <div class="panel"><h3>Entregas recientes V3</h3><div class="scroll"><table><thead><tr><th>Fecha</th><th>Peso estimado</th><th>Estado</th></tr></thead><tbody id="entregas"></tbody></table></div></div></div></section>
 <section id="visitas"><h2>Visitas y evidencias fotográficas</h2><p class="muted" id="visitasNota">Actualización automática · últimas diez visitas.</p><div id="lista"></div></section>
+<section id="actividad" class="panel"><h2>Actividad unificada</h2><p class="muted" id="actividadNota">Últimas diez visitas y diez depósitos registrados. Un vínculo expresa coincidencia durante la visita, no confirma identidad ni cierre físico.</p><div class="scroll"><table><thead><tr><th>Fecha</th><th>Evento</th><th>QR / estado</th><th>Peso estimado</th><th>Visita</th></tr></thead><tbody id="actividadFilas"></tbody></table></div></section>
 <section id="pases" class="panel"><h2>Pases QR · __MODO_PASE__</h2><p class="muted">Pases temporales de un solo uso en la base local correspondiente. No abren el seguro ni son pases de producción.</p>
 <div id="emision" hidden><button id="generar">Generar QR temporal</button><div><img id="qrimg" alt="QR de ensayo" hidden></div><a id="guardar" download="qr_safedrop_validacion.png" hidden>Guardar QR</a></div><p id="qrNota" role="status">Consulta únicamente.</p></section>
 <section id="vistaqr" class="panel" hidden><h2>Cámara QR · vista previa</h2><p class="muted">Encuadra el código completo dentro de la guía, de frente y sin reflejos. La guía es orientativa; el reconocimiento automático analiza toda la foto.</p><div class="vista-marco"><img id="vistaImg" alt="Vista previa de la cámara" hidden><div class="vista-guia"></div><div class="vista-centro">+</div></div><p id="vistaNota" role="status">Esperando una imagen reciente.</p><button id="vistaPausa">Pausar vista</button><small> La vista solo funciona en la PC del prototipo. No se guarda ni se sube esta vista previa. Durante una visita se muestran las capturas automáticas, sin solicitar otra foto.</small></section>
@@ -93,14 +94,15 @@ function grafico(filas){
  datos.forEach((n,i)=>{if(typeof n!=='number'||!Number.isFinite(n)){prev=null;return;}const x=X(i),y=Y(n);if(prev)forma('line',{x1:prev[0],y1:prev[1],x2:x,y2:y,stroke:'#63d7eb','stroke-width':2});forma('circle',{cx:x,cy:y,r:3,fill:'#63d7eb'});prev=[x,y];});
  $('graficoNota').textContent=v.length+' muestras válidas de las últimas '+datos.length+'.';
 }
-function visitas(filas){
- const clave=JSON.stringify(filas);if(clave===ultimaLista)return;
+function visitas(filas, entregas){
+ const clave=JSON.stringify([filas,entregas]);if(clave===ultimaLista)return;
  ultimaLista=clave;$('lista').replaceChildren();
  if(!filas.length){$('lista').append(nodo('p','Todavía no hay visitas sincronizadas.','muted'));return;}
  for(const v of filas){
   const a=nodo('article',undefined,'panel visita');a.append(nodo('h3','Visita '+v.id),nodo('p',fecha(v.inicio)+' · '+v.estado+' · '+(v.cantidad_imagenes||0)+' imágenes','muted'));
   if(v.qr_autorizado_ensayo)a.append(nodo('p','QR autorizado en ensayo · sin apertura','tag'));
   if(v.qr_autorizado_v42)a.append(nodo('p','QR V4.2 autorizado y consumido · sin apertura','tag'));
+  for(const e of entregas.filter(e=>e.visita_id===v.id&&e.asociacion_visita==='COINCIDENCIA_EN_VISITA_ACTIVA'))a.append(nodo('p','Depósito reportado durante la visita · '+num(e.peso_paquete_estimado_g,' g')+' · '+(e.estado||'—'),'tag'));
   const g=nodo('div',undefined,'fotos');
   for(const f of (v.fotos||[]).slice(0,5)){
    const fig=nodo('figure');if(f.foto_id&&!f.qr_detectado&&/^[0-9]{8}T[0-9]{6}_[0-9a-f]{6}_[0-9a-f]{10}_0[1-5]$/.test(f.foto_id)){
@@ -111,6 +113,24 @@ function visitas(filas){
   }
   a.append(g);$('lista').append(a);
  }
+}
+function actividad(vis, entregas, error){
+ const eventos=[];
+ for(const v of vis){
+  eventos.push({t:v.inicio,tipo:'Visita',estado:v.estado,peso:null,id:v.id});
+  for(const f of v.fotos||[]){
+   const r=f.resultado_qr_v42||f.resultado_qr_ensayo;
+   if(r&&r!=='SIN_QR'&&r!=='NO_EVALUADO')eventos.push({t:f.hora,tipo:'QR',estado:r,peso:null,id:v.id});
+  }
+ }
+ for(const e of entregas){
+  const id=e.asociacion_visita==='COINCIDENCIA_EN_VISITA_ACTIVA'?e.visita_id:null;
+  eventos.push({t:e.fecha_pc,tipo:'Depósito reportado',estado:e.estado,peso:e.peso_paquete_estimado_g,id});
+  if(e.fecha_bloqueo_pc&&e.estado==='BLOQUEO_ORDENADO')eventos.push({t:e.fecha_bloqueo_pc,tipo:'Orden de bloqueo',estado:'BLOQUEO_ORDENADO',peso:null,id});
+ }
+ eventos.sort((a,b)=>(Date.parse(b.t)||0)-(Date.parse(a.t)||0));
+ $('actividadFilas').replaceChildren(...eventos.map(e=>{const tr=nodo('tr');for(const x of [fecha(e.t),e.tipo,e.estado||'—',num(e.peso,' g'),e.id||'Sin vínculo'])tr.append(nodo('td',x));return tr;}));
+ $('actividadNota').textContent=(error?'Consulta parcial; pueden mostrarse datos anteriores. ':'')+'Últimas diez visitas y diez registros de depósito. Los vínculos indican coincidencia durante una visita; no confirman una entrega ni el cierre físico.';
 }
 async function actualizar(){
  if(ocupado||document.hidden)return;ocupado=true;
@@ -126,7 +146,8 @@ async function actualizar(){
   $('diagTarjetas').replaceChildren(...diag.map(([k,v])=>{const t=nodo('div',undefined,'tile');t.append(nodo('small',k),nodo('strong',v));return t;}));
   $('fecha').textContent='Sensores: '+fecha(s.fecha_pc)+' · '+(vigentes?'reporte reciente':'sin reporte reciente')+' | Dispositivos: '+fecha(d.fecha)+' · '+(vigD?'reporte reciente':'sin reporte reciente');
   grafico(x.sensores.datos||[]);$('entregas').replaceChildren(...(x.entregas.datos||[]).slice(0,10).map(r=>{const tr=nodo('tr');for(const z of [fecha(r.fecha_pc),num(r.peso_paquete_estimado_g,' g'),r.estado||'—'])tr.append(nodo('td',z));return tr;}));
-  visitas(x.visitas.datos||[]);$('visitasNota').textContent=x.visitas.error||'Últimas diez visitas · consulta: '+fecha(x.visitas.consulta);
+  const vv=x.visitas.datos||[], ee=x.entregas.datos||[];
+  visitas(vv,ee);actividad(vv,ee,!!(x.visitas.error||x.entregas.error));$('visitasNota').textContent=x.visitas.error||'Últimas diez visitas · consulta: '+fecha(x.visitas.consulta);
   $('estado').textContent=[x.estado,x.sensores,x.entregas,x.visitas].some(k=>k.error)?'Consulta parcial · datos previos':'Firestore · consulta disponible';
  }catch(e){$('estado').textContent='Sin conexión · datos anteriores';$('fecha').textContent='No se confirma la vigencia de los estados.';tarjetas({},{});$('diagTarjetas').replaceChildren(nodo('p','Sin conexión · lecturas no verificadas','muted'));}
  finally{ocupado=false;}
@@ -240,7 +261,7 @@ def crear_handler(db, permitir_pases=False, permitir_diagnostico=False, modo_v42
             if self.path == '/':
                 return super().do_GET()
             if self.path == '/api/salud':
-                return self.json({'servicio': 'safedrop-dashboard-v3-ensayo', 'version': '4.2', 'modo_qr': 'V42' if modo_v42 else 'ENSAYO', 'pases': permitir_pases})
+                return self.json({'servicio': 'safedrop-dashboard-v3-ensayo', 'version': '4.2', 'revision': '4.3', 'modo_qr': 'V42' if modo_v42 else 'ENSAYO', 'pases': permitir_pases})
             if self.path == '/api/vista-qr':
                 if (not vista_habilitada or not secrets.compare_digest(
                         self.headers.get('X-SafeDrop-Vista', ''), token_web_vista)):
