@@ -57,7 +57,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:10px;text-align:left;bor
 .scroll{overflow:auto}button{background:#17607b;color:white;border:1px solid #3e93aa;padding:12px 16px;border-radius:8px;cursor:pointer;font-weight:600}button:disabled{opacity:.5}
 figure a{display:inline-block;margin:0 10px 10px;font-size:13px}figure img{cursor:zoom-in}.pruebas{display:flex;gap:12px;flex-wrap:wrap}[hidden]{display:none!important}#qrimg{max-width:240px;width:100%;background:white;margin:12px 0}svg{width:100%;height:auto}
 .vista-marco{position:relative;width:min(100%,560px);aspect-ratio:4/3;background:#080e17;border:1px solid var(--cyan);border-radius:12px;overflow:hidden;margin:16px auto}.vista-marco img{width:100%;height:100%;object-fit:contain;display:block}.vista-guia{position:absolute;left:22%;right:22%;top:13%;bottom:13%;border:2px dashed #61e2ad;pointer-events:none;border-radius:8px}.vista-centro{position:absolute;left:50%;top:50%;color:#61e2ad;transform:translate(-50%,-50%);font-size:25px;pointer-events:none}@media(max-width:740px){.row{grid-template-columns:1fr}.status{margin-left:0}}
-</style></head><body><header><div class="logo">SD</div><div><h1>SafeDrop IA</h1><small>Equipo 09 · Centro de monitoreo V4.3</small></div><span class="status" id="estado">Consultando Firestore...</span></header>
+</style></head><body><header><div class="logo">SD</div><div><h1>SafeDrop IA</h1><small>Equipo 09 · Centro de monitoreo V4.4</small></div><span class="status" id="estado">Consultando Firestore...</span></header>
 <main><nav><a href="#inicio">Inicio</a><a href="#visitas">Visitas y evidencias</a><a href="#actividad">Actividad</a><a href="#pases">Pases QR</a><a id="navVista" href="#vistaqr" hidden>Cámara QR</a><a href="#diagnostico">Diagnóstico</a></nav>
 <div class="notice">Modo de validación V4.2: la detección QR no abre el seguro. Los estados físicos provienen del monitor V3; no prueban la posición real del servo. Solo capturas consentidas.</div>
 <section id="inicio"><h2>Estado del sistema</h2><p class="muted" id="fecha">Sin datos todavía</p><div class="grid" id="tarjetas"></div>
@@ -95,6 +95,8 @@ function grafico(filas){
  $('graficoNota').textContent=v.length+' muestras válidas de las últimas '+datos.length+'.';
 }
 function visitas(filas, entregas){
+ const ids=new Set(filas.map(v=>v.id));
+ entregas=entregas.filter(e=>ids.has(e.visita_id)&&e.asociacion_visita==='COINCIDENCIA_EN_VISITA_ACTIVA');
  const clave=JSON.stringify([filas,entregas]);if(clave===ultimaLista)return;
  ultimaLista=clave;$('lista').replaceChildren();
  if(!filas.length){$('lista').append(nodo('p','Todavía no hay visitas sincronizadas.','muted'));return;}
@@ -261,7 +263,7 @@ def crear_handler(db, permitir_pases=False, permitir_diagnostico=False, modo_v42
             if self.path == '/':
                 return super().do_GET()
             if self.path == '/api/salud':
-                return self.json({'servicio': 'safedrop-dashboard-v3-ensayo', 'version': '4.2', 'revision': '4.3', 'modo_qr': 'V42' if modo_v42 else 'ENSAYO', 'pases': permitir_pases})
+                return self.json({'servicio': 'safedrop-dashboard-v3-ensayo', 'version': '4.2', 'revision': '4.4', 'modo_qr': 'V42' if modo_v42 else 'ENSAYO', 'pases': permitir_pases})
             if self.path == '/api/vista-qr':
                 if (not vista_habilitada or not secrets.compare_digest(
                         self.headers.get('X-SafeDrop-Vista', ''), token_web_vista)):
@@ -333,7 +335,7 @@ def main():
     args = parser.parse_args()
     db = conectar()
     with HTTPServer((HOST, PORT), crear_handler(db, args.pases_ensayo or args.pases_v42, args.diagnostico_local, args.pases_v42, os.getenv('SAFEDROP_VISTA_TOKEN', ''))) as servidor:
-        print('SafeDrop Dashboard V4.2 sin apertura: http://127.0.0.1:8083/', flush=True)
+        print('SafeDrop Dashboard V4.4 sin apertura: http://127.0.0.1:8083/', flush=True)
         try:
             servidor.serve_forever()
         except KeyboardInterrupt:

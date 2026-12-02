@@ -28,7 +28,7 @@ VISITA = r'[0-9a-f]{10}'
 FOTO_ID = RUN + '_' + VISITA + r'_0[1-5]'
 from qr_v4_ensayo import RESULTADOS
 from qr_v42 import RESULTADOS_V42
-MAX_JPG = 100 * 1024
+from rendimiento_v44 import MAX_JPG
 INTERVALO_SUBIDA = 5
 INTERVALO_GALERIA = 20
 
@@ -133,6 +133,27 @@ def conectar():
     return firestore.client(app)
 
 
+def sincronizar_archivo(db, carpeta, archivo, hashes, fotos_confirmadas):
+    """No repetir escrituras de fotos ya confirmadas en esta ejecucion.
+    Actualizar cache solo despues del commit; un fallo se reintenta completo."""
+    huella = hashlib.sha256(archivo.read_bytes()).digest()
+    if hashes.get(archivo.name) == huella:
+        return None
+    ident, doc, imagenes = preparar(carpeta, archivo)
+    lote = db.batch()
+    nuevas = {}
+    for fid, imagen in imagenes.items():
+        firma = (hashlib.sha256(imagen['jpeg']).digest(), imagen['hora'], imagen['visita_id'])
+        if fotos_confirmadas.get(fid) != firma:
+            lote.set(db.collection(FOTOS).document(fid), imagen)
+            nuevas[fid] = firma
+    lote.set(db.collection(VISITAS).document(ident), doc)
+    lote.commit(timeout=10)
+    fotos_confirmadas.update(nuevas)
+    hashes[archivo.name] = huella
+    return ident, doc, len(nuevas)
+
+
 def sincronizar(db, sesion):
     if not coincide(RUN, sesion):
         raise ValueError('Usa el nombre exacto de la carpeta de sesion')
@@ -140,26 +161,18 @@ def sincronizar(db, sesion):
     if not carpeta.is_dir() or carpeta.is_symlink():
         raise ValueError('No existe la sesion local')
     hashes = {}
+    fotos_confirmadas = {}
     print('Sincronizando solamente la sesion:', sesion, flush=True)
     while True:
         # No limitar a los primeros diez nombres: impedir que nuevas visitas
         # queden fuera. Las huellas evitan reescribir JSON sin cambios.
         for archivo in sorted(carpeta.glob('*.json')):
             try:
-                # JSON se publica atomicamente por el capturador.
-                huella = hashlib.sha256(archivo.read_bytes()).digest()
-                if hashes.get(archivo.name) == huella:
-                    continue
-                ident, doc, imagenes = preparar(carpeta, archivo)
-                lote = db.batch()
-                for fid, imagen in imagenes.items():
-                    lote.set(db.collection(FOTOS).document(fid), imagen)
-                lote.set(db.collection(VISITAS).document(ident), doc)
-                lote.commit(timeout=10)
-                # Solo recordar tras confirmacion. IDs deterministas evitan duplicados.
-                hashes[archivo.name] = huella
-                print('Firebase OK:', ident, doc['estado'],
-                      doc['cantidad_imagenes'], 'imagenes', flush=True)
+                resultado = sincronizar_archivo(db, carpeta, archivo, hashes, fotos_confirmadas)
+                if resultado is not None:
+                    ident, doc, nuevas = resultado
+                    print('Firebase OK:', ident, doc['estado'],
+                          doc['cantidad_imagenes'], 'imagenes | nuevas o modificadas:', nuevas, flush=True)
             except Exception as exc:
                 print('Sincronizacion pendiente:', type(exc).__name__,
                       '(se reintentara)', flush=True)

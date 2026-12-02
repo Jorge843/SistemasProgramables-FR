@@ -32,6 +32,7 @@ from qr_v4_ensayo import evaluar_qr
 from qr_v42 import evaluar_v42
 from vista_qr_v42 import Vista, iniciar as iniciar_vista
 from historial_v43 import escribir_contexto, limpiar_contexto, guardar_autorizacion
+from rendimiento_v44 import siguiente_captura, espacio_suficiente, jpeg_acotado
 import re
 
 PIR = 'safedrop/sensores/pir'
@@ -101,14 +102,19 @@ def publicar_vista(vista, imagen, modo):
             vista.publicar(jpg.tobytes(), modo)
 
 
-def analizar(modelo, imagen):
+def analizar(modelo, imagen, imgsz=640):
     # No registrar ni imprimir contenido de los codigos.
     codigos = decode(imagen, symbols=[ZBarSymbol.QRCODE])
     if not codigos:
         ampliada = cv2.resize(imagen, None, fx=2, fy=2)
         codigos = decode(ampliada, symbols=[ZBarSymbol.QRCODE])
+    if not codigos:
+        # Ultimo intento: contraste local en gris, sin recortar el QR.
+        gris = cv2.cvtColor(ampliada, cv2.COLOR_BGR2GRAY)
+        contraste = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8)).apply(gris)
+        codigos = decode(contraste, symbols=[ZBarSymbol.QRCODE])
     r = modelo.predict(source=imagen, classes=[0], conf=CONF,
-                       imgsz=640, device='cpu', verbose=False)[0]
+                       imgsz=imgsz, device='cpu', verbose=False)[0]
     valores = [round(float(c.conf.item()) * 100, 2) for c in r.boxes]
     # No conservar ninguna imagen en la que se reconozca un QR.
     # Un QR no reconocido podria seguir siendo visible: usar solo pruebas
@@ -158,10 +164,13 @@ def main():
     modos.add_argument('--qr-ensayo', action='store_true', help='Validar solo pases de ensayo V4.1')
     modos.add_argument('--qr-v42', action='store_true', help='Validacion V4.2 sin apertura; base independiente')
     parser.add_argument('--sesion', help='ID nuevo de sesion asignado por el lanzador')
+    parser.add_argument('--imgsz', type=int, choices=(416, 640), default=640, help='640 normal; 416 rapido experimental')
     parser.add_argument('--continuo', action='store_true', help='Sin limite de visitas por ejecucion; requiere supervision y limpieza de evidencias')
     args = parser.parse_args()
     ip = str(ipaddress.IPv4Address(args.camara))
     BASE.mkdir(exist_ok=True)
+    if not espacio_suficiente(BASE, Path.home()):
+        raise SystemExit('Espacio insuficiente: libera al menos 100 MiB en las unidades de evidencias.')
     # Cada ejecucion usa un directorio nuevo. No borrar evidencias ajenas.
     global_run = args.sesion or (datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S') + '_' + secrets.token_hex(3))
     if not re.fullmatch(r'[0-9]{8}T[0-9]{6}_[0-9a-f]{6}', global_run):
@@ -171,6 +180,7 @@ def main():
     contexto_sesion = global_run if os.getenv('SAFEDROP_V42_INICIO') == global_run else None
     print('SESION:', global_run, flush=True)
     print('Modo continuo:', args.continuo, flush=True)
+    print('Rendimiento V4.4 | YOLO imgsz:', args.imgsz, '| camara 320x240', flush=True)
     visitas = []
     total_visitas = 0
     mostrar(visitas)
@@ -248,6 +258,9 @@ def main():
                 siguiente = ahora + INTERVALO_S
             if visita and solicitud is None and ahora >= siguiente and intentos < MAX_FOTOS:
                 if cliente.is_connected():
+                    if not espacio_suficiente(BASE, Path.home()):
+                        print('Espacio insuficiente; captura detenida. No se borran evidencias.', flush=True)
+                        break
                     ident = secrets.token_hex(6)
                     url = f'http://{ip}/ia/{ident}.bmp'
                     info = cliente.publish(CMD, 'IA:' + ident, qos=0, retain=False)
@@ -299,15 +312,21 @@ def main():
                 if valor != solicitud[0] or not solicitud[1] <= marca <= solicitud[2]:
                     continue
                 limite = solicitud[2]
+                inicio_captura = solicitud[1]
                 solicitud = None
+                correcta = False
                 try:
+                    inicio_descarga = time.monotonic()
                     imagen = descargar(valor, limite)
+                    fin_descarga = time.monotonic()
                     if demanda_vista:
                         try:
                             publicar_vista(vista, imagen, 'CAPTURA')
                         except Exception:
                             pass  # la vista nunca impide la validacion QR
-                    confianzas, codigos, anotada = analizar(modelo, imagen)
+                    inicio_ia = time.monotonic()
+                    confianzas, codigos, anotada = analizar(modelo, imagen, args.imgsz)
+                    fin_ia = time.monotonic()
                     qr = bool(codigos)
                     decision = 'NO_EVALUADO'
                     if args.qr_ensayo:
@@ -344,10 +363,22 @@ def main():
                             print('Respaldo QR local no guardado:', type(exc).__name__, flush=True)
                     if anotada is not None:
                         nombre = f'{visita["id"]}_{intentos:02d}.jpg'
-                        if not cv2.imwrite(str(carpeta / nombre), anotada,
-                                           [cv2.IMWRITE_JPEG_QUALITY, 75]):
-                            raise OSError('No se pudo escribir JPG')
-                        foto['archivo'] = global_run + '/' + nombre
+                        def codificar(calidad):
+                            ok, jpg = cv2.imencode('.jpg', anotada,
+                                                   [cv2.IMWRITE_JPEG_QUALITY, calidad])
+                            return jpg.tobytes() if ok else None
+                        datos = jpeg_acotado(codificar)
+                        if datos is None:
+                            print('JPEG excede limite; se conserva el evento sin imagen.', flush=True)
+                        else:
+                            try:
+                                ruta = carpeta / nombre
+                                temporal = ruta.with_suffix('.jpg.tmp')
+                                temporal.write_bytes(datos)
+                                temporal.replace(ruta)
+                                foto['archivo'] = global_run + '/' + nombre
+                            except OSError:
+                                print('JPEG no guardado; se conserva el evento si hay espacio.', flush=True)
                     visita['fotos'].append(foto)
                     if confianzas:
                         vio_persona = True
@@ -355,10 +386,12 @@ def main():
                     elif vio_persona:
                         ausentes += 1
                     guardar()
+                    correcta = True
+                    print(f'Tiempos: espera={inicio_descarga-inicio_captura:.2f}s | descarga={fin_descarga-inicio_descarga:.2f}s | QR+YOLO={fin_ia-inicio_ia:.2f}s | total={time.monotonic()-inicio_captura:.2f}s', flush=True)
                     print(f'IA: {len(confianzas)} persona(s), QR: {decision_v42 if args.qr_v42 else decision}; SIN APERTURA', flush=True)
                 except Exception as exc:
                     print('Error de captura:', type(exc).__name__, str(exc), flush=True)
-                siguiente = time.monotonic() + INTERVALO_S
+                siguiente = siguiente_captura(inicio_captura, time.monotonic(), correcta)
     except KeyboardInterrupt:
         print('Ensayo detenido.')
     finally:
