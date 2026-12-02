@@ -48,6 +48,22 @@ class EvidenciasTest(unittest.TestCase):
         self.assertFalse(imgs)
         self.assertNotIn('foto_id', doc['fotos'][0])
 
+    def test_autorizacion_v42_sin_foto_ni_entrega(self):
+        self.doc['modo_qr'] = 'V42'
+        self.doc['fotos'][0].update(qr=True, resultado_qr_v42='AUTORIZADO_V42_SIN_APERTURA')
+        _, doc, imgs = self.preparar()
+        self.assertTrue(doc['qr_autorizado_v42'])
+        self.assertFalse(doc['qr_autorizado_ensayo'])
+        self.assertEqual(doc['actuacion'], 'DESHABILITADA')
+        self.assertEqual(doc['fotos'][0]['resultado_qr_v42'], 'AUTORIZADO_V42_SIN_APERTURA')
+        self.assertFalse(imgs)
+
+    def test_v42_rechaza_autorizacion_sin_qr(self):
+        self.doc['modo_qr'] = 'V42'
+        self.doc['fotos'][0]['resultado_qr_v42'] = 'AUTORIZADO_V42_SIN_APERTURA'
+        with self.assertRaises(ValueError):
+            self.preparar()
+
     def test_ruta_externa(self):
         self.doc['fotos'][0]['archivo'] = '../' + self.jpg.name
         with self.assertRaises(ValueError):

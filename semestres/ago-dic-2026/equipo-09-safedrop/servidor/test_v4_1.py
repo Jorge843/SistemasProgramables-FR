@@ -44,9 +44,9 @@ class DiagnosticoTest(unittest.TestCase):
         self.assertTrue(callable(panel.v2.Consulta))
         self.assertTrue(callable(panel.v2.crear_handler))
 
-    def iniciar(self, habilitar):
+    def iniciar(self, habilitar, pases=False, v42=False):
         srv = HTTPServer(('127.0.0.1', 0),
-                         panel.crear_handler(Mock(), False, habilitar))
+                         panel.crear_handler(Mock(), pases, habilitar, v42))
         hilo = threading.Thread(target=srv.serve_forever, daemon=True)
         hilo.start()
         self.addCleanup(srv.server_close)
@@ -71,6 +71,24 @@ class DiagnosticoTest(unittest.TestCase):
         return {'Origin': 'http://127.0.0.1:8083',
                 'Content-Type': 'application/json',
                 'X-SafeDrop-Diagnostico': token}
+
+    def test_v42_html_y_emision_aislada(self):
+        with patch.object(panel, 'emitir_v42', return_value=(b'prueba', '2030-01-01T00:00:00+00:00')) as emitir, patch.object(panel, 'emitir_ensayo') as antiguo:
+            self.iniciar(False, pases=True, v42=True)
+            status, html = self.peticion('GET', '/')
+            self.assertEqual(status, 200)
+            self.assertIn('id="diagnostico"', html)
+            self.assertIn('Pases QR · V4.2', html)
+            self.assertNotIn('__MODO_PASE__', html)
+            token = re.search(r"'X-SafeDrop-Token':'([^']+)'", html).group(1)
+            cab = {'Origin': 'http://127.0.0.1:8083', 'Content-Type': 'application/json',
+                   'X-SafeDrop-Token': token}
+            self.assertEqual(self.peticion('POST', '/api/pase', '{}', cab)[0], 200)
+            emitir.assert_called_once()
+            antiguo.assert_not_called()
+            status, cuerpo = self.peticion('GET', '/api/salud')
+            self.assertEqual(status, 200)
+            self.assertEqual(json.loads(cuerpo)['modo_qr'], 'V42')
 
     def test_desactivado(self):
         self.iniciar(False)
