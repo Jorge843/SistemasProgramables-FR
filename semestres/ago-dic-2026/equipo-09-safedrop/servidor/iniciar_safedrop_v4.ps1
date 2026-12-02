@@ -1,4 +1,4 @@
-# SafeDrop IA V4.2 | Windows PowerShell 5.1
+# SafeDrop IA V4.5 | Windows PowerShell 5.1
 [CmdletBinding()]
 param(
     [string]$CamaraIP,
@@ -16,7 +16,7 @@ $python = Join-Path $base '.venv_ia\Scripts\python.exe'
 Set-Location -LiteralPath $base
 
 if ($Proceso) {
-    $Host.UI.RawUI.WindowTitle = "SafeDrop V4.4 - $Proceso"
+    $Host.UI.RawUI.WindowTitle = "SafeDrop V4.5 - $Proceso"
     if ($env:SAFEDROP_V42_INICIO -ne $Sesion -or $Sesion -notmatch '^\d{8}T\d{6}_[0-9a-f]{6}$') {
         throw 'Inicia mediante INICIAR_SAFEDROP_V4.cmd.'
     }
@@ -51,7 +51,7 @@ $ventanas = @()
 try {
     try { $tomado = $mutex.WaitOne(0) } catch [System.Threading.AbandonedMutexException] { $tomado = $true }
     if (-not $tomado) { throw 'Ya hay otro arranque de SafeDrop en curso.' }
-    Write-Host '=== SAFEDROP IA V4.4 | EQUIPO 09 | SIN APERTURA ===' -ForegroundColor Cyan
+    Write-Host '=== SAFEDROP IA V4.5 | EQUIPO 09 | SIN APERTURA ===' -ForegroundColor Cyan
     if (-not $CamaraIP) { $CamaraIP = (Read-Host 'IP actual de la ESP32-S3 CAM').Trim() }
     $ip = $null
     if ($CamaraIP -notmatch '^\d{1,3}(\.\d{1,3}){3}$' -or
@@ -70,7 +70,7 @@ try {
         if (Test-Puerto '127.0.0.1' $puerto) { throw "Puerto $puerto ocupado. Cierra el servicio anterior." }
     }
     foreach ($archivo in @('.venv_ia\Scripts\python.exe','monitor_firebase_v3.py',
-            'prueba_visitas_v4.py','evidencias_firebase_v4.py','qr_v42.py','vista_qr_v42.py','historial_v43.py','rendimiento_v44.py',
+            'prueba_visitas_v4.py','evidencias_firebase_v4.py','qr_v42.py','vista_qr_v42.py','historial_v43.py','rendimiento_v44.py','actividad_v45.py',
             '..\interfaz\dashboard_safedrop_v3.py','yolo11n.pt')) {
         if (-not (Test-Path -LiteralPath (Join-Path $base $archivo) -PathType Leaf)) { throw "Falta $archivo" }
     }
@@ -121,12 +121,12 @@ try {
     for ($i=0; $i -lt 25; $i++) {
         try {
             $salud = Invoke-RestMethod -Uri 'http://127.0.0.1:8083/api/salud' -TimeoutSec 2
-            if ($salud.version -eq '4.2' -and $salud.revision -eq '4.4' -and $salud.modo_qr -eq 'V42' -and $salud.pases -eq $true) { $listo = $true; break }
+            if ($salud.version -eq '4.2' -and $salud.revision -eq '4.5' -and $salud.modo_qr -eq 'V42' -and $salud.pases -eq $true) { $listo = $true; break }
         } catch { }
         Start-Sleep -Seconds 1
     }
-    if (-not $listo) { throw 'No se confirmo el dashboard V4.4. Revisa las cuatro ventanas.' }
-    Write-Host '[OK] Dashboard V4.4: http://127.0.0.1:8083/' -ForegroundColor Green
+    if (-not $listo) { throw 'No se confirmo el dashboard V4.5. Revisa las cuatro ventanas.' }
+    Write-Host '[OK] Dashboard V4.5: http://127.0.0.1:8083/' -ForegroundColor Green
     if (-not $SinNavegador) { Start-Process 'http://127.0.0.1:8083/' }
     Write-Host 'Comprueba MQTT conectado, Firebase OK y datos recientes. Un puerto abierto no confirma la captura.'
     Write-Host 'Para detener: Ctrl+C en las cuatro ventanas y luego cierralas.'

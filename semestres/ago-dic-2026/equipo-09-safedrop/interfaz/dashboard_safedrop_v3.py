@@ -32,11 +32,12 @@ from evidencias_firebase_v4 import conectar, VISITAS, FOTOS, FOTO_ID, MAX_JPG, c
 from qr_v4_ensayo import crear_pase_ensayo
 from qr_v42 import crear_pase_v42
 from vista_qr_v42 import consultar as consultar_vista
+from actividad_v45 import resumen_actividad
 
 HOST, PORT = '127.0.0.1', 8083
 HTML = r'''<!doctype html><html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SafeDrop IA | Centro de monitoreo V3</title>
+<title>SafeDrop IA | Centro de monitoreo V4.5</title>
 <style>
 :root{color-scheme:dark;--bg:#0d1522;--panel:#142233;--line:#2b4056;--text:#e9f4fd;--muted:#a7bdce;--cyan:#63d7eb;--green:#61e2ad;--amber:#ffc86e}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,sans-serif}
@@ -44,7 +45,7 @@ header{border-bottom:1px solid var(--line);padding:22px max(20px,5vw);display:fl
 .logo{background:#174151;color:var(--cyan);padding:12px;border-radius:12px;font-weight:800}
 h1,h2,h3,p{margin:0 0 10px}h1{font-size:24px;margin:0}h2{font-size:20px}h3{font-size:15px}
 small,.muted{color:var(--muted)}.status{margin-left:auto;color:var(--muted)}main{max-width:1250px;margin:28px auto;padding:0 20px}
-nav{display:flex;gap:24px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:22px}
+nav{display:flex;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:22px}nav a{padding:10px 13px;text-decoration:none;border-radius:8px;border:1px solid transparent}nav a[aria-current=page]{background:#174151;border-color:#3e93aa;color:#d9faff}nav a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}.filtros{display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin:16px 0}.filtros label{display:grid;gap:5px;flex:1 1 150px;color:var(--muted);font-size:13px}.filtros input,.filtros select{min-width:0;width:100%;background:#0b1420;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px;font:inherit}.indicadores .tile strong{color:var(--cyan)}.fotos figcaption{line-height:1.5}.tile strong{overflow-wrap:anywhere}.actividad-acciones{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:14px 0}.secundario{background:#253b4c;border-color:var(--line)}
 a{color:var(--cyan)}.panel,.tile{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0}
 .tile strong{display:block;font-size:24px;margin:8px 0}.row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
@@ -57,14 +58,14 @@ table{width:100%;border-collapse:collapse}td,th{padding:10px;text-align:left;bor
 .scroll{overflow:auto}button{background:#17607b;color:white;border:1px solid #3e93aa;padding:12px 16px;border-radius:8px;cursor:pointer;font-weight:600}button:disabled{opacity:.5}
 figure a{display:inline-block;margin:0 10px 10px;font-size:13px}figure img{cursor:zoom-in}.pruebas{display:flex;gap:12px;flex-wrap:wrap}[hidden]{display:none!important}#qrimg{max-width:240px;width:100%;background:white;margin:12px 0}svg{width:100%;height:auto}
 .vista-marco{position:relative;width:min(100%,560px);aspect-ratio:4/3;background:#080e17;border:1px solid var(--cyan);border-radius:12px;overflow:hidden;margin:16px auto}.vista-marco img{width:100%;height:100%;object-fit:contain;display:block}.vista-guia{position:absolute;left:22%;right:22%;top:13%;bottom:13%;border:2px dashed #61e2ad;pointer-events:none;border-radius:8px}.vista-centro{position:absolute;left:50%;top:50%;color:#61e2ad;transform:translate(-50%,-50%);font-size:25px;pointer-events:none}@media(max-width:740px){.row{grid-template-columns:1fr}.status{margin-left:0}}
-</style></head><body><header><div class="logo">SD</div><div><h1>SafeDrop IA</h1><small>Equipo 09 · Centro de monitoreo V4.4</small></div><span class="status" id="estado">Consultando Firestore...</span></header>
-<main><nav><a href="#inicio">Inicio</a><a href="#visitas">Visitas y evidencias</a><a href="#actividad">Actividad</a><a href="#pases">Pases QR</a><a id="navVista" href="#vistaqr" hidden>Cámara QR</a><a href="#diagnostico">Diagnóstico</a></nav>
-<div class="notice">Modo de validación V4.2: la detección QR no abre el seguro. Los estados físicos provienen del monitor V3; no prueban la posición real del servo. Solo capturas consentidas.</div>
-<section id="inicio"><h2>Estado del sistema</h2><p class="muted" id="fecha">Sin datos todavía</p><div class="grid" id="tarjetas"></div>
+</style></head><body><header><div class="logo">SD</div><div><h1>SafeDrop IA</h1><small>Equipo 09 · Centro de monitoreo V4.5</small></div><span class="status" id="estado">Consultando Firestore...</span></header>
+<main><nav aria-label="Secciones del panel"><a href="#inicio">Inicio</a><a href="#visitas">Visitas y evidencias</a><a href="#actividad">Actividad</a><a href="#pases">Pases QR</a><a id="navVista" href="#vistaqr" hidden>Cámara QR</a><a href="#diagnostico">Diagnóstico</a></nav>
+<div class="notice">Modo de validación: la detección QR no abre el seguro. Los estados físicos provienen del monitor V3; no prueban la posición real del servo. Solo capturas consentidas.</div>
+<section id="inicio"><h2>Resumen de actividad reciente</h2><p class="muted" id="indicadoresNota">Esperando registros de Firestore.</p><div class="grid indicadores" id="indicadores" aria-label="Indicadores recientes"></div><h2>Estado del sistema</h2><p class="muted" id="fecha">Sin datos todavía</p><div class="grid" id="tarjetas"></div>
 <div class="row"><div class="panel"><h3>Historial de peso (g)</h3><svg id="grafico" viewBox="0 0 400 150" role="img" aria-label="Historial de peso"></svg><small id="graficoNota">Esperando muestras.</small></div>
-<div class="panel"><h3>Entregas recientes V3</h3><div class="scroll"><table><thead><tr><th>Fecha</th><th>Peso estimado</th><th>Estado</th></tr></thead><tbody id="entregas"></tbody></table></div></div></div></section>
+<div class="panel"><h3>Depósitos registrados recientemente</h3><div class="scroll"><table><thead><tr><th>Fecha</th><th>Peso estimado</th><th>Estado</th></tr></thead><tbody id="entregas"></tbody></table></div></div></div></section>
 <section id="visitas"><h2>Visitas y evidencias fotográficas</h2><p class="muted" id="visitasNota">Actualización automática · últimas diez visitas.</p><div id="lista"></div></section>
-<section id="actividad" class="panel"><h2>Actividad unificada</h2><p class="muted" id="actividadNota">Últimas diez visitas y diez depósitos registrados. Un vínculo expresa coincidencia durante la visita, no confirma identidad ni cierre físico.</p><div class="scroll"><table><thead><tr><th>Fecha</th><th>Evento</th><th>QR / estado</th><th>Peso estimado</th><th>Visita</th></tr></thead><tbody id="actividadFilas"></tbody></table></div></section>
+<section id="actividad" class="panel"><h2>Actividad unificada</h2><p class="muted" id="actividadNota">Últimas diez visitas y diez depósitos registrados. Un vínculo expresa coincidencia durante la visita, no confirma identidad ni cierre físico.</p><div class="filtros"><label>Desde (fecha local)<input type="date" id="desde"></label><label>Hasta (fecha local)<input type="date" id="hasta"></label><label>Tipo de evento<select id="tipoEvento"><option value="">Todos</option><option>Visita</option><option>QR</option><option>Depósito reportado</option><option>Orden de bloqueo</option></select></label><label>Resultado / estado<select id="resultadoEvento"><option value="">Todos</option></select></label></div><div class="actividad-acciones"><button id="limpiarFiltros" class="secundario" type="button">Limpiar filtros</button><button id="exportarActividad" type="button" disabled>Descargar CSV</button><small id="filtroNota" role="status">Sin datos todavía.</small></div><div class="scroll"><table><thead><tr><th>Fecha</th><th>Evento</th><th>QR / estado</th><th>Peso estimado</th><th>Visita</th></tr></thead><tbody id="actividadFilas"></tbody></table></div></section>
 <section id="pases" class="panel"><h2>Pases QR · __MODO_PASE__</h2><p class="muted">Pases temporales de un solo uso en la base local correspondiente. No abren el seguro ni son pases de producción.</p>
 <div id="emision" hidden><button id="generar">Generar QR temporal</button><div><img id="qrimg" alt="QR de ensayo" hidden></div><a id="guardar" download="qr_safedrop_validacion.png" hidden>Guardar QR</a></div><p id="qrNota" role="status">Consulta únicamente.</p></section>
 <section id="vistaqr" class="panel" hidden><h2>Cámara QR · vista previa</h2><p class="muted">Encuadra el código completo dentro de la guía, de frente y sin reflejos. La guía es orientativa; el reconocimiento automático analiza toda la foto.</p><div class="vista-marco"><img id="vistaImg" alt="Vista previa de la cámara" hidden><div class="vista-guia"></div><div class="vista-centro">+</div></div><p id="vistaNota" role="status">Esperando una imagen reciente.</p><button id="vistaPausa">Pausar vista</button><small> La vista solo funciona en la PC del prototipo. No se guarda ni se sube esta vista previa. Durante una visita se muestran las capturas automáticas, sin solicitar otra foto.</small></section>
@@ -116,24 +117,57 @@ function visitas(filas, entregas){
   a.append(g);$('lista').append(a);
  }
 }
-function actividad(vis, entregas, error){
- const eventos=[];
- for(const v of vis){
-  eventos.push({t:v.inicio,tipo:'Visita',estado:v.estado,peso:null,id:v.id});
-  for(const f of v.fotos||[]){
-   const r=f.resultado_qr_v42||f.resultado_qr_ensayo;
-   if(r&&r!=='SIN_QR'&&r!=='NO_EVALUADO')eventos.push({t:f.hora,tipo:'QR',estado:r,peso:null,id:v.id});
-  }
- }
- for(const e of entregas){
-  const id=e.asociacion_visita==='COINCIDENCIA_EN_VISITA_ACTIVA'?e.visita_id:null;
-  eventos.push({t:e.fecha_pc,tipo:'Depósito reportado',estado:e.estado,peso:e.peso_paquete_estimado_g,id});
-  if(e.fecha_bloqueo_pc&&e.estado==='BLOQUEO_ORDENADO')eventos.push({t:e.fecha_bloqueo_pc,tipo:'Orden de bloqueo',estado:'BLOQUEO_ORDENADO',peso:null,id});
- }
- eventos.sort((a,b)=>(Date.parse(b.t)||0)-(Date.parse(a.t)||0));
- $('actividadFilas').replaceChildren(...eventos.map(e=>{const tr=nodo('tr');for(const x of [fecha(e.t),e.tipo,e.estado||'—',num(e.peso,' g'),e.id||'Sin vínculo'])tr.append(nodo('td',x));return tr;}));
- $('actividadNota').textContent=(error?'Consulta parcial; pueden mostrarse datos anteriores. ':'')+'Últimas diez visitas y diez registros de depósito. Los vínculos indican coincidencia durante una visita; no confirman una entrega ni el cierre físico.';
+let datosActividad=[], actividadParcial=true, filasFiltradas=[];
+const diaLocal=t=>{
+ const d=new Date(t||'');
+ return Number.isFinite(+d)?String(d.getFullYear()).padStart(4,'0')+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'):'';
+};
+function indicadores(a){
+ const i=a.indicadores||{};
+ const valores=[['Visitas recientes',i.visitas],['Visitas con QR autorizado',i.autorizadas],['Imágenes conservadas',i.imagenes],['Depósitos registrados',i.depositos]];
+ $('indicadores').replaceChildren(...valores.map(([k,v])=>{const t=nodo('div',undefined,'tile');t.append(nodo('small',k),nodo('strong',Number.isInteger(v)?v:'—'));return t;}));
+ $('indicadoresNota').textContent=(a.parcial?'Consulta parcial o sin conexión · ':'')+'Totales de las últimas diez visitas y diez depósitos disponibles; no son totales históricos.';
 }
+function actividad(a){
+ datosActividad=Array.isArray(a.eventos)?a.eventos:[];
+ actividadParcial=!!a.parcial;
+ const sel=$('resultadoEvento'), anterior=sel.value;
+ const estados=[...new Set(datosActividad.map(e=>e.estado).filter(Boolean))].sort();
+ if(anterior&&!estados.includes(anterior))estados.unshift(anterior);
+ sel.replaceChildren(new Option('Todos',''),...estados.map(s=>new Option(s,s)));
+ sel.value=anterior;
+ $('actividadNota').textContent=(actividadParcial?'Consulta parcial; los datos pueden ser anteriores. ':'')+'Últimas diez visitas y diez depósitos disponibles. Los vínculos indican coincidencia durante una visita, no confirmación de entrega ni cierre físico.';
+ renderActividad();
+}
+function renderActividad(){
+ const desde=$('desde').value,hasta=$('hasta').value,tipo=$('tipoEvento').value,estado=$('resultadoEvento').value;
+ const invalido=desde&&hasta&&desde>hasta;
+ filasFiltradas=invalido?[]:datosActividad.filter(e=>{
+  const dia=diaLocal(e.t);
+  return (!tipo||e.tipo===tipo)&&(!estado||e.estado===estado)&&(!desde||(dia&&dia>=desde))&&(!hasta||(dia&&dia<=hasta));
+ });
+ const filas=filasFiltradas.map(e=>{const tr=nodo('tr');for(const x of [fecha(e.t),e.tipo,e.estado||'—',num(e.peso,' g'),e.id||'Sin vínculo'])tr.append(nodo('td',x));return tr;});
+ if(!filas.length){const tr=nodo('tr'),td=nodo('td','No hay eventos que coincidan.');td.colSpan=5;tr.append(td);filas.push(tr);}
+ $('actividadFilas').replaceChildren(...filas);
+ $('filtroNota').textContent=invalido?'La fecha inicial debe ser anterior o igual a la final.':filasFiltradas.length+' de '+datosActividad.length+' eventos'+(actividadParcial?' · datos parciales/previos':'');
+ $('exportarActividad').disabled=!filasFiltradas.length;
+}
+for(const id of ['desde','hasta','tipoEvento','resultadoEvento'])$(id).addEventListener('change',renderActividad);
+$('limpiarFiltros').onclick=()=>{for(const id of ['desde','hasta','tipoEvento','resultadoEvento'])$(id).value='';renderActividad();};
+function celdaCSV(valor){
+ let s=valor==null?'':String(valor);
+ // Impedir la interpretacion de texto como formula por hojas de calculo.
+ if(typeof valor!=='number'&&(/^[\s\u0000-\u001f]*[=+\-@]/.test(s)||/^[\t\r\n]/.test(s)))s="'"+s;
+ return '"'+s.replace(/"/g,'""')+'"';
+}
+$('exportarActividad').onclick=()=>{
+ if(!filasFiltradas.length)return;
+ const filas=[['Fecha local','Fecha UTC','Evento','Resultado o estado','Peso estimado (g)','Visita','Datos parciales o previos'],
+ ...filasFiltradas.map(e=>[fecha(e.t),e.t,e.tipo,e.estado,e.peso,e.id,actividadParcial?'SI':'NO'])];
+ const csv='\ufeff'+filas.map(f=>f.map(celdaCSV).join(',')).join('\r\n')+'\r\n';
+ const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+ const a=nodo('a');a.href=url;a.download='safedrop_actividad_'+diaLocal(new Date().toISOString())+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
 async function actualizar(){
  if(ocupado||document.hidden)return;ocupado=true;
  try{
@@ -149,9 +183,9 @@ async function actualizar(){
   $('fecha').textContent='Sensores: '+fecha(s.fecha_pc)+' · '+(vigentes?'reporte reciente':'sin reporte reciente')+' | Dispositivos: '+fecha(d.fecha)+' · '+(vigD?'reporte reciente':'sin reporte reciente');
   grafico(x.sensores.datos||[]);$('entregas').replaceChildren(...(x.entregas.datos||[]).slice(0,10).map(r=>{const tr=nodo('tr');for(const z of [fecha(r.fecha_pc),num(r.peso_paquete_estimado_g,' g'),r.estado||'—'])tr.append(nodo('td',z));return tr;}));
   const vv=x.visitas.datos||[], ee=x.entregas.datos||[];
-  visitas(vv,ee);actividad(vv,ee,!!(x.visitas.error||x.entregas.error));$('visitasNota').textContent=x.visitas.error||'Últimas diez visitas · consulta: '+fecha(x.visitas.consulta);
+  visitas(vv,ee);indicadores(x.actividad);actividad(x.actividad);$('visitasNota').textContent=x.visitas.error||'Últimas diez visitas · consulta: '+fecha(x.visitas.consulta);
   $('estado').textContent=[x.estado,x.sensores,x.entregas,x.visitas].some(k=>k.error)?'Consulta parcial · datos previos':'Firestore · consulta disponible';
- }catch(e){$('estado').textContent='Sin conexión · datos anteriores';$('fecha').textContent='No se confirma la vigencia de los estados.';tarjetas({},{});$('diagTarjetas').replaceChildren(nodo('p','Sin conexión · lecturas no verificadas','muted'));}
+ }catch(e){$('estado').textContent='Sin conexión · datos anteriores';$('fecha').textContent='No se confirma la vigencia de los estados.';tarjetas({},{});$('diagTarjetas').replaceChildren(nodo('p','Sin conexión · lecturas no verificadas','muted'));actividadParcial=true;renderActividad();$('actividadNota').textContent='Sin conexión · datos anteriores, si existen.';$('indicadoresNota').textContent='Sin conexión · indicadores anteriores, si existen.';}
  finally{ocupado=false;}
 }
 if(diagnostico){
@@ -196,7 +230,19 @@ if(vistaHabilitada){
  document.addEventListener('visibilitychange',()=>{if(activa())refrescarVista();else suspender();});
  setInterval(()=>{if(urlVista&&Date.now()>=venceVista){limpiarVista();$('vistaNota').textContent='Esperando imagen reciente…';}refrescarVista();},1500);
 }
-actualizar();setInterval(actualizar,20000);document.addEventListener('visibilitychange',actualizar);
+// Una seccion visible por vez; los enlaces existentes siguen funcionando.
+const secciones=['inicio','visitas','actividad','pases','vistaqr','diagnostico'];
+function navegar(){
+ let destino=location.hash.slice(1);
+ if(!secciones.includes(destino)||(destino==='vistaqr'&&!vistaHabilitada))destino='inicio';
+ for(const id of secciones)$(id).hidden=id!==destino;
+ for(const a of document.querySelectorAll('nav a')){
+  if(a.getAttribute('href')==='#'+destino)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
+ }
+ window.scrollTo(0,0);
+}
+window.addEventListener('hashchange',navegar);navegar();
+renderActividad();actualizar();setInterval(actualizar,20000);document.addEventListener('visibilitychange',actualizar);
 </script></body></html>'''
 
 def emitir_ensayo():
@@ -263,7 +309,7 @@ def crear_handler(db, permitir_pases=False, permitir_diagnostico=False, modo_v42
             if self.path == '/':
                 return super().do_GET()
             if self.path == '/api/salud':
-                return self.json({'servicio': 'safedrop-dashboard-v3-ensayo', 'version': '4.2', 'revision': '4.4', 'modo_qr': 'V42' if modo_v42 else 'ENSAYO', 'pases': permitir_pases})
+                return self.json({'servicio': 'safedrop-dashboard-v3-ensayo', 'version': '4.2', 'revision': '4.5', 'modo_qr': 'V42' if modo_v42 else 'ENSAYO', 'pases': permitir_pases})
             if self.path == '/api/vista-qr':
                 if (not vista_habilitada or not secrets.compare_digest(
                         self.headers.get('X-SafeDrop-Vista', ''), token_web_vista)):
@@ -278,11 +324,13 @@ def crear_handler(db, permitir_pases=False, permitir_diagnostico=False, modo_v42
                 return self.respuesta(datos, 'image/jpeg', extras={
                     'X-Vista-Modo': modo, 'X-Vista-Edad': str(edad)})
             if self.path == '/api/resumen':
-                return self.json({
+                datos = {
                     'estado': consulta.cargar('estado', 30, consulta.estado),
                     'sensores': consulta.cargar('sensores', 120, lambda: consulta.historial('sensores', 12)),
                     'entregas': consulta.cargar('entregas', 120, lambda: consulta.historial('entregas', 10)),
-                    'visitas': consulta.cargar('visitas', 20, consultar_visitas)})
+                    'visitas': consulta.cargar('visitas', 20, consultar_visitas)}
+                datos['actividad'] = resumen_actividad(datos['visitas'], datos['entregas'])
+                return self.json(datos)
             if self.path.startswith('/api/foto/'):
                 ident = self.path.removeprefix('/api/foto/')
                 if coincide(FOTO_ID, ident):
@@ -335,7 +383,7 @@ def main():
     args = parser.parse_args()
     db = conectar()
     with HTTPServer((HOST, PORT), crear_handler(db, args.pases_ensayo or args.pases_v42, args.diagnostico_local, args.pases_v42, os.getenv('SAFEDROP_VISTA_TOKEN', ''))) as servidor:
-        print('SafeDrop Dashboard V4.4 sin apertura: http://127.0.0.1:8083/', flush=True)
+        print('SafeDrop Dashboard V4.5 sin apertura: http://127.0.0.1:8083/', flush=True)
         try:
             servidor.serve_forever()
         except KeyboardInterrupt:

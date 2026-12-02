@@ -1,4 +1,10 @@
-# SafeDrop — Servidor QR, IA, Firebase y Dashboard V2
+# SafeDrop — Servidor QR, IA, Firebase y Dashboard V4.5
+
+## Arranque actual
+
+Abrir `INICIAR_SAFEDROP_V4.cmd` desde `servidor/`. El menú permite iniciar en modo normal o rápido, ejecutar las pruebas y consultar evidencias QR locales. El panel actual utiliza `127.0.0.1:8083`, con capturas automáticas y validación de QR sin apertura. Consultar [manual V4.5](../docs/dashboard_v45.md). Las instrucciones siguientes son la referencia histórica V3; no ejecutar ambas versiones simultáneamente.
+
+## Referencia histórica V3
 
 Objetivo: validar QR de un solo uso antes de ordenar apertura y detectar personas con YOLO11n de manera independiente. Integrantes: Alan Medina Rivas (23240436), Victor Hugo Ojeda Cabrera (23240390), equipo 09.
 

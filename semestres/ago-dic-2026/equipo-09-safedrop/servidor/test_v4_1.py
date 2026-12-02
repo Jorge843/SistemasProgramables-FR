@@ -90,6 +90,23 @@ class DiagnosticoTest(unittest.TestCase):
             self.assertEqual(status, 200)
             self.assertEqual(json.loads(cuerpo)['modo_qr'], 'V42')
 
+    def test_v45_resumen_y_filtros_sin_consultas_extra(self):
+        self.iniciar(False)
+        estado, html = self.peticion('GET', '/')
+        self.assertEqual(estado, 200)
+        for id_ in ('indicadores','desde','hasta','tipoEvento','resultadoEvento','exportarActividad'):
+            self.assertIn('id="'+id_+'"',html)
+        self.assertIn('Centro de monitoreo V4.5',html)
+        cache = {'datos': [], 'error': None}
+        with patch.object(panel.v2.Consulta, 'cargar', return_value=cache) as cargar:
+            status, cuerpo = self.peticion('GET','/api/resumen')
+            self.assertEqual(status,200)
+            self.assertEqual(cargar.call_count,4)
+            self.assertEqual(json.loads(cuerpo)['actividad']['indicadores']['visitas'],0)
+        status, cuerpo = self.peticion('GET','/api/salud')
+        self.assertEqual(status,200)
+        self.assertEqual(json.loads(cuerpo)['revision'],'4.5')
+
     def test_vista_no_disponible_en_consulta(self):
         self.iniciar(False)
         _, html = self.peticion('GET', '/')

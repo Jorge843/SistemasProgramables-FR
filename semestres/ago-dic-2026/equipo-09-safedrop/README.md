@@ -9,11 +9,28 @@
 
 Ambos integrantes colaboraron en las pruebas, resolución de problemas y puesta en marcha del sistema. La división de responsabilidades es complementaria: el desarrollo de software depende del montaje electrónico funcional, y el hardware depende de la lógica de control y comunicación.
 
-## Descripción general
+## Versión actual: SafeDrop IA V4.5 (validación sin apertura)
+
+El software actual incluye capturas automáticas por visita, YOLO11n, lectura
+QR automática de un solo uso, galería Firestore, respaldo privado de la foto
+de autorización, vista QR local, diagnóstico, actividad unificada, filtros y
+CSV. El servo está aplazado; los pases V4.2 no activan la apertura.
+Los resultados de montaje y apertura descritos más abajo corresponden a las
+pruebas históricas de V3, no a una nueva prueba integral de V4.5.
+
+**Arranque actual:** desde servidor/, abrir [INICIAR_SAFEDROP_V4.cmd](servidor/INICIAR_SAFEDROP_V4.cmd)
+y elegir modo normal o rápido. El panel está en http://127.0.0.1:8083/.
+La opción 3 ejecuta las pruebas; la 4 abre las fotos QR privadas locales.
+Consultar [manual V4.5](docs/dashboard_v45.md), [rendimiento V4.4](docs/rendimiento_v44.md),
+[historial V4.3](docs/historial_v43.md), [vista QR](docs/vista_qr_v42.md)
+y [autorizaciones V4.2](docs/ensayo_v4_2.md).
+No ejecutar el arranque histórico V3 simultáneamente.
+
+## Descripción general (referencia histórica V3)
 
 SafeDrop IA es un prototipo funcional de buzón inteligente que facilita la recepción de paquetes mediante sensores, autorización QR de un solo uso, control MQTT y registro de evidencias. La detección de personas mediante YOLO complementa la llegada del repartidor. Cloud Firestore registra sensores, autorizaciones, IA y depósitos; el Dashboard V2 permite consultar el estado, generar pases QR y revisar el historial.
 
-## Resultado del proyecto
+## Resultado del proyecto — pruebas históricas V3
 
 El equipo confirmó el montaje funcional con tres cargadores independientes, arranque de ambas placas mediante `main.py` y prueba integral de seis funciones: dashboard corregido, generación y validación QR, detección IA, apertura del seguro, depósito y bloqueo automático. El equipo confirmó el montaje sin protoboard. El montaje funcional y el sistema integrado se completaron el 28 de noviembre de 2026. Las [fotografías de construcción y montaje](media/evidencias_montaje/README.md) documentan el proceso de construcción e integración.
 
@@ -49,14 +66,14 @@ PIR HC-SR501, LDR LM393, HC-SR04, relé de 5 V, buzzer, SG90, HX711 y celda de c
 
 [Esquema electrónico en SVG](hardware/esquematico_control.svg).
 
-## Arquitectura del sistema
+## Arquitectura del sistema — referencia histórica V3
 
 ![Arquitectura de SafeDrop](hardware/arquitectura.svg)
 
 
 ESP32 estándar y ESP32-S3 se comunican mediante Wi-Fi con Mosquitto (PC). El servidor Python recibe la URL de una captura de autorización, descarga el BMP por HTTP, reconoce el QR, valida y consume el pase en SQLite y publica ABRIR. En paralelo, un flanco ascendente del PIR inicia, tras 3 s de espera para la iluminación, una captura IA independiente con identificador de solicitud; YOLO11n analiza la clase person y publica el resultado. Si detecta una persona, envía PERSONA al buzzer (cuatro pitidos breves). Se limita la frecuencia a una solicitud cada 30 s y se requiere un nuevo flanco PIR. La IA no autoriza ni bloquea el QR. Solo hay dos clases de captura: QR e IA; no se toma una tercera foto al abrir. La celda de carga confirma el incremento de peso con la puerta abierta. La vista previa no valida QR. Un monitor Python independiente recibe MQTT y registra datos en Firestore sin emitir órdenes a los actuadores.
 
-## Software y firmware — instalación y ejecución
+## Software y firmware — instalación y ejecución histórica V3
 
 1. Iniciar Mosquitto en una LAN de pruebas, puerto 1883.
 2. Crear config.py privado en cada placa a partir de `firmware/hal/config.example.py` o `firmware/cam/config.example.py` según corresponda, con el SSID, contraseña e IPv4 de la PC. No subir credenciales.
@@ -83,7 +100,7 @@ El script inicia el monitor Firebase, el servidor IA/QR y el dashboard local en 
 
 8. Generar un pase QR desde el dashboard. Abrir la interfaz HTTP de la cámara, centrar el QR, pausar la vista previa y capturar la fotografía QR. El PIR activa la IA independientemente. No ejecutar el puente QR ni servidores antiguos al mismo tiempo que el servidor integrado. Para detener, Ctrl+C en cada una de las tres ventanas Python. Mosquitto permanece activo.
 
-## Firebase
+## Firebase — referencia histórica V3
 
 Proyecto de pruebas `safedrop-19a51`, Firestore Standard, región México, plan Spark y reglas de producción. Usar Admin SDK desde el servidor con credenciales privadas fuera del repositorio. Consultar [servidor/README.md](servidor/README.md) para configuración y ejecución del monitor. Colecciones: sensores, estado_actual, eventos_ia, autorizaciones y entregas. El historial de sensores se registra cada 60 s; las lecturas antiguas se representan como null. Las fotos permanecen locales. Los estados del seguro representan órdenes, no confirmación física. La cola de eventos es volátil y MQTT QoS 0 no garantiza entrega. No hay correlación directa por ID entre QR y depósito.
 
