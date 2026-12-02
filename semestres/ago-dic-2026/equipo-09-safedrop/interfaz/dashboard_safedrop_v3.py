@@ -9,6 +9,8 @@
 """Panel local V3 en ensayo: sin comandos de actuadores."""
 import argparse
 import io
+import secrets
+import time
 import sys
 from datetime import datetime, timezone
 from functools import lru_cache
@@ -42,10 +44,10 @@ figure img{width:100%;aspect-ratio:4/3;object-fit:contain;display:block}figcapti
 article.visita{margin:12px 0}.tag{color:var(--cyan)}.placeholder{padding:20px;color:var(--muted)}
 table{width:100%;border-collapse:collapse}td,th{padding:10px;text-align:left;border-bottom:1px solid var(--line);font-size:13px}
 .scroll{overflow:auto}button{background:#17607b;color:white;border:1px solid #3e93aa;padding:12px 16px;border-radius:8px;cursor:pointer;font-weight:600}button:disabled{opacity:.5}
-#qrimg{max-width:240px;width:100%;background:white;margin:12px 0}svg{width:100%;height:auto}
+figure a{display:inline-block;margin:0 10px 10px;font-size:13px}figure img{cursor:zoom-in}.pruebas{display:flex;gap:12px;flex-wrap:wrap}#qrimg{max-width:240px;width:100%;background:white;margin:12px 0}svg{width:100%;height:auto}
 @media(max-width:740px){.row{grid-template-columns:1fr}.status{margin-left:0}}
 </style></head><body><header><div class="logo">SD</div><div><h1>SafeDrop IA</h1><small>Equipo 09 · Centro de monitoreo V3</small></div><span class="status" id="estado">Consultando Firestore...</span></header>
-<main><nav><a href="#inicio">Inicio</a><a href="#visitas">Visitas y evidencias</a><a href="#pases">Pases de ensayo</a></nav>
+<main><nav><a href="#inicio">Inicio</a><a href="#visitas">Visitas y evidencias</a><a href="#pases">Pases de ensayo</a><a href="#diagnostico">Diagnóstico</a></nav>
 <div class="notice">Modo ensayo V4: la detección QR no abre el seguro. Los estados físicos provienen del monitor V3; no prueban la posición real del servo. Solo capturas consentidas.</div>
 <section id="inicio"><h2>Estado del sistema</h2><p class="muted" id="fecha">Sin datos todavía</p><div class="grid" id="tarjetas"></div>
 <div class="row"><div class="panel"><h3>Historial de peso (g)</h3><svg id="grafico" viewBox="0 0 400 150" role="img" aria-label="Historial de peso"></svg><small id="graficoNota">Esperando muestras.</small></div>
@@ -53,6 +55,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:10px;text-align:left;bor
 <section id="visitas"><h2>Visitas y evidencias fotográficas</h2><p class="muted" id="visitasNota">Actualización automática · últimas diez visitas.</p><div id="lista"></div></section>
 <section id="pases" class="panel"><h2>Pases QR de ensayo</h2><p class="muted">Solo funcionan en la base de ensayo de la computadora del prototipo. No abren el seguro ni son pases de producción.</p>
 <div id="emision" hidden><button id="generar">Generar QR de ensayo</button><div><img id="qrimg" alt="QR de ensayo" hidden></div><a id="guardar" download="qr_ensayo_v4.png" hidden>Guardar QR</a></div><p id="qrNota" role="status">Consulta únicamente.</p></section>
+<section id="diagnostico" class="panel"><h2>Diagnóstico de componentes</h2><p class="muted">Pruebas de integración y lectura de sensores. No confirman por sí mismas el funcionamiento físico.</p><div class="grid" id="diagTarjetas"></div><div id="diagAcciones" hidden class="pruebas"><button id="probarBuzzer">Probar buzzer (1 s)</button></div><p id="diagNota" role="status">Solo consulta. Relé en modo normal; servo sin actuación desde el panel.</p><small>Para verificar el relé, observa su reporte al activar el PIR en oscuridad. No se envían órdenes al relé ni al servo desde este panel.</small></section>
 <small>Actualización automática cada 20 s con la pestaña visible. Las fotos se consultan de Firestore. Panel local, sin acceso público.</small></main>
 <script>
 'use strict';
@@ -62,6 +65,7 @@ const fecha=x=>{const d=new Date(x||'');return Number.isFinite(+d)?d.toLocaleStr
 const num=(x,u='')=>typeof x==='number'&&Number.isFinite(x)?x.toFixed(1)+u:'—';
 let ocupado=false,ultimaLista=null,qrURL=null,vence=null;
 const habilitado=__HABILITADO__;
+const diagnostico=__DIAGNOSTICO__;
 function tarjetas(s,d){
  const valores=[['Movimiento',s.pir===1?'Detectado':s.pir===0?'Sin movimiento':'—'],['Luz',num(s.ldr,' ADC')],['Distancia',num(s.distancia_cm,' cm')],['Peso total',num(s.peso_g,' g')],['Cámara',d.camara||'—'],['Seguro · última orden',d.seguro_ordenado||'—']];
  $('tarjetas').replaceChildren(...valores.map(([k,v])=>{const t=nodo('div',undefined,'tile');t.append(nodo('small',k),nodo('strong',v));return t;}));
@@ -86,7 +90,7 @@ function visitas(filas){
   const g=nodo('div',undefined,'fotos');
   for(const f of (v.fotos||[]).slice(0,5)){
    const fig=nodo('figure');if(f.foto_id&&!f.qr_detectado&&/^[0-9]{8}T[0-9]{6}_[0-9a-f]{6}_[0-9a-f]{10}_0[1-5]$/.test(f.foto_id)){
-    const im=nodo('img');im.alt='Evidencia de visita';im.loading='lazy';im.src='/api/foto/'+f.foto_id;im.onerror=()=>{im.replaceWith(nodo('div','Imagen no disponible','placeholder'));ultimaLista=null;};fig.append(im);
+    const im=nodo('img');im.alt='Evidencia de visita';im.loading='lazy';im.src='/api/foto/'+f.foto_id;im.onerror=()=>{im.replaceWith(nodo('div','Imagen no disponible','placeholder'));ultimaLista=null;};const enlace=nodo('a');enlace.href=im.src;enlace.target='_blank';enlace.rel='noopener noreferrer';enlace.append(im);enlace.style.margin='0';enlace.style.display='block';const descarga=nodo('a','Descargar JPG');descarga.href=im.src;descarga.download=f.foto_id+'.jpg';fig.append(enlace,descarga);
    }else fig.append(nodo('div','Imagen no conservada','placeholder'));
    const conf=Array.isArray(f.confianzas_pct)&&f.confianzas_pct.length?Math.max(...f.confianzas_pct).toFixed(1)+'%':'—';
    fig.append(nodo('figcaption',fecha(f.hora)+' · '+f.personas+' persona(s) · Confianza '+conf+' · '+(f.resultado_qr_ensayo|| (f.qr_detectado?'QR detectado':'Sin QR'))));g.append(fig);
@@ -104,12 +108,18 @@ async function actualizar(){
   const edadD=(Date.now()-Date.parse(d.fecha||''))/1000;
   const vigD=Number.isFinite(edadD)&&edadD>=-10&&edadD<=90&&!x.estado.error;
   tarjetas(vigentes?s:{},vigD?d:{});
+  const diag=[['PIR',vigentes&&(s.pir===0||s.pir===1)?'Lectura reciente':'Sin lectura reciente'],['LDR',vigentes?num(s.ldr,' ADC'):'—'],['Ultrasónico',vigentes?num(s.distancia_cm,' cm'):'—'],['HX711',vigentes?num(s.peso_g,' g'):'—'],['Relé · reporte',vigD?String(d.rele??'—'):'Sin reporte reciente'],['Cámara',vigD?(d.camara||'—'):'Sin reporte reciente']];
+  $('diagTarjetas').replaceChildren(...diag.map(([k,v])=>{const t=nodo('div',undefined,'tile');t.append(nodo('small',k),nodo('strong',v));return t;}));
   $('fecha').textContent='Sensores: '+fecha(s.fecha_pc)+' · '+(vigentes?'reporte reciente':'sin reporte reciente')+' | Dispositivos: '+fecha(d.fecha)+' · '+(vigD?'reporte reciente':'sin reporte reciente');
   grafico(x.sensores.datos||[]);$('entregas').replaceChildren(...(x.entregas.datos||[]).slice(0,10).map(r=>{const tr=nodo('tr');for(const z of [fecha(r.fecha_pc),num(r.peso_paquete_estimado_g,' g'),r.estado||'—'])tr.append(nodo('td',z));return tr;}));
   visitas(x.visitas.datos||[]);$('visitasNota').textContent=x.visitas.error||'Últimas diez visitas · consulta: '+fecha(x.visitas.consulta);
   $('estado').textContent=[x.estado,x.sensores,x.entregas,x.visitas].some(k=>k.error)?'Consulta parcial · datos previos':'Firestore · consulta disponible';
- }catch(e){$('estado').textContent='Sin conexión · datos anteriores';$('fecha').textContent='No se confirma la vigencia de los estados.';tarjetas({},{});}
+ }catch(e){$('estado').textContent='Sin conexión · datos anteriores';$('fecha').textContent='No se confirma la vigencia de los estados.';tarjetas({},{});$('diagTarjetas').replaceChildren(nodo('p','Sin conexión · lecturas no verificadas','muted'));}
  finally{ocupado=false;}
+}
+if(diagnostico){
+ $('diagAcciones').hidden=false;$('diagNota').textContent='Prueba supervisada: confirma auditivamente el pitido. No se mueve el seguro.';
+ $('probarBuzzer').onclick=async()=>{if(!confirm('¿Hay una persona junto al prototipo para confirmar el pitido?'))return;const b=$('probarBuzzer');b.disabled=true;try{const r=await fetch('/api/diagnostico/buzzer',{method:'POST',headers:{'Content-Type':'application/json','X-SafeDrop-Diagnostico':'__DIAG_TOKEN__'},body:'{}'});const j=await r.json();$('diagNota').textContent=j.mensaje||j.error||'Respuesta desconocida';}catch(e){$('diagNota').textContent='No se confirmó la publicación.';}finally{b.disabled=false;}};
 }
 if(habilitado){
  $('emision').hidden=false;$('qrNota').textContent='Genera un pase temporal para validar el flujo automático sin accionar el seguro.';
@@ -129,11 +139,15 @@ def emitir_ensayo():
     qrcode.make(codigo).save(imagen, format='PNG')
     return imagen.getvalue(), datetime.fromtimestamp(vence, timezone.utc).isoformat()
 
-def crear_handler(db, permitir_pases=False):
+def crear_handler(db, permitir_pases=False, permitir_diagnostico=False):
+    token_diag = secrets.token_urlsafe(32)
+    ultima_prueba = -float('inf')
     # Reutilizar la proteccion Host/Origin/token y las cabeceras de V2.
     v2.PORT = PORT
     v2.ORIGENES = {f'http://{HOST}:{PORT}', f'http://localhost:{PORT}'}
-    v2.HTML = HTML.replace('__HABILITADO__', 'true' if permitir_pases else 'false')
+    v2.HTML = (HTML.replace('__HABILITADO__', 'true' if permitir_pases else 'false')
+               .replace('__DIAGNOSTICO__', 'true' if permitir_diagnostico else 'false')
+               .replace('__DIAG_TOKEN__', token_diag))
     consulta = v2.Consulta(db)
     padre = v2.crear_handler(consulta, emitir=emitir_ensayo)
 
@@ -178,6 +192,35 @@ def crear_handler(db, permitir_pases=False):
             self.send_error(404)
 
         def do_POST(self):
+            nonlocal ultima_prueba
+            if self.path == '/api/diagnostico/buzzer':
+                if (not permitir_diagnostico or not self.host_valido()
+                        or self.headers.get('Origin') not in v2.ORIGENES
+                        or not secrets.compare_digest(self.headers.get('X-SafeDrop-Diagnostico', ''), token_diag)):
+                    return self.json({'error': 'Prueba no autorizada'}, 403)
+                if (self.headers.get('Content-Type') != 'application/json'
+                        or self.headers.get('Content-Length') != '2' or self.headers.get('Transfer-Encoding')):
+                    return self.json({'error': 'Solicitud invalida'}, 400)
+                self.connection.settimeout(5)
+                try:
+                    if self.rfile.read(2) != b'{}':
+                        return self.json({'error': 'Solicitud invalida'}, 400)
+                except OSError:
+                    return
+                ahora = time.monotonic()
+                if ahora - ultima_prueba < 10:
+                    return self.json({'error': 'Espera 10 segundos entre pruebas'}, 429)
+                ultima_prueba = ahora
+                try:
+                    from paho.mqtt import publish
+                    # Unico comando permitido, local, no retenido. El firmware
+                    # limita ON del buzzer a 1000 ms. Sin rele, puerta ni tara.
+                    publish.single('safedrop/buzzer/cmd', 'ON', qos=1,
+                                   retain=False, hostname='127.0.0.1', port=1883)
+                except Exception as exc:
+                    print('Diagnostico buzzer:', type(exc).__name__, flush=True)
+                    return self.json({'error': 'Broker local no disponible'}, 503)
+                return self.json({'mensaje': 'Broker recibio la orden. Confirma el pitido fisicamente.'})
             if not permitir_pases:
                 return self.json({'error': 'Emision deshabilitada'}, 403)
             return super().do_POST()
@@ -188,9 +231,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--pases-ensayo', action='store_true',
                         help='Solo en PC del prototipo: habilita emision en SQLite de ensayo')
+    parser.add_argument('--diagnostico-local', action='store_true', help='Habilita prueba supervisada de buzzer con broker local')
     args = parser.parse_args()
     db = conectar()
-    with HTTPServer((HOST, PORT), crear_handler(db, args.pases_ensayo)) as servidor:
+    with HTTPServer((HOST, PORT), crear_handler(db, args.pases_ensayo, args.diagnostico_local)) as servidor:
         print('SafeDrop Dashboard V3 ensayo: http://127.0.0.1:8083/', flush=True)
         try:
             servidor.serve_forever()

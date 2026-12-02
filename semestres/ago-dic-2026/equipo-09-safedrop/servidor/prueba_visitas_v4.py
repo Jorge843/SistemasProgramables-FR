@@ -8,7 +8,8 @@
 # ============================================
 """Ensayo de visitas con la camara V3.7. No publica ordenes de actuadores,
 no genera pases; con --qr-ensayo valida y consume solo pases de ensayo.
-Ejecutar EN LUGAR del servidor IA/QR V3. Los datos permanecen locales."""
+Ejecutar EN LUGAR del servidor IA/QR V3. Los datos permanecen locales hasta sincronizarlos. --continuo conserva solo
+las ultimas diez visitas en la galeria local, sin detener la captura."""
 import argparse
 import html
 import ipaddress
@@ -33,7 +34,7 @@ CMD = 'safedrop/camara/cmd'
 FOTO = 'safedrop/camara/ia'
 BASE = Path(__file__).resolve().parent / 'resultados_visitas_v4_local'
 MAX_FOTOS = 5
-MAX_VISITAS = 10
+MAX_VISITAS = 10  # limite de galeria; limite de ejecucion solo sin --continuo
 VENTANA_S = 100
 ESPERA_FOTO_S = 35
 INTERVALO_S = 2
@@ -120,6 +121,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--camara', required=True)
     parser.add_argument('--qr-ensayo', action='store_true', help='Validar solo pases de ensayo; nunca abre el seguro')
+    parser.add_argument('--continuo', action='store_true', help='Sin limite de visitas por ejecucion; requiere supervision y limpieza de evidencias')
     args = parser.parse_args()
     ip = str(ipaddress.IPv4Address(args.camara))
     BASE.mkdir(exist_ok=True)
@@ -127,7 +129,10 @@ def main():
     global_run = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S') + '_' + secrets.token_hex(3)
     carpeta = BASE / global_run
     carpeta.mkdir()
+    print('SESION:', global_run, flush=True)
+    print('Modo continuo:', args.continuo, flush=True)
     visitas = []
+    total_visitas = 0
     mostrar(visitas)
     print('PRUEBA V4: sin ABRIR ni CERRAR. Solo QR de ensayo, nunca pases reales.')
     print('Validacion QR de ensayo:', args.qr_ensayo)
@@ -179,7 +184,7 @@ def main():
                 visita = None
                 solicitud = None
                 ultimo_fin = ahora
-                if len(visitas) >= MAX_VISITAS:
+                if not args.continuo and total_visitas >= MAX_VISITAS:
                     print('Limite de 10 visitas por ensayo; finalizado.')
                     break
             if visita and solicitud and ahora >= solicitud[2]:
@@ -210,7 +215,10 @@ def main():
                     visita = {'id': secrets.token_hex(5),
                               'inicio': datetime.now().astimezone().isoformat(timespec='seconds'),
                               'estado': 'ACTIVA', 'fotos': [], 'qr_autorizado_ensayo': False}
+                    total_visitas += 1
                     visitas.append(visita)
+                    if len(visitas) > MAX_VISITAS:
+                        del visitas[:-MAX_VISITAS]
                     fin = ahora + VENTANA_S
                     siguiente = ahora + 3
                     intentos = 0

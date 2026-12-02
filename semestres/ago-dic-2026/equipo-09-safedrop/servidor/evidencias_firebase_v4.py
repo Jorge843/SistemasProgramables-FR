@@ -127,7 +127,9 @@ def sincronizar(db, sesion):
     hashes = {}
     print('Sincronizando solamente la sesion:', sesion, flush=True)
     while True:
-        for archivo in sorted(carpeta.glob('*.json'))[:10]:
+        # No limitar a los primeros diez nombres: impedir que nuevas visitas
+        # queden fuera. Las huellas evitan reescribir JSON sin cambios.
+        for archivo in sorted(carpeta.glob('*.json')):
             try:
                 # JSON se publica atomicamente por el capturador.
                 huella = hashlib.sha256(archivo.read_bytes()).digest()
