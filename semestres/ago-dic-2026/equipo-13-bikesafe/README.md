@@ -35,7 +35,7 @@
 ### Cómo se usa
 
 1. El dueño **sujeta la caja al cuadro** con las abrazaderas.
-2. **Pasa su tarjeta RFID** (o toca **Armar** en Telegram). El servo **destapa la cámara**, el LED se pone azul y empieza a **VIGILAR**.
+2. **Pasa su tarjeta RFID** (o toca **Armar** en Telegram). El servo **destapa la cámara**, el LED verde queda fijo y empieza a **VIGILAR**.
 3. Si alguien mueve la bici, se acerca mucho, abre la caja o pasa tarjetas ajenas, BikeSafe **pita, prende luz, toma fotos y le manda todo al dueño**.
 4. Al regresar, **pasa su tarjeta** (o toca **Desarmar**). El servo **vuelve a tapar la cámara** y el LED regresa a verde.
 
@@ -192,7 +192,7 @@ equipo-13-bikesafe/
 ├── hardware/         ← arquitectura, estados, placa perforada y carcasa-3d/
 ├── media/            ← fotos del prototipo y evidencias
 ├── pruebas_pc/       ← simulación de las placas y prueba de punta a punta (ver LEEME.md)
-└── docs/             ← REVISION.md, SOLDADURA.md, DEMO.md, infografía y reporte
+└── docs/             ← BikeSafe_Reporte_final.pdf, REVISION.md, SOLDADURA.md, DEMO.md e infografía
 ```
 
 ### Cómo ejecutar el sistema completo
@@ -245,7 +245,7 @@ Sin placas: `python simular_placas.py ../media/ia-deteccion-persona.jpg`. Con `?
 | Situación (VIGILANDO) | Decisión de la ESP32 |
 |---|---|
 | `conf` < 45 % | Se ignora |
-| Persona ≥ 45 % | **Aviso:** 3 pitidos, LED morado y Telegram "🤖 la IA confirmó una persona (58 %)" |
+| Persona ≥ 45 % | **Aviso:** 3 pitidos, LEDs verde y rojo juntos (aviso) y Telegram "🤖 la IA confirmó una persona (58 %)" |
 | 2ª persona en 2 min **y** la bici se movió | **ROBO:** sirena, LED rojo y ráfaga de fotos |
 
 - **Confianza mínima aceptada:** 45 % (`IA_CONFIANZA_MINIMA` en la ESP32 y `CONFIANZA_MINIMA` en el servidor).
@@ -257,7 +257,9 @@ Sin placas: `python simular_placas.py ../media/ia-deteccion-persona.jpg`. Con `?
 
 ## 🎥 Demostración
 
-**Video demostrativo (YouTube, no listado):** _(se agrega al subir el video)_ · Guion: [docs/DEMO.md](docs/DEMO.md)
+**Video demostrativo (YouTube, no listado, 5:45):** https://youtu.be/apiuT5FEq6o
+
+**Reporte técnico final (PDF):** [docs/BikeSafe_Reporte_final.pdf](docs/BikeSafe_Reporte_final.pdf) · Guion: [docs/DEMO.md](docs/DEMO.md)
 
 ### Prototipo final montado en la bici
 
@@ -335,7 +337,7 @@ El **bot de Telegram** es el componente no convencional del proyecto: convierte 
 | **Desarmar** | Pregunta **"¿Seguro?"** (Sí, desarmar / No, válido 30 s) y deja de vigilar |
 | **Foto** | Foto en ese momento (si está desarmado, destapa la cámara 6 s) |
 | **Estado** | Estado, cámara, tapa, cable, distancia, inclinación, última IA, RFID, conexión, avisos y robos |
-| **Buscar** | Suena 5 s con el LED blanco para encontrar la bici |
+| **Buscar** | Suena 5 s con los LEDs parpadeando para encontrar la bici |
 | **Silenciar** | Calla la sirena; sigue vigilando |
 
 Solo obedece al `TELEGRAM_CHAT_ID` del dueño, y si un extraño le escribe, **le avisa al dueño**. Si alguien desarma desde el dashboard, el dueño recibe "👋 DESARMADO (desde dashboard)". Más detalle en [interfaz/bot-telegram.md](interfaz/bot-telegram.md).
@@ -424,7 +426,7 @@ Antes de cargarlo a las placas, el firmware se probó en una **simulación** con
 | 1 · HAL + MQTT | 3 sensores (MPU6050, HC-SR04, RFID) y 3 actuadores (servo, buzzer, LEDs de estado), tópicos, Tabla HAL | ✅ Código y pruebas · ✅ RFID (`0xB2`, lee tarjeta y llavero) y reed probados en la protoboard (30/nov) |
 | 2 · CAM + IA | Cámara publica frames cifrados, IA de personas, la ESP32 decide | ✅ YOLOv5 probado con fotos reales |
 | 3 · Firebase + carcasa | Firestore en las 2 direcciones, dashboard con control, carcasa | ✅ Firebase y dashboard · ✅ carcasa impresa · 🟡 montaje fijo y obturador · ⏭️ soldadura (siguiente paso) |
-| 4 · Final | Video, reporte PDF, fotos de la versión final | ✅ Fotos del prototipo final y del dashboard · 🟡 video y reporte PDF (entrega: miércoles 2 de diciembre) |
+| 4 · Final | Video, reporte PDF, fotos de la versión final | ✅ Video en YouTube, reporte final en `docs/` y fotos del prototipo final |
 
 ---
 
