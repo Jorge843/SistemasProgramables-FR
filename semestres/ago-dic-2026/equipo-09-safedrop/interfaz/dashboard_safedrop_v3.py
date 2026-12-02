@@ -8,6 +8,7 @@
 # ============================================
 """Panel local V3 en ensayo: sin comandos de actuadores."""
 import argparse
+import importlib.util
 import io
 import secrets
 import subprocess
@@ -19,7 +20,13 @@ from http.server import HTTPServer
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'servidor'))
-import dashboard_safedrop_v2 as v2
+# Cargar la implementacion real, no el lanzador homonimo de servidor/.
+_ruta_v2 = Path(__file__).resolve().with_name('dashboard_safedrop_v2.py')
+_spec_v2 = importlib.util.spec_from_file_location('_safedrop_dashboard_v2_impl', _ruta_v2)
+if _spec_v2 is None or _spec_v2.loader is None:
+    raise ImportError(f'No se pudo cargar el dashboard V2 desde {_ruta_v2}')
+v2 = importlib.util.module_from_spec(_spec_v2)
+_spec_v2.loader.exec_module(v2)
 from evidencias_firebase_v4 import conectar, VISITAS, FOTOS, FOTO_ID, MAX_JPG, coincide
 from qr_v4_ensayo import crear_pase_ensayo
 

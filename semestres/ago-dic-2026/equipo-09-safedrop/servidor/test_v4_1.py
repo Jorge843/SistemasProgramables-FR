@@ -38,6 +38,12 @@ class ContinuidadTest(unittest.TestCase):
 
 
 class DiagnosticoTest(unittest.TestCase):
+    def test_importa_implementacion_v2(self):
+        esperado = Path(panel.__file__).resolve().with_name('dashboard_safedrop_v2.py')
+        self.assertEqual(Path(panel.v2.__file__).resolve(), esperado)
+        self.assertTrue(callable(panel.v2.Consulta))
+        self.assertTrue(callable(panel.v2.crear_handler))
+
     def iniciar(self, habilitar):
         srv = HTTPServer(('127.0.0.1', 0),
                          panel.crear_handler(Mock(), False, habilitar))
