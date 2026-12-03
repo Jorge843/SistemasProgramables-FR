@@ -7,7 +7,7 @@ import hashlib
 from qr_v50 import crear_pase_v50, evaluar_v50
 from control_servo_v50 import firma, validar_ack
 
-p=Path(__file__).resolve().parent.parent/'firmware'/'seguro_v50.py'
+p=Path(__file__).resolve().parents[2]/'firmware'/'seguro_v50.py'
 spec=importlib.util.spec_from_file_location('protocolo_esp',p)
 esp=importlib.util.module_from_spec(spec)
 spec.loader.exec_module(esp)

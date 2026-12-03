@@ -1,6 +1,6 @@
 # ============================================
 # Proyecto: SafeDrop IA
-# Archivo: test_qr_autorizacion_http.py
+# Archivo: test_base_qr.py
 # Objetivo: Probar vigencia y uso unico de los pases QR.
 # Equipo: 09 - Alan Medina Rivas (23240436); Victor Hugo Ojeda Cabrera (23240390)
 # Materia: Sistemas Programables - ISC TecNM Leon
@@ -11,7 +11,7 @@
 # Objetivo: Probar vigencia y uso unico de los pases QR.
 # Integrantes: Alan Medina Rivas - 23240436; Victor Hugo Ojeda Cabrera - 23240390
 # Sistemas Programables - ISC TecNM Leon | ago-dic-2026
-"""Pruebas sin placa ni red; py -m unittest test_qr_autorizacion_http.py"""
+"""Pruebas sin placa ni red; py -m unittest test_base_qr.py"""
 import tempfile
 import unittest
 from pathlib import Path

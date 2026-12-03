@@ -1,6 +1,6 @@
 # ============================================
 # Proyecto: SafeDrop IA V4
-# Archivo: test_evidencias_firebase_v4.py
+# Archivo: test_evidencias.py
 # Objetivo: Probar validacion de evidencias sin red ni credenciales.
 # Equipo: 09 - Alan Medina Rivas (23240436); Victor Hugo Ojeda Cabrera (23240390)
 # Materia: Sistemas Programables - ISC TecNM Leon

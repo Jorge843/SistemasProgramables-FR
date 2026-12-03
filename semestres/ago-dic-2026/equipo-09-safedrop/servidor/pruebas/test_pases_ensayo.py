@@ -1,6 +1,6 @@
 # ============================================
 # Proyecto: SafeDrop IA V4
-# Archivo: test_qr_v4_ensayo.py
+# Archivo: test_pases_ensayo.py
 # Objetivo: Probar QR automatico sin hardware ni base real.
 # Equipo: 09 - Alan Medina Rivas (23240436); Victor Hugo Ojeda Cabrera (23240390)
 # Materia: Sistemas Programables - ISC TecNM Leon

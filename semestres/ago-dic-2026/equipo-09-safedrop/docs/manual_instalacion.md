@@ -12,7 +12,7 @@ telemetría. No es un sistema de seguridad de producción.
 1. Detener las cuatro ventanas anteriores. Desalimentar el SG90 durante
    actualización. Guardar copia privada del main.py actual de la ESP32 control.
 2. Actualizar Git. Desde servidor, ejecutar:
-   .\.venv_ia\Scripts\python.exe -m unittest test_qr_v4_ensayo test_evidencias_firebase_v4 test_v4_1 test_qr_v42 test_vista_qr_v42 test_historial_v43 test_rendimiento_v44 test_actividad_v45 test_seguro_v50 -v
+   .\.venv_ia\Scripts\python.exe -m unittest pruebas.test_pases_ensayo pruebas.test_evidencias pruebas.test_dashboard pruebas.test_pases_validacion pruebas.test_vista_qr pruebas.test_historial pruebas.test_rendimiento pruebas.test_actividad pruebas.test_seguro -v
 3. Solo PC del prototipo:
    .\.venv_ia\Scripts\python.exe .\preparar_clave_v50.py
    El valor se guarda en SafeDrop_privado/servo_v50.key. Copiar únicamente

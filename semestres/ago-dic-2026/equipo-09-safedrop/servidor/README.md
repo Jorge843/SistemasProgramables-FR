@@ -22,6 +22,6 @@ Instalar Mosquitto y disponer de sus permisos locales. Guardar firebase_key.json
 - evidencias_firebase_v4.py: sincronización de visitas y fotografías.
 - control_servo_v50.py, qr_v50.py, qr_v42.py, qr_v4_ensayo.py y qr_autorizacion_http.py: autorización, seguridad y persistencia compatible.
 - historial_v43.py, vista_qr_v42.py, rendimiento_v44.py y actividad_v45.py: módulos auxiliares de historial, encuadre, rendimiento y panel.
-- test_*.py: pruebas automatizadas. Conservar sus nombres y rutas para la batería validada.
+- [pruebas/](pruebas/README.md): pruebas automatizadas por funcionalidad (66 de la batería principal y tres adicionales de la base QR).
 
 No iniciar procesos por separado además del lanzador. Los nombres técnicos de los módulos, protocolos y bases se conservan para no romper la integración. Los programas experimentales anteriores quedan en el historial de Git.

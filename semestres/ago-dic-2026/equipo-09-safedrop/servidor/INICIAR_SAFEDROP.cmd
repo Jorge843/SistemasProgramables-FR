@@ -36,7 +36,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0iniciar_safedrop.p
 goto fin
 :pruebas
 if not exist ".venv_ia\Scripts\python.exe" goto sinpython
-".venv_ia\Scripts\python.exe" -m unittest test_qr_v4_ensayo test_evidencias_firebase_v4 test_v4_1 test_qr_v42 test_vista_qr_v42 test_historial_v43 test_rendimiento_v44 test_actividad_v45 test_seguro_v50 -v
+".venv_ia\Scripts\python.exe" -m unittest pruebas.test_pases_ensayo pruebas.test_evidencias pruebas.test_dashboard pruebas.test_pases_validacion pruebas.test_vista_qr pruebas.test_historial pruebas.test_rendimiento pruebas.test_actividad pruebas.test_seguro -v
 set "RC=%ERRORLEVEL%"
 echo Codigo de salida: %RC%
 pause

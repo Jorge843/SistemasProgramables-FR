@@ -13,7 +13,7 @@ from unittest.mock import Mock, patch
 from http.server import HTTPServer
 
 import evidencias_firebase_v4 as ev
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'interfaz'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'interfaz'))
 import dashboard_safedrop_v3 as panel
 
 
