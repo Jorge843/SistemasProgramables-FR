@@ -1,4 +1,4 @@
-# SafeDrop — Tabla HAL (equipo 09)
+# SafeDrop — Tabla HAL (equipo 09) · V5.0
 
 **Integrantes:** Alan Medina Rivas (23240436) · Victor Hugo Ojeda Cabrera (23240390)
 
@@ -13,7 +13,7 @@ definidos. El equipo reportó 6/6 pruebas IA, 11/11 de entrega con IA y 7/7 de b
 | 2 | LDR LM393 (AO) | Sensor | GPIO34 (ADC1) | `safedrop/sensores/ldr` | — | Probado individualmente por MQTT |
 | 3 | HC-SR04 | Sensor | GPIO18 TRIG / GPIO19 ECHO con divisor | `safedrop/sensores/distancia` | — | Probado individualmente por MQTT |
 | 4 | Relé 5 V 2 canales (canal 1) | Actuador iluminación | GPIO26 IN1 | `safedrop/estado/rele` | `safedrop/rele/cmd` | MQTT y modo AUTO reportados; alimentación desde pin 5 V |
-| 5 | Servo SG90 | Actuador cerradura | GPIO23 PWM | `safedrop/estado/puerta` | `safedrop/puerta/cmd` | ABRIR/CERRAR mediante MQTT reportados |
+| 5 | Servo SG90 | Actuador cerradura | GPIO23 PWM | `safedrop/estado/puerta` | `safedrop/v5/seguro/cmd` | Orden autenticada HMAC V5; apertura y cierre probados |
 | 6 | Buzzer activo 3.3 V | Actuador aviso | GPIO25 | `safedrop/eventos/objeto` (evento del sistema) | `safedrop/buzzer/cmd` | Directo GPIO25/GND, consumo no caracterizado |
 | 7 | Iluminación | Carga del relé | Sin GPIO directo; se conmuta por relé | — | — | Circuito de potencia fuera del esquema de control |
 | 8 | ESP32-S3 + OV3660 | Visión, MCU separado | No comparte GPIO con ESP32 de control | `safedrop/camara/foto`, `safedrop/camara/ia` | `safedrop/camara/cmd` | MQTT/HTTP, QR e IA integrados |
@@ -33,7 +33,7 @@ definidos. El equipo reportó 6/6 pruebas IA, 11/11 de entrega con IA y 7/7 de b
 - **Buzzer:** conexión directa GPIO25/GND confirmada; verificar corriente admisible.
 - **Relé:** IN1 → GPIO26, IN2 sin usar; módulo probado activo en LOW.
 - **Servo SG90:** señal naranja → GPIO23, rojo → +5 V regulados, marrón → GND compartido.
-  Pulsos actuales: 1500 us (cerrado), 2200 us (abierto).
+  Pulsos actuales: 1400 us (cerrado), 1600 us (abierto), 700 ms y PWM a cero.
 - **HX711:** VCC → 3V3 (si admite 3.3 V), GND → común, DOUT/DT → GPIO32,
   SCK → GPIO33. Barra de carga: rojo → E+, negro → E-, blanco → A-, verde → A+,
   según los colores indicados en el kit. Montar un extremo fijo y otro en plataforma.
@@ -48,7 +48,7 @@ La tabla HAL describe exclusivamente el circuito de control de baja tensión. El
 - HC-SR04 cerca de objeto nuevo (≤17 cm tras 2 lecturas; zona libre ≥18 cm)
   → buzzer de 500 ms y evento MQTT.
 - Relé admite `AUTO`, `ON`, `OFF`.
-- Servo admite `ABRIR`, `CERRAR`.
+- Servo V5 exige orden autenticada y reto fresco; no acepta órdenes antiguas ABRIR/CERRAR.
 - Buzzer admite `ON`, `OFF`, `OBJETO`, `AUTORIZADO`, `RECHAZADO`, `PAQUETE` y `PERSONA` (cuatro pitidos de 80 ms por IA).
 - HX711: habilitado en V3.6, publica cuentas RAW y gramos estimados, con tara inicial y factor provisional 385.56 cuentas/g. Requiere referencia reciente y estable antes de ABRIR.
 
@@ -64,7 +64,7 @@ que confirme que la puerta alcanzó el ángulo ordenado.
 
 Consultar [diagrama eléctrico](diagrama_electrico.md) y [esquema electrónico](esquematico_control.svg).
 
-## Actualizacion de integracion reportada
+## Actualizacion de integracion reportada — antecedente V3 (no usar para V5)
 
 - HX711: los topicos `safedrop/sensores/peso_raw` y `safedrop/sensores/peso_g` publican lecturas; factor provisional 385.56 cuentas/g.
 - Camara S3: `safedrop/camara/cmd` (FOTO / IA:<identificador>), `safedrop/camara/estado` y `safedrop/camara/foto` (URL BMP).

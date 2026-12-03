@@ -8,9 +8,27 @@
 **Alan Medina Rivas — 23240436**
 **Víctor Hugo Ojeda Cabrera — 23240390**
 **Semestre:** agosto–diciembre 2026
-**Fecha de corte:** 28 de noviembre de 2026
+**Fecha de corte:** 3 de diciembre de 2026
 
-> Documentación técnica del prototipo funcional, con corte al 28 de noviembre de 2026. Los costos son estimaciones de referencia y los resultados corresponden a las pruebas documentadas.
+> Informe final V5.1: el software validado sigue siendo V5.0. El desarrollo y las pruebas V3 del 28 de noviembre se conservan como antecedente histórico. Los costos son estimaciones, no gastos reales.
+
+## Entrega final — SafeDrop IA V5.1 (cierre documental de V5.0)
+
+Fecha de corte: **3 de diciembre de 2026**. El código funcional se conserva en la revisión V5.0 validada por el equipo; V5.1 identifica la documentación de entrega, no un cambio de firmware.
+
+**Resultados:** 66/66 pruebas automatizadas en Windows (2.863 s, código de salida 0); 10 ciclos consecutivos de recepción exitosos reportados; apertura QR, rechazo de pases reutilizados y caducados, depósito, bloqueo automático, Firebase, galería, respaldo local y arranque sin Thonny comprobados según el equipo.
+
+- [Reporte técnico actualizado](reporte_final.md) · [Resultados y arquitectura V5](cierre_v51.md)
+- [Manual de integración](integracion_v50.md) · [Manual del dashboard](dashboard_v45.md)
+- [Firmware actual](../firmware/main_v50.py) y [módulo del seguro](../firmware/seguro_v50.py)
+- [Tabla HAL](../hardware/tabla_hal.md) · [Esquema electrónico](../hardware/esquematico_control.svg)
+- [Índice de evidencias finales](../media/evidencias_finales/README.md)
+
+**Arranque:** abrir `servidor/INICIAR_SAFEDROP_V4.cmd`, opción 5 para integración V5 supervisada; opción 3 para pruebas. Panel local: http://127.0.0.1:8083/. Los modos 1 y 2 mantienen la validación sin apertura. No usar el firmware histórico V3.6 con el mecanismo nuevo.
+
+SG90: GPIO23, 50 Hz, 1600 µs apertura, 1400 µs cierre, 700 ms de movimiento y PWM a cero; fuente independiente de 5 V y GND común. La autorización requiere QR V5 de un uso y una orden autenticada mediante HMAC. El cierre de la puerta es manual y el seguro se acciona automáticamente después del depósito estable y la espera de diez segundos. El software registra órdenes del seguro, no posición medida. No se utiliza sensor magnético.
+
+
 
 ## Índice
 
@@ -88,7 +106,9 @@ La cámara OV3660 produce fotogramas RGB565. El firmware los convierte a BMP de 
 
 SQLite almacena los pases QR y su vigencia de 30 minutos, con un solo uso. El servidor valida y consume el pase antes de publicar la orden de apertura. Cloud Firestore es una base documental que conserva lecturas, estados y eventos. El dashboard consulta Firestore por medio de Python y genera los pases localmente; no publica directamente comandos MQTT.
 
-## 5. Diagrama del sistema
+## 5. Diagrama del sistema — antecedente V3
+
+La arquitectura vigente V5 se describe en [cierre V5.1](cierre_v51.md). El diagrama siguiente documenta el desarrollo previo.
 
 ![Arquitectura de SafeDrop](../hardware/arquitectura.svg)
 
@@ -132,7 +152,7 @@ flowchart TD
 
 Ambos integrantes colaboraron en las pruebas, resolución de problemas y puesta en marcha del sistema. La división de responsabilidades es complementaria: el desarrollo de software depende del montaje electrónico funcional, y el hardware depende de la lógica de control y comunicación.
 
-## 7. Desarrollo
+## 7. Desarrollo — etapas históricas V1–V3
 
 ### 7.1 Sprint 1 — Hardware, MQTT y HAL
 
@@ -198,7 +218,9 @@ El servo utiliza PWM de 50 Hz con pulsos de 2200 µs para apertura y 1500 µs pa
 
 El repositorio se organizó con firmware/hal, firmware/cam, servidor/ia, interfaz, firebase, hardware, media y docs. Se conservaron puntos de entrada compatibles con el script de arranque. Las placas ejecutan sus respectivos main.py. La computadora requiere Mosquitto, Python y el entorno de dependencias; INICIAR_SAFEDROP.cmd inicia monitor, servidor y dashboard. La guía completa está en el [README](../README.md).
 
-## 8. Resultados
+## 8. Resultados históricos V3
+
+Los resultados de la versión definitiva se presentan en el resumen inicial y en [cierre V5.1](cierre_v51.md).
 
 El equipo comprobó el funcionamiento del montaje integrado, incluyendo pruebas de detección de personas reales mediante YOLO11n, y verificó las siguientes seis funciones: dashboard corregido, generación y validación QR, detección de persona, apertura del servo, detección del paquete y cierre automático del seguro.
 
@@ -240,6 +262,10 @@ Finalmente, considero que el proyecto me permitió aplicar lo aprendido en Siste
 ### Síntesis de la contribución — Víctor Hugo Ojeda Cabrera
 
 La propuesta original, la selección y obtención de los materiales, la soldadura de los circuitos, la integración del HX711 y la puesta en funcionamiento de la cámara y la iluminación constituyeron la base electrónica del proyecto. Su participación permitió transformar el diseño de SafeDrop en un prototipo físico integrado con el software. Esta síntesis recoge los aportes confirmados por el equipo, sin atribuirle una reflexión personal que no ha proporcionado.
+
+### Cierre del desarrollo V5.0
+
+La integración final permitió automatizar el reconocimiento QR sin captura manual, conservar evidencias de las visitas, relacionar depósitos con autorizaciones y accionar el SG90 con los pulsos calibrados para el mecanismo instalado. Se incorporaron filtros, exportación CSV, diagnóstico y arranque unificado. Las 66 pruebas automatizadas y los diez ciclos de recepción reportados respaldan el funcionamiento del prototipo académico. La colaboración entre el desarrollo de software, la electrónica y el montaje permitió completar la secuencia de recepción de paquetes.
 
 ## 10. Referencias
 

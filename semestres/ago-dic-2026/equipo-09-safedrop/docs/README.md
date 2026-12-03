@@ -1,6 +1,10 @@
 # Documentación de SafeDrop IA
 
-Proyecto académico funcional del Equipo 09, Sistemas Programables, agosto–diciembre de 2026.
+Proyecto académico funcional del Equipo 09, Sistemas Programables, agosto–diciembre de 2026. Cierre documental V5.1, código funcional V5.0.
+
+- [Resultados y arquitectura final V5](cierre_v51.md)
+- [Instalación e integración V5](integracion_v50.md)
+- [Índice de evidencias finales](../media/evidencias_finales/README.md)
 
 | Recurso | Contenido |
 |---|---|

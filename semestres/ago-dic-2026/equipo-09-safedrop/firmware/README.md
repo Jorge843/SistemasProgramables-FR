@@ -1,8 +1,11 @@
-# Firmware SafeDrop IA
+# Firmware SafeDrop IA — V5.0
 
-- [main.py](main.py): V3.6, copiar a la raíz de la ESP32 estándar como `main.py`.
-- [hal/](hal/): driver HX711, configuración de ejemplo y pruebas individuales. Copiar `hal/hx711.py` como `hx711.py` en la raíz de la placa, y crear `config.py` privado a partir de `hal/config.example.py`.
-- [cam/](cam/): V3.7, copiar su `main.py` y crear su propio `config.py` privado en la ESP32-S3.
-- Las pruebas de `hal/pruebas/` son históricas o individuales; no ejecutarlas simultáneamente con el firmware integrado. No reemplazar el driver actual con el respaldo histórico.
+- [main_v50.py](main_v50.py): copiar como `main.py` en la ESP32 de control.
+- [seguro_v50.py](seguro_v50.py): copiar con el mismo nombre a la raíz de esa placa.
+- Conservar `config.py` privado con SERVO_KEY_HEX y el driver HX711 y umqtt. La clave se configura una vez en la PC del prototipo.
+- [cam/main.py](cam/main.py): firmware V3.7 de la ESP32-S3; no requiere cambios para V5.
+- [hal/](hal/): driver, configuración de ejemplo y pruebas individuales.
 
-No se requiere reprogramar las placas ya funcionales por este cambio de rutas en Git.
+GPIO23, PWM 50 Hz, 1600 µs apertura, 1400 µs cierre, 700 ms; PWM a cero. Consultar [manual V5](../docs/integracion_v50.md). Desalimentar el servo al actualizar.
+
+[main.py](main.py) del repositorio es V3.6 **histórico**, con pulsos diferentes; no instalarlo en el mecanismo final. No ejecutar pruebas individuales con el firmware integrado en marcha.

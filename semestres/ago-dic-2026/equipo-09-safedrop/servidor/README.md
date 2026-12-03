@@ -1,8 +1,10 @@
-# SafeDrop — Servidor QR, IA, Firebase y Dashboard V4.5
+# SafeDrop — Servidor QR, IA, Firebase y Dashboard V5.0
 
 ## Arranque actual
 
-Abrir `INICIAR_SAFEDROP_V4.cmd` desde `servidor/`. El menú permite iniciar en modo normal o rápido, ejecutar las pruebas y consultar evidencias QR locales. El panel actual utiliza `127.0.0.1:8083`, con capturas automáticas y validación de QR sin apertura. Consultar [manual V4.5](../docs/dashboard_v45.md). Las instrucciones siguientes son la referencia histórica V3; no ejecutar ambas versiones simultáneamente.
+Abrir `INICIAR_SAFEDROP_V4.cmd`. Opción 5: integración V5 con servo, red privada y supervisión; opción 3: batería de 66 pruebas; opciones 1/2: validación sin apertura; opción 4: evidencias privadas. Panel local en http://127.0.0.1:8083/. [Manual V5](../docs/integracion_v50.md) y [cierre V5.1](../docs/cierre_v51.md).
+
+El lanzador inicia monitor Firebase, captura QR/YOLO, sincronizador de evidencias y dashboard. No ejecutar versiones antiguas simultáneamente.
 
 ## Referencia histórica V3
 

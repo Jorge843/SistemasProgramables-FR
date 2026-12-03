@@ -1,7 +1,7 @@
 # SafeDrop IA — Diagrama eléctrico de baja tensión
 
 **Equipo 09 · Sistemas Programables · ISC TecNM León · agosto-diciembre 2026**  
-**Firmware:** ESP32 control V3.6 y ESP32-S3 visión V3.7.  
+**Firmware:** ESP32 control V5.0 y ESP32-S3 visión V3.7.  
 **Estado:** pines verificados en el código publicado y montaje funcional sin protoboard confirmado por el equipo el 28/11/2026. La distribución de cargadores, el ramal de 5 V, los valores de resistencias y la conexión del buzzer fueron confirmados; el esquema representa las conexiones nominales del circuito de control.
 
 ## 1. Alimentación y señales
@@ -17,7 +17,7 @@ flowchart LR
     F2["Samsung EP-TA200<br/>5 V / 2 A"]
     F3["Samsung EP-TA800<br/>5 V / 3 A"]
   end
-  subgraph C["Control · ESP32 V3.6"]
+  subgraph C["Control · ESP32 V5.0"]
     ESP["ESP32<br/>USB · 3V3 · GND"]
     V5["Pin 5 V de ESP32<br/>PIR, HC-SR04 y relé"]
     V3["3V3"]
@@ -84,7 +84,7 @@ Distribución confirmada: cargador negro para ESP32 estándar, EP-TA200 para ESP
 | HC-SR04 | Pin 5 V ESP32 y GND común | GPIO18 → TRIG; ECHO → divisor → GPIO19 | Resistencias de 2 kΩ y 3 kΩ confirmadas; orden nominal representado |
 | Relé 5 V, canal 1 | Pin 5 V ESP32 y GND común | GPIO26 → IN1; IN2 libre | LOW activo; circuito de potencia fuera del esquema |
 | Buzzer activo | GPIO25 y GND, conexión directa reportada | GPIO25 | Verificar corriente nominal y compatibilidad con GPIO |
-| SG90 | 5 V independiente y GND común | Naranja → GPIO23 PWM, rojo → +5 V, marrón → GND | PWM 50 Hz; 1500 µs cerrado, 2200 µs abierto |
+| SG90 | 5 V independiente y GND común | Naranja → GPIO23 PWM, rojo → +5 V, marrón → GND | PWM 50 Hz; 1400 µs cerrado, 1600 µs abierto; 700 ms y PWM a cero |
 | HX711 | 3V3 si módulo compatible, GND | DT → GPIO32; GPIO33 → SCK | GPIO confirmado; alimentación nominal según diseño |
 | Celda de carga 5 kg | Excitación desde HX711 | E+, E-, A+, A- | Asignación de colores según kit: rojo E+, negro E-, blanco A-, verde A+; verificar etiquetas |
 | ESP32-S3 + OV3660 | USB 5 V independiente | Conexión interna de cámara | V3.7 usa Camera() con RGB565 y QVGA; GPIO internos definidos por firmware de cámara, no por este script |
@@ -101,7 +101,9 @@ ECHO (5 V) ---- R1 ----+---- GPIO19
 
 El equipo confirmó resistencias de 2 kΩ y 3 kΩ. La disposición prevista es R1 = 2 kΩ entre ECHO y GPIO19, y R2 = 3 kΩ entre GPIO19 y GND. El nodo teórico a 5 V es 3.0 V. El orden dibujado es el nominal del diseño; no se registró una medición independiente. No conectar ECHO directamente. Los valores alternativos de la guía histórica no representan los instalados.
 
-## 3. Arquitectura de comunicación (no es cableado)
+## 3. Arquitectura de comunicación histórica V3 (no es cableado)
+
+Consultar [arquitectura actual V5](../docs/cierre_v51.md).
 
 ```mermaid
 flowchart LR

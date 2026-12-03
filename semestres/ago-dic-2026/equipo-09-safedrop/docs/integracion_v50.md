@@ -52,9 +52,9 @@ No se modifica el firmware histórico main.py en Git; main_v50.py es la nueva
 versión que se copia como main.py en la placa. No conectar el SG90 nuevo
 al firmware histórico, pues usa pulsos diferentes. No se añadió sensor
 magnético. La prueba de retención sin PWM fue reportada por el equipo.
-Pendiente: pruebas en Windows, MicroPython y ciclo integral real.
+Validación reportada por el equipo el 3 de diciembre de 2026: firmware en MicroPython, apertura y cierre por QR, diez ciclos de recepción, rechazo de pases caducados y reutilizados, registro en Firebase, galería, respaldo privado y arranque autónomo. La captura de consola documenta 66 pruebas aprobadas en 2.863 s.
 
-Pruebas previstas: 66 (53 de V4.5, siete iniciales V5 y seis adicionales).
+Pruebas ejecutadas y aprobadas: 66 (53 de V4.5, siete iniciales V5 y seis adicionales).
 En una prueba supervisada de cancelación, retirar el objeto antes de que
 transcurran los diez segundos, mantener manos alejadas y comprobar el mensaje
 BLOQUEO_CANCELADO y que no haya movimiento. Resolver localmente con el programa

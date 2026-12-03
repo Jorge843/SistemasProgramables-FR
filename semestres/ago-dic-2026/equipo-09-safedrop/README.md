@@ -9,9 +9,21 @@
 
 Ambos integrantes colaboraron en las pruebas, resolución de problemas y puesta en marcha del sistema. La división de responsabilidades es complementaria: el desarrollo de software depende del montaje electrónico funcional, y el hardware depende de la lógica de control y comunicación.
 
-## Versión actual: SafeDrop IA V5.0 (integración supervisada)
+## Entrega final — SafeDrop IA V5.1 (cierre documental de V5.0)
 
-El equipo confirmó SG90 con fuente independiente de 5 V, GND común, mecanismo instalado y retención del seguro con PWM desactivado. La calibración es 1600 µs apertura, 1400 µs cierre, 700 ms por movimiento. El modo V5 vincula un pase temporal nuevo y consumido a una orden autenticada; se mantiene el modo V4.5 sin apertura. El ciclo integral V5 está pendiente de prueba física. Consultar [manual de integración V5](docs/integracion_v50.md) antes de usar la opción 5 del CMD. No se modifica la cámara.
+Fecha de corte: **3 de diciembre de 2026**. El código funcional se conserva en la revisión V5.0 validada por el equipo; V5.1 identifica la documentación de entrega, no un cambio de firmware.
+
+**Resultados:** 66/66 pruebas automatizadas en Windows (2.863 s, código de salida 0); 10 ciclos consecutivos de recepción exitosos reportados; apertura QR, rechazo de pases reutilizados y caducados, depósito, bloqueo automático, Firebase, galería, respaldo local y arranque sin Thonny comprobados según el equipo.
+
+- [Reporte técnico actualizado](docs/reporte_final.md) · [Resultados y arquitectura V5](docs/cierre_v51.md)
+- [Manual de integración](docs/integracion_v50.md) · [Manual del dashboard](docs/dashboard_v45.md)
+- [Firmware actual](firmware/main_v50.py) y [módulo del seguro](firmware/seguro_v50.py)
+- [Tabla HAL](hardware/tabla_hal.md) · [Esquema electrónico](hardware/esquematico_control.svg)
+- [Índice de evidencias finales](media/evidencias_finales/README.md)
+
+**Arranque:** abrir `servidor/INICIAR_SAFEDROP_V4.cmd`, opción 5 para integración V5 supervisada; opción 3 para pruebas. Panel local: http://127.0.0.1:8083/. Los modos 1 y 2 mantienen la validación sin apertura. No usar el firmware histórico V3.6 con el mecanismo nuevo.
+
+SG90: GPIO23, 50 Hz, 1600 µs apertura, 1400 µs cierre, 700 ms de movimiento y PWM a cero; fuente independiente de 5 V y GND común. La autorización requiere QR V5 de un uso y una orden autenticada mediante HMAC. El cierre de la puerta es manual y el seguro se acciona automáticamente después del depósito estable y la espera de diez segundos. El software registra órdenes del seguro, no posición medida. No se utiliza sensor magnético.
 
 ## Modo alternativo V4.5 (validación sin apertura)
 
@@ -108,7 +120,7 @@ El script inicia el monitor Firebase, el servidor IA/QR y el dashboard local en 
 
 Proyecto de pruebas `safedrop-19a51`, Firestore Standard, región México, plan Spark y reglas de producción. Usar Admin SDK desde el servidor con credenciales privadas fuera del repositorio. Consultar [servidor/README.md](servidor/README.md) para configuración y ejecución del monitor. Colecciones: sensores, estado_actual, eventos_ia, autorizaciones y entregas. El historial de sensores se registra cada 60 s; las lecturas antiguas se representan como null. Las fotos permanecen locales. Los estados del seguro representan órdenes, no confirmación física. La cola de eventos es volátil y MQTT QoS 0 no garantiza entrega. No hay correlación directa por ID entre QR y depósito.
 
-## Tópicos MQTT
+## Tópicos MQTT — referencia histórica V3
 
 Todos los tópicos tienen prefijo safedrop/.
 
@@ -142,7 +154,7 @@ Monitor general:
 & "C:\Program Files\mosquitto\mosquitto_sub.exe" -h localhost -t "safedrop/#" -v
 ```
 
-## Inteligencia artificial
+## Inteligencia artificial — referencia histórica V3
 
 YOLO11n preentrenado, clase person (0), confianza mínima provisional 25%. Ante detección publica PERSONA al buzzer (cuatro pitidos); no autoriza la apertura. Código en [servidor/ia](servidor/ia/README.md).
 
@@ -158,7 +170,7 @@ YOLO11n preentrenado, clase person (0), confianza mínima provisional 25%. Ante 
 - [Servidor](servidor/README.md), [interfaz](interfaz/README.md), [esquema Firebase](firebase/esquema.md).
 - [Documentación del proyecto](docs/README.md), [reporte técnico](docs/reporte_final.md) y [guion de demostración](docs/guion_video.md).
 
-## Alcance de los resultados
+## Alcance de los resultados — referencia histórica V3
 
 Las pruebas de integración comprobaron el flujo de autorización, depósito, aviso y bloqueo. La detección YOLO identifica la clase persona; la autorización de acceso se realiza independientemente mediante QR. No se midió precisión estadística de IA, exactitud de peso en toda la escala ni estabilidad prolongada. La caducidad y el rechazo de códigos desconocidos se comprobaron mediante pruebas unitarias; la prueba física reportada incluyó QR válido y reutilizado.
 

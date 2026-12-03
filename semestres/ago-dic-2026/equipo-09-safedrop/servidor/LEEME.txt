@@ -3,9 +3,9 @@ SAFEDROP IA V5.0 / V4.5 - EQUIPO 09
 ARRANQUE ACTUAL
 1. Detener los cuatro programas de SafeDrop anteriores con Ctrl+C.
 2. Mantener Mosquitto y ambas ESP32 configuradas en la misma red.
-   Servo desconectado; plataforma vacia durante la tara.
+   Plataforma vacia durante la tara; mantener manos fuera del mecanismo.
 3. Abrir INICIAR_SAFEDROP_V4.cmd (doble clic).
-4. Elegir 1 normal (640 px) o 2 rapido (416 px).
+4. Elegir 5 para integracion V5 supervisada, solo tras configurar el firmware y la clave. Elegir 1 normal o 2 rapido para validacion sin apertura (servo desconectado).
    Introducir IP actual de camara y confirmar condiciones de prueba.
 5. Revisar cuatro ventanas: monitor, captura, sincronizacion y dashboard.
    Panel: http://127.0.0.1:8083/
@@ -23,7 +23,7 @@ Credenciales privadas:
 No subir credenciales, pases, fotografias ni exportaciones a Git.
 El arranque anterior INICIAR_SAFEDROP.cmd es historico V3.
 No ejecutar los dos arranques simultaneamente.
-Manual actual: ..\docs\dashboard_v45.md
+Manual actual: ..\docs\integracion_v50.md
 Opciones 1 y 2: validacion sin apertura.
 Opcion 5: V5 integrada, requiere firmware main_v50.py, seguro_v50.py,
 clave privada compartida y red privada de prueba. Solo supervision presencial.
