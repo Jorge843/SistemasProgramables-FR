@@ -14,6 +14,7 @@
 import json
 import math
 import os
+import re
 import threading
 import time
 import uuid
@@ -100,12 +101,16 @@ def validar_detalle_paquete(texto):
         raise ValueError('Detalle de paquete invalido')
     base, total = d.get('peso_base_g'), d.get('peso_total_g')
     if any(type(v) not in (int, float) or not math.isfinite(v)
-           or not -5 <= v <= 5000 for v in (base, total)):
+           or not -15 <= v <= 5000 for v in (base, total)):
         raise ValueError('Pesos fuera de rango')
     if total - base < 19.98:  # tolerancia de redondeo del JSON a dos decimales
         raise ValueError('Incremento de peso invalido')
-    return {'peso_base_g': base, 'peso_total_g': total,
-            'peso_paquete_estimado_g': round(total - base, 2)}
+    resultado = {'peso_base_g': base, 'peso_total_g': total,
+                 'peso_paquete_estimado_g': round(total - base, 2)}
+    vid = d.get('visita_id')
+    if isinstance(vid,str) and re.fullmatch(r'[0-9]{8}T[0-9]{6}_[0-9a-f]{6}_[0-9a-f]{10}',vid):
+        resultado['visita_id'] = vid
+    return resultado
 
 
 class Monitor:
@@ -225,9 +230,16 @@ class Monitor:
                     fuente = 'ESTIMACION_MONITOR'
                 id_entrega = uuid.uuid4().hex
                 vinculo = visita_activa(self.contexto_sesion, ahora)
+                asociacion = 'COINCIDENCIA_EN_VISITA_ACTIVA' if vinculo else 'SIN_VINCULO'
+                if detalle and fuente == 'HX711_FIRMWARE':
+                    vid = detalle[0].get('visita_id')
+                    if (vid and self.contexto_sesion and vid.startswith(self.contexto_sesion + '_')
+                            and self.estados['seguro_ordenado'] == 'ABIERTA'):
+                        vinculo = vid
+                        asociacion = 'VINCULO_CONTROLADOR_V5'
                 self.agregar('entregas', id_entrega, {
                     'visita_id': vinculo,
-                    'asociacion_visita': 'COINCIDENCIA_EN_VISITA_ACTIVA' if vinculo else 'SIN_VINCULO',
+                    'asociacion_visita': asociacion,
                     'estado': 'DEPOSITO_DETECTADO', 'fecha_pc': fecha,
                     'peso_total_g': peso, 'peso_paquete_estimado_g': incremento,
                     'peso_base_g': base, 'fuente_peso': fuente,

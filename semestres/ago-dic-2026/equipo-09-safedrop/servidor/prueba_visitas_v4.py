@@ -425,7 +425,7 @@ def main():
                     guardar()
                     correcta = True
                     print(f'Tiempos: espera={inicio_descarga-inicio_captura:.2f}s | descarga={fin_descarga-inicio_descarga:.2f}s | QR+YOLO={fin_ia-inicio_ia:.2f}s | total={time.monotonic()-inicio_captura:.2f}s', flush=True)
-                    print(f'IA: {len(confianzas)} persona(s), QR: {decision_v50 if args.qr_v50 else (decision_v42 if args.qr_v42 else decision)}; {estado_servo if args.qr_v50 else 'SIN APERTURA'}', flush=True)
+                    print(f"IA: {len(confianzas)} persona(s), QR: {decision_v50 if args.qr_v50 else (decision_v42 if args.qr_v42 else decision)}; {estado_servo if args.qr_v50 else 'SIN APERTURA'}", flush=True)
                 except Exception as exc:
                     print('Error de captura:', type(exc).__name__, str(exc), flush=True)
                 siguiente = siguiente_captura(inicio_captura, time.monotonic(), correcta)

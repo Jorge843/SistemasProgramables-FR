@@ -8,8 +8,13 @@ def firma(clave, mensaje):
     if len(clave) != 32:
         raise ValueError('Clave invalida')
     k = clave + b'\x00' * 32
-    interior = hashlib.sha256(bytes(x ^ 0x36 for x in k) + mensaje).digest()
-    return binascii.hexlify(hashlib.sha256(bytes(x ^ 0x5c for x in k) + interior).digest())
+    ipad = bytearray(64)
+    opad = bytearray(64)
+    for i in range(64):
+        ipad[i] = k[i] ^ 0x36
+        opad[i] = k[i] ^ 0x5c
+    interior = hashlib.sha256(bytes(ipad) + mensaje).digest()
+    return binascii.hexlify(hashlib.sha256(bytes(opad) + interior).digest())
 
 def iguales(a,b):
     if len(a) != len(b):

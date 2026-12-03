@@ -44,6 +44,20 @@ class SeguroTest(unittest.TestCase):
             self.assertEqual(evaluar_v50(['SD-V42-'+'A'*27],False,db,101),'FORMATO_INVALIDO')
             self.assertEqual(evaluar_v50([p],False,db,101),'AUTORIZADO_V50')
             self.assertEqual(evaluar_v50([p],False,db,101),'YA_UTILIZADO')
+    def test_deposito_vinculado_por_controlador(self):
+        from monitor_firebase_v3 import Monitor, SEGURO, PAQUETE, PAQUETE_DATOS
+        m=Monitor('20261202T120000_abcdef')
+        m.mensaje(SEGURO,'ABIERTA',ahora=100)
+        m.mensaje(PAQUETE_DATOS,'{"peso_base_g":-13,"peso_total_g":190,"visita_id":"20261202T120000_abcdef_0123456789"}',ahora=130)
+        m.mensaje(PAQUETE,'DEPOSITO_DETECTADO',ahora=131)
+        d=m.cola[-1][2]
+        self.assertEqual(d['visita_id'],self.vid.decode())
+        self.assertEqual(d['asociacion_visita'],'VINCULO_CONTROLADOR_V5')
+        self.assertEqual(d['peso_paquete_estimado_g'],203)
+        m.mensaje(SEGURO,'CERRADA',ahora=141)
+        self.assertEqual(m.cola[-1][2]['estado'],'BLOQUEO_ORDENADO')
+        self.assertFalse(m.cola[-1][2]['cierre_fisico_verificado'])
+
     def test_pase_caducado(self):
         with tempfile.TemporaryDirectory() as tmp:
             db=Path(tmp)/'pases.sqlite3'

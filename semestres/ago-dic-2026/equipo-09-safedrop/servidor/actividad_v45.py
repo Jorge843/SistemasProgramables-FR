@@ -44,7 +44,7 @@ def resumen_actividad(visitas, entregas):
             if f.get('resultado_qr_v50') == 'AUTORIZADO_V50':
                 agregar(f.get('hora'), 'Solicitud de seguro', f.get('actuacion_v50'), None, v.get('id'))
     for e in ee or []:
-        ident = e.get('visita_id') if e.get('asociacion_visita') == 'COINCIDENCIA_EN_VISITA_ACTIVA' else None
+        ident = e.get('visita_id') if e.get('asociacion_visita') in ('COINCIDENCIA_EN_VISITA_ACTIVA','VINCULO_CONTROLADOR_V5') else None
         agregar(e.get('fecha_pc'), 'Depósito reportado', e.get('estado'),
                 e.get('peso_paquete_estimado_g'), ident)
         if e.get('fecha_bloqueo_pc') and e.get('estado') == 'BLOQUEO_ORDENADO':

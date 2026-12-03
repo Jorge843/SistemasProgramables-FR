@@ -128,6 +128,7 @@ paquete_confirmado = False
 peso_candidato = None
 muestras_paquete = 0
 inicio_bloqueo = None
+visita_entrega_v5 = None
 
 
 def conectar_wifi():
@@ -330,6 +331,8 @@ def referencia_apertura():
 
 def reiniciar_entrega():
     global base_entrega, paquete_confirmado, peso_candidato, muestras_paquete, inicio_bloqueo
+    global visita_entrega_v5
+    visita_entrega_v5 = None
     inicio_bloqueo = None
     base_entrega = None
     paquete_confirmado = False
@@ -395,7 +398,7 @@ def cancelar_bloqueo():
 
 
 def recibir_mensaje(topico, mensaje):
-    global modo_rele, estado_puerta, tara_pendiente, base_entrega
+    global modo_rele, estado_puerta, tara_pendiente, base_entrega, visita_entrega_v5
     # Los mensajes de actuacion son sensibles a mayusculas y no se imprimen.
     if topico == TOPICO_RETO:
         if reto_servo and mensaje == b'RETO':
@@ -414,6 +417,7 @@ def recibir_mensaje(topico, mensaje):
             if referencia is not None:
                 reiniciar_entrega()
                 base_entrega = referencia
+                visita_entrega_v5 = visita_id.decode('ascii')
                 mover_servo(PULSO_ABIERTO_US)
                 estado_puerta = "ABIERTA"
                 estado_ack = b'APERTURA_ORDENADA'
@@ -597,8 +601,8 @@ def iniciar():
                             if detectar_paquete(peso_g):
                                 # Referencia real usada por la deteccion de deposito.
                                 # Publicar datos antes del evento original, sin cambiarlo.
-                                detalle = ('{"peso_base_g":%.2f,"peso_total_g":%.2f}'
-                                           % (base_entrega, peso_g))
+                                detalle = ('{"peso_base_g":%.2f,"peso_total_g":%.2f,"visita_id":"%s"}'
+                                           % (base_entrega, peso_g, visita_entrega_v5 or ''))
                                 publicar(cliente, TOPICO_PAQUETE_DATOS, detalle)
                                 publicar(cliente, TOPICO_PAQUETE, "DEPOSITO_DETECTADO")
                                 print("Deposito detectado; aumento de peso:", round(peso_g - base_entrega, 1), "g")

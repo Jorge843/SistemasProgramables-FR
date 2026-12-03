@@ -98,7 +98,7 @@ function grafico(filas){
 }
 function visitas(filas, entregas){
  const ids=new Set(filas.map(v=>v.id));
- entregas=entregas.filter(e=>ids.has(e.visita_id)&&e.asociacion_visita==='COINCIDENCIA_EN_VISITA_ACTIVA');
+ entregas=entregas.filter(e=>ids.has(e.visita_id)&&['COINCIDENCIA_EN_VISITA_ACTIVA','VINCULO_CONTROLADOR_V5'].includes(e.asociacion_visita));
  const clave=JSON.stringify([filas,entregas]);if(clave===ultimaLista)return;
  ultimaLista=clave;$('lista').replaceChildren();
  if(!filas.length){$('lista').append(nodo('p','Todavía no hay visitas sincronizadas.','muted'));return;}
@@ -107,7 +107,7 @@ function visitas(filas, entregas){
   if(v.qr_autorizado_ensayo)a.append(nodo('p','QR autorizado en ensayo · sin apertura','tag'));
   if(v.qr_autorizado_v42)a.append(nodo('p','QR V4.2 autorizado y consumido · sin apertura','tag'));
   if(v.qr_autorizado_v50)a.append(nodo('p','QR V5 consumido · '+(v.actuacion||'Sin confirmación'),'tag'));
-  for(const e of entregas.filter(e=>e.visita_id===v.id&&e.asociacion_visita==='COINCIDENCIA_EN_VISITA_ACTIVA'))a.append(nodo('p','Depósito reportado durante la visita · '+num(e.peso_paquete_estimado_g,' g')+' · '+(e.estado||'—'),'tag'));
+  for(const e of entregas.filter(e=>e.visita_id===v.id&&['COINCIDENCIA_EN_VISITA_ACTIVA','VINCULO_CONTROLADOR_V5'].includes(e.asociacion_visita)))a.append(nodo('p','Depósito asociado a la visita · '+num(e.peso_paquete_estimado_g,' g')+' · '+(e.estado||'—'),'tag'));
   const g=nodo('div',undefined,'fotos');
   for(const f of (v.fotos||[]).slice(0,5)){
    const fig=nodo('figure');if(f.foto_id&&!f.qr_detectado&&/^[0-9]{8}T[0-9]{6}_[0-9a-f]{6}_[0-9a-f]{10}_0[1-5]$/.test(f.foto_id)){
@@ -138,7 +138,7 @@ function actividad(a){
  if(anterior&&!estados.includes(anterior))estados.unshift(anterior);
  sel.replaceChildren(new Option('Todos',''),...estados.map(s=>new Option(s,s)));
  sel.value=anterior;
- $('actividadNota').textContent=(actividadParcial?'Consulta parcial; los datos pueden ser anteriores. ':'')+'Últimas diez visitas y diez depósitos disponibles. Los vínculos indican coincidencia durante una visita, no confirmación de entrega ni cierre físico.';
+ $('actividadNota').textContent=(actividadParcial?'Consulta parcial; los datos pueden ser anteriores. ':'')+'Últimas diez visitas y diez depósitos disponibles. Los vínculos provienen del contexto de visita o del controlador; no confirman identidad ni cierre físico.';
  renderActividad();
 }
 function renderActividad(){
@@ -195,10 +195,10 @@ if(diagnostico){
  $('probarBuzzer').onclick=async()=>{if(!confirm('¿Hay una persona junto al prototipo para confirmar el pitido?'))return;const b=$('probarBuzzer');b.disabled=true;try{const r=await fetch('/api/diagnostico/buzzer',{method:'POST',headers:{'Content-Type':'application/json','X-SafeDrop-Diagnostico':'__DIAG_TOKEN__'},body:'{}'});const j=await r.json();$('diagNota').textContent=j.mensaje||j.error||'Respuesta desconocida';}catch(e){$('diagNota').textContent='No se confirmó la publicación.';}finally{b.disabled=false;}};
 }
 if(habilitado){
- $('emision').hidden=false;$('qrNota').textContent='Genera un pase temporal para validar el flujo automático sin accionar el seguro.';
+ $('emision').hidden=false;$('qrNota').textContent='__NOTA_EMISION__';
  $('generar').onclick=async()=>{const b=$('generar');b.disabled=true;try{
  const r=await fetch('/api/pase',{method:'POST',headers:{'Content-Type':'application/json','X-SafeDrop-Token':'__TOKEN__'},body:'{}'});if(!r.ok)throw Error('No se pudo emitir');
- if(qrURL)URL.revokeObjectURL(qrURL);qrURL=URL.createObjectURL(await r.blob());vence=r.headers.get('X-Vence');$('qrimg').src=qrURL;$('qrimg').hidden=false;$('guardar').href=qrURL;$('guardar').hidden=false;$('qrNota').textContent='Vence: '+fecha(vence)+' · solo ensayo.';
+ if(qrURL)URL.revokeObjectURL(qrURL);qrURL=URL.createObjectURL(await r.blob());vence=r.headers.get('X-Vence');$('qrimg').src=qrURL;$('qrimg').hidden=false;$('guardar').href=qrURL;$('guardar').hidden=false;$('qrNota').textContent='Vence: '+fecha(vence)+' · __NOTA_VIGENCIA__.';
  }catch(e){$('qrNota').textContent=e.message;}finally{b.disabled=false;}};
 }
 setInterval(()=>{if(vence&&Date.now()>=Date.parse(vence)){if(qrURL)URL.revokeObjectURL(qrURL);qrURL=null;vence=null;$('qrimg').hidden=true;$('guardar').hidden=true;$('qrNota').textContent='Pase caducado.';}},1000);
@@ -295,6 +295,8 @@ def crear_handler(db, permitir_pases=False, permitir_diagnostico=False, modo_v42
                .replace('__REVISION__', 'V5.0' if modo_v50 else 'V4.5')
                .replace('__AVISO_MODO__', 'V5.0: apertura automática con pase V5 válido; prueba supervisada, mantener manos alejadas.' if modo_v50 else 'Modo de validación: la detección QR no abre el seguro.')
                .replace('__AVISO_PASES__', 'Estos pases pueden ordenar una apertura durante el modo integrado supervisado.' if modo_v50 else 'No abren el seguro ni son pases de producción.')
+               .replace('__NOTA_EMISION__', 'Genera un pase V5 para apertura supervisada.' if modo_v50 else 'Genera un pase temporal para validar el flujo automático sin accionar el seguro.')
+               .replace('__NOTA_VIGENCIA__', 'apertura supervisada V5' if modo_v50 else 'solo ensayo')
                .replace('__VISTA_HABILITADA__', 'true' if vista_habilitada else 'false')
                .replace('__TOKEN_VISTA_WEB__', token_web_vista))
     consulta = v2.Consulta(db)

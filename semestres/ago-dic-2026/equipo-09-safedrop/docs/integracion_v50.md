@@ -43,8 +43,10 @@ telemetría. No es un sistema de seguridad de producción.
    SG90 ya calibrado, con el programa principal detenido). No repetir
    orden ni dar por cerrada la puerta por el estado de software.
 9. Comprobar Firebase y Actividad, respaldo local y rechazo de QR reutilizado.
-   Los estados son órdenes, no mediciones de posición. El vínculo de
-   depósito existente solo se establece si coincide con una visita activa.
+   Los estados son órdenes, no mediciones de posición. V5 conserva el ID de
+   visita de la orden autenticada hasta el depósito, aunque ya finalicen las
+   fotos. El monitor registra el vínculo informado por el controlador en la
+   misma sesión; la telemetría no está autenticada extremo a extremo.
 
 No se modifica el firmware histórico main.py en Git; main_v50.py es la nueva
 versión que se copia como main.py en la placa. No conectar el SG90 nuevo
