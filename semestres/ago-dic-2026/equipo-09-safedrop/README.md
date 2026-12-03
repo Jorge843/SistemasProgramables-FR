@@ -12,7 +12,7 @@
 | Nombre | Matrícula | Rol | GitHub |
 |--------|-----------|-----|--------|
 | Alan Medina Rivas | 23240436 | 🔧 Firmware ESP32, 🧠 servidor Python/IA, ☁️ Firebase, interfaz e integración IoT | [@Medrivs](https://github.com/Medrivs) |
-| Víctor Hugo Ojeda Cabrera | 23240390 | 🔩 Propuesta, hardware, carcasa, montaje electrónico y pruebas físicas | Pendiente de confirmar |
+| Víctor Hugo Ojeda Cabrera | 23240390 | 🔩 Propuesta, hardware, carcasa, montaje electrónico y pruebas físicas | [@Voguh23](https://github.com/Voguh23) |
 
 Ambos integrantes colaboraron en la integración, las pruebas y la resolución de problemas. Véase la distribución detallada de responsabilidades en el [reporte final](docs/reporte_final.md).
 
