@@ -8,7 +8,7 @@
 # ============================================
 """Ensayo de visitas con la camara V3.7. No publica ordenes de actuadores,
 no genera pases; --qr-ensayo y --qr-v42 validan bases independientes.
-Ningun modo publica ordenes de apertura.
+Solo --qr-v50 permite solicitar una apertura autenticada.
 Ejecutar EN LUGAR del servidor IA/QR V3. Los datos permanecen locales hasta sincronizarlos. --continuo conserva solo
 las ultimas diez visitas en la galeria local, sin detener la captura."""
 import argparse
@@ -30,6 +30,8 @@ from ultralytics import YOLO
 from pyzbar.pyzbar import decode, ZBarSymbol
 from qr_v4_ensayo import evaluar_qr
 from qr_v42 import evaluar_v42
+from qr_v50 import evaluar_v50
+from control_servo_v50 import cargar_clave, solicitar, RESPUESTA, ACK
 from vista_qr_v42 import Vista, iniciar as iniciar_vista
 from historial_v43 import escribir_contexto, limpiar_contexto, guardar_autorizacion
 from rendimiento_v44 import siguiente_captura, espacio_suficiente, jpeg_acotado
@@ -163,10 +165,14 @@ def main():
     modos = parser.add_mutually_exclusive_group()
     modos.add_argument('--qr-ensayo', action='store_true', help='Validar solo pases de ensayo V4.1')
     modos.add_argument('--qr-v42', action='store_true', help='Validacion V4.2 sin apertura; base independiente')
+    modos.add_argument('--qr-v50', action='store_true', help='Integracion supervisada V5.0')
     parser.add_argument('--sesion', help='ID nuevo de sesion asignado por el lanzador')
     parser.add_argument('--imgsz', type=int, choices=(416, 640), default=640, help='640 normal; 416 rapido experimental')
     parser.add_argument('--continuo', action='store_true', help='Sin limite de visitas por ejecucion; requiere supervision y limpieza de evidencias')
     args = parser.parse_args()
+    clave_servo = cargar_clave() if args.qr_v50 else None
+    if args.qr_v50 and os.getenv('SAFEDROP_V50') != 'SI':
+        parser.error('Usa el modo integrado del lanzador')
     ip = str(ipaddress.IPv4Address(args.camara))
     BASE.mkdir(exist_ok=True)
     if not espacio_suficiente(BASE, Path.home()):
@@ -184,21 +190,28 @@ def main():
     visitas = []
     total_visitas = 0
     mostrar(visitas)
-    print('PRUEBA V4.2: sin ABRIR ni CERRAR. Pases independientes, no productivos.')
+    print('V5.0 integrada supervisada' if args.qr_v50 else 'PRUEBA V4.2 sin apertura.')
     print('Validacion V4.2:', args.qr_v42)
     print('Validacion QR de ensayo:', args.qr_ensayo)
     print('Galeria: http://127.0.0.1:8081/ (servidor HTTP local separado)')
     modelo = YOLO('yolo11n.pt')
     eventos = queue.Queue(maxsize=100)
+    respuestas_servo = queue.Queue(maxsize=16)
     cliente = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id='safedrop_visitas_v4')
 
     def conectado(c, u, flags, razon, props):
         if not razon.is_failure:
-            c.subscribe([(PIR, 0), (FOTO, 0)])
+            c.subscribe([(PIR, 0), (FOTO, 0)] + ([(RESPUESTA,0),(ACK,0)] if args.qr_v50 else []))
             print('MQTT conectado; esperando movimiento nuevo', flush=True)
 
     def mensaje(c, u, m):
         if m.retain:
+            return
+        if m.topic in (RESPUESTA, ACK):
+            try:
+                respuestas_servo.put_nowait((m.topic,m.payload))
+            except queue.Full:
+                pass
             return
         try:
             eventos.put_nowait((time.monotonic(), m.topic, m.payload.decode('utf-8').strip()))
@@ -291,7 +304,8 @@ def main():
                     visita = {'id': secrets.token_hex(5),
                               'inicio': datetime.now().astimezone().isoformat(timespec='seconds'),
                               'estado': 'ACTIVA', 'fotos': [], 'qr_autorizado_ensayo': False,
-                              'qr_autorizado_v42': False, 'modo_qr': 'V42' if args.qr_v42 else 'ENSAYO'}
+                              'qr_autorizado_v42': False, 'qr_autorizado_v50': False,
+                              'modo_qr': 'V50' if args.qr_v50 else ('V42' if args.qr_v42 else 'ENSAYO')}
                     total_visitas += 1
                     visitas.append(visita)
                     if len(visitas) > MAX_VISITAS:
@@ -344,15 +358,27 @@ def main():
                             decision_v42 = 'ERROR_VALIDACION'
                         if decision_v42 == 'AUTORIZADO_V42_SIN_APERTURA':
                             visita['qr_autorizado_v42'] = True
+                    decision_v50 = 'NO_EVALUADO'
+                    estado_servo = 'NO_SOLICITADA'
+                    if args.qr_v50:
+                        try:
+                            decision_v50 = evaluar_v50(codigos, visita['qr_autorizado_v50'])
+                        except Exception:
+                            decision_v50 = 'ERROR_VALIDACION'
+                        if decision_v50 == 'AUTORIZADO_V50':
+                            visita['qr_autorizado_v50'] = True
                     del codigos
                     foto = {'hora': datetime.now().astimezone().isoformat(timespec='seconds'),
                             'personas': len(confianzas), 'confianzas_pct': confianzas, 'qr': qr,
                             'resultado_qr_ensayo': decision}
                     if args.qr_v42:
                         foto['resultado_qr_v42'] = decision_v42
-                    # Solo el QR V4.2 que acaba de consumirse; no guardar
+                    if args.qr_v50:
+                        foto['resultado_qr_v50'] = decision_v50
+                        foto['actuacion_v50'] = estado_servo
+                    # Solo el QR V4.2/V5 que acaba de consumirse; no guardar
                     # codigos ajenos, rechazados o aun utilizables por esta via.
-                    if decision_v42 == 'AUTORIZADO_V42_SIN_APERTURA':
+                    if decision_v42 == 'AUTORIZADO_V42_SIN_APERTURA' or decision_v50 == 'AUTORIZADO_V50':
                         try:
                             ok, jpg = cv2.imencode('.jpg', imagen, [cv2.IMWRITE_JPEG_QUALITY, 90])
                             if not ok:
@@ -380,6 +406,17 @@ def main():
                             except OSError:
                                 print('JPEG no guardado; se conserva el evento si hay espacio.', flush=True)
                     visita['fotos'].append(foto)
+                    if decision_v50 == 'AUTORIZADO_V50':
+                        # Persistir la autorizacion consumida antes de intentar mover el seguro.
+                        foto['actuacion_v50'] = 'PENDIENTE'
+                        guardar()
+                        if time.monotonic() < fin:
+                            try:
+                                estado_servo = solicitar(cliente, respuestas_servo, clave_servo, global_run+'_'+visita['id'])
+                            except Exception:
+                                estado_servo = 'ERROR_MQTT'
+                        foto['actuacion_v50'] = estado_servo
+                        print('V5 actuacion:', estado_servo, flush=True)
                     if confianzas:
                         vio_persona = True
                         ausentes = 0
@@ -388,7 +425,7 @@ def main():
                     guardar()
                     correcta = True
                     print(f'Tiempos: espera={inicio_descarga-inicio_captura:.2f}s | descarga={fin_descarga-inicio_descarga:.2f}s | QR+YOLO={fin_ia-inicio_ia:.2f}s | total={time.monotonic()-inicio_captura:.2f}s', flush=True)
-                    print(f'IA: {len(confianzas)} persona(s), QR: {decision_v42 if args.qr_v42 else decision}; SIN APERTURA', flush=True)
+                    print(f'IA: {len(confianzas)} persona(s), QR: {decision_v50 if args.qr_v50 else (decision_v42 if args.qr_v42 else decision)}; {estado_servo if args.qr_v50 else 'SIN APERTURA'}', flush=True)
                 except Exception as exc:
                     print('Error de captura:', type(exc).__name__, str(exc), flush=True)
                 siguiente = siguiente_captura(inicio_captura, time.monotonic(), correcta)

@@ -6,6 +6,7 @@ param(
     [switch]$SinDiagnostico,
     [switch]$SinNavegador,
     [switch]$Rapido,
+    [switch]$Integrado,
     [ValidateSet('monitor','captura','sincronizacion','dashboard')]
     [string]$Proceso,
     [string]$Sesion
@@ -24,11 +25,12 @@ if ($Proceso) {
         'monitor' { & $python -u '.\monitor_firebase_v3.py' }
         'captura' {
             $tam = if ($Rapido) { 416 } else { 640 }
-            & $python -u '.\prueba_visitas_v4.py' --camara $CamaraIP --qr-v42 --continuo --sesion $Sesion --imgsz $tam
+            $modo = if ($Integrado) { '--qr-v50' } else { '--qr-v42' }
+            & $python -u '.\prueba_visitas_v4.py' --camara $CamaraIP $modo --continuo --sesion $Sesion --imgsz $tam
         }
         'sincronizacion' { & $python -u '.\evidencias_firebase_v4.py' subir --sesion $Sesion --consentimiento }
         'dashboard' {
-            $opciones = @('--pases-v42')
+            $opciones = @(if ($Integrado) { '--pases-v50' } else { '--pases-v42' })
             if (-not $SinDiagnostico) { $opciones += '--diagnostico-local' }
             & $python -u '..\interfaz\dashboard_safedrop_v3.py' @opciones
         }
@@ -70,7 +72,7 @@ try {
         if (Test-Puerto '127.0.0.1' $puerto) { throw "Puerto $puerto ocupado. Cierra el servicio anterior." }
     }
     foreach ($archivo in @('.venv_ia\Scripts\python.exe','monitor_firebase_v3.py',
-            'prueba_visitas_v4.py','evidencias_firebase_v4.py','qr_v42.py','vista_qr_v42.py','historial_v43.py','rendimiento_v44.py','actividad_v45.py',
+            'prueba_visitas_v4.py','evidencias_firebase_v4.py','qr_v42.py','vista_qr_v42.py','historial_v43.py','rendimiento_v44.py','actividad_v45.py','qr_v50.py','control_servo_v50.py',
             '..\interfaz\dashboard_safedrop_v3.py','yolo11n.pt')) {
         if (-not (Test-Path -LiteralPath (Join-Path $base $archivo) -PathType Leaf)) { throw "Falta $archivo" }
     }
@@ -95,8 +97,17 @@ try {
     if (-not (Test-Puerto '127.0.0.1' 1883)) { throw 'MQTT local no responde en el puerto 1883.' }
     if (-not (Test-Puerto $CamaraIP 80)) { throw ('Camara no responde en {0}:80. Verifica IP y conexion.' -f $CamaraIP) }
     Write-Host '[OK] Credenciales, dependencias y puertos.' -ForegroundColor Green
-    Write-Host 'Servo desconectado. Plataforma de peso vacia durante la tara. Solo pruebas consentidas.' -ForegroundColor Yellow
-    if ((Read-Host 'Confirma consentimiento de las personas y servo desconectado (SI/NO)') -ne 'SI') { throw 'Arranque cancelado.' }
+    $env:SAFEDROP_V50 = 'NO'
+    if ($Integrado) {
+        & $python -c "from control_servo_v50 import cargar_clave; cargar_clave(); print('Clave V5 local disponible')"
+        if ($LASTEXITCODE -ne 0) { throw 'Configura la clave privada V5 primero.' }
+        Write-Host 'V5 INTEGRADO: el servo puede moverse. Solo red privada de prueba y supervision presencial. Puerta cerrada, plataforma vacia, manos fuera del mecanismo.' -ForegroundColor Yellow
+        if ((Read-Host 'Confirma consentimiento, firmware V5, red privada y supervision (escribe INTEGRAR)') -ne 'INTEGRAR') { throw 'Arranque cancelado.' }
+        $env:SAFEDROP_V50 = 'SI'
+    } else {
+        Write-Host 'Modo V4.5 sin apertura. Plataforma vacia durante tara. Solo capturas consentidas.' -ForegroundColor Yellow
+        if ((Read-Host 'Confirma consentimiento y servo desconectado (SI/NO)') -ne 'SI') { throw 'Arranque cancelado.' }
+    }
     $Sesion = [DateTime]::UtcNow.ToString('yyyyMMddTHHmmss') + '_' + [Guid]::NewGuid().ToString('N').Substring(0,6)
     $env:SAFEDROP_V42_INICIO = $Sesion
     $env:SAFEDROP_VISTA_TOKEN = [Guid]::NewGuid().ToString('N') + [Guid]::NewGuid().ToString('N')
@@ -114,19 +125,22 @@ try {
         $argsWorker = '-NoProfile -NoExit -ExecutionPolicy Bypass -File "{0}" -Proceso {1} -CamaraIP {2} -Sesion {3}' -f $PSCommandPath,$nombre,$CamaraIP,$Sesion
         if ($SinDiagnostico) { $argsWorker += ' -SinDiagnostico' }
         if ($Rapido) { $argsWorker += ' -Rapido' }
+        if ($Integrado) { $argsWorker += ' -Integrado' }
         $ventanas += Start-Process -FilePath $shell -ArgumentList $argsWorker -WorkingDirectory $base -PassThru
         Write-Host "[INICIADO] $nombre (consulta su ventana)"
     }
+    $revisionEsperada = if ($Integrado) { '5.0' } else { '4.5' }
+    $modoEsperado = if ($Integrado) { 'V50' } else { 'V42' }
     $listo = $false
     for ($i=0; $i -lt 25; $i++) {
         try {
             $salud = Invoke-RestMethod -Uri 'http://127.0.0.1:8083/api/salud' -TimeoutSec 2
-            if ($salud.version -eq '4.2' -and $salud.revision -eq '4.5' -and $salud.modo_qr -eq 'V42' -and $salud.pases -eq $true) { $listo = $true; break }
+            if ($salud.version -eq '4.2' -and $salud.revision -eq $revisionEsperada -and $salud.modo_qr -eq $modoEsperado -and $salud.pases -eq $true) { $listo = $true; break }
         } catch { }
         Start-Sleep -Seconds 1
     }
-    if (-not $listo) { throw 'No se confirmo el dashboard V4.5. Revisa las cuatro ventanas.' }
-    Write-Host '[OK] Dashboard V4.5: http://127.0.0.1:8083/' -ForegroundColor Green
+    if (-not $listo) { throw 'No se confirmo el dashboard esperado. Revisa las cuatro ventanas.' }
+    Write-Host "[OK] Dashboard V$revisionEsperada`: http://127.0.0.1:8083/" -ForegroundColor Green
     if (-not $SinNavegador) { Start-Process 'http://127.0.0.1:8083/' }
     Write-Host 'Comprueba MQTT conectado, Firebase OK y datos recientes. Un puerto abierto no confirma la captura.'
     Write-Host 'Para detener: Ctrl+C en las cuatro ventanas y luego cierralas.'

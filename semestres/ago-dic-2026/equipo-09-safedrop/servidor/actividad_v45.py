@@ -38,9 +38,11 @@ def resumen_actividad(visitas, entregas):
         for f in (fotos[:5] if isinstance(fotos, list) else []):
             if not isinstance(f, dict):
                 continue
-            resultado = f.get('resultado_qr_v42') or f.get('resultado_qr_ensayo')
+            resultado = f.get('resultado_qr_v50') or f.get('resultado_qr_v42') or f.get('resultado_qr_ensayo')
             if isinstance(resultado, str) and resultado not in ('SIN_QR', 'NO_EVALUADO'):
                 agregar(f.get('hora'), 'QR', resultado, None, v.get('id'))
+            if f.get('resultado_qr_v50') == 'AUTORIZADO_V50':
+                agregar(f.get('hora'), 'Solicitud de seguro', f.get('actuacion_v50'), None, v.get('id'))
     for e in ee or []:
         ident = e.get('visita_id') if e.get('asociacion_visita') == 'COINCIDENCIA_EN_VISITA_ACTIVA' else None
         agregar(e.get('fecha_pc'), 'Depósito reportado', e.get('estado'),
@@ -50,7 +52,7 @@ def resumen_actividad(visitas, entregas):
     eventos.sort(key=lambda e: e['t'] or '', reverse=True)
     indicadores = {
         'visitas': len(vv) if vv is not None else None,
-        'autorizadas': sum(v.get('qr_autorizado_v42') is True or v.get('qr_autorizado_ensayo') is True
+        'autorizadas': sum(v.get('qr_autorizado_v50') is True or v.get('qr_autorizado_v42') is True or v.get('qr_autorizado_ensayo') is True
                            for v in vv) if vv is not None else None,
         'imagenes': sum(n for v in vv if type(n := v.get('cantidad_imagenes')) is int and 0 <= n <= 5)
                     if vv is not None else None,

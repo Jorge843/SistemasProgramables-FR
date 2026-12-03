@@ -1,0 +1,53 @@
+# V5.0 integrada — prueba supervisada
+
+La versión V4.5 se conserva como modo sin apertura. V5 utiliza pases SD-V50
+independientes, de un solo uso y 30 minutos; se almacenan por hash en
+SafeDrop_privado. El modo integrado requiere una red privada de prueba,
+supervisión presencial, autorización de las personas y manos fuera del
+mecanismo. No usar la red compartida del campus para accionar el seguro.
+MQTT y las imágenes no tienen cifrado extremo a extremo; el reto HMAC protege
+la orden y respuesta del servo, no el transporte de cámara ni el resto de
+telemetría. No es un sistema de seguridad de producción.
+
+1. Detener las cuatro ventanas anteriores. Desalimentar el SG90 durante
+   actualización. Guardar copia privada del main.py actual de la ESP32 control.
+2. Actualizar Git. Desde servidor, ejecutar:
+   .\.venv_ia\Scripts\python.exe -m unittest test_qr_v4_ensayo test_evidencias_firebase_v4 test_v4_1 test_qr_v42 test_vista_qr_v42 test_historial_v43 test_rendimiento_v44 test_actividad_v45 test_seguro_v50 -v
+3. Solo PC del prototipo:
+   .\.venv_ia\Scripts\python.exe .\preparar_clave_v50.py
+   El valor se guarda en SafeDrop_privado/servo_v50.key. Copiar únicamente
+   la línea SERVO_KEY_HEX al config.py privado de la ESP32 de control. No
+   publicar la salida, la clave o config.py. No duplicar claves en Git.
+4. Desde Thonny, cargar firmware/seguro_v50.py como seguro_v50.py y
+   firmware/main_v50.py como main.py en la ESP32 de control. Mantener config.py,
+   hx711.py y umqtt. La ESP32-S3 cámara no cambia. Con el servo sin alimentación,
+   comprobar que arranca V5 y MQTT/HX711 funcionan. Si hay error, no continuar.
+5. Con alimentación desconectada, conectar SG90 a 5 V independiente y GND
+   compartida; señal GPIO23. Cerrar el seguro físicamente, plataforma vacía
+   durante tara. Probar diez ciclos supervisados; no forzar la puerta.
+6. Ejecutar INICIAR_SAFEDROP_V4.cmd, opción 5. Introducir IP de cámara y
+   confirmar INTEGRAR solo si las condiciones se cumplen. Generar un QR V5
+   nuevo y mostrarlo frente a cámara. El capturador consume el pase antes
+   de enviar una orden. La ESP32 requiere una referencia de peso estable,
+   un reto fresco y HMAC correcto; no acepta ABRIR/CERRAR del tópico anterior.
+   Si el QR se consume pero no hay respuesta, no reintentar: revisar seguro
+   y generar otro pase solo cuando sea seguro hacerlo.
+7. Verificar APERTURA_ORDENADA y el movimiento real. Depositar paquete de
+   peso conocido superior a 20 g, cerrar manualmente la puerta, manos fuera.
+   Tras dos lecturas estables, el firmware reporta depósito y espera diez
+   segundos antes de ordenar cierre (1400 us, 700 ms). Apertura 1600 us,
+   700 ms. PWM a cero después de cada movimiento.
+8. Si no se detecta depósito, no se programa cierre automático. Si falla
+   la conexión, se cancela la espera de bloqueo. Revisar físicamente y
+   cerrar mediante procedimiento local supervisado (programa de prueba
+   SG90 ya calibrado, con el programa principal detenido). No repetir
+   orden ni dar por cerrada la puerta por el estado de software.
+9. Comprobar Firebase y Actividad, respaldo local y rechazo de QR reutilizado.
+   Los estados son órdenes, no mediciones de posición. El vínculo de
+   depósito existente solo se establece si coincide con una visita activa.
+
+No se modifica el firmware histórico main.py en Git; main_v50.py es la nueva
+versión que se copia como main.py en la placa. No conectar el SG90 nuevo
+al firmware histórico, pues usa pulsos diferentes. No se añadió sensor
+magnético. La prueba de retención sin PWM fue reportada por el equipo.
+Pendiente: pruebas en Windows, MicroPython y ciclo integral real.

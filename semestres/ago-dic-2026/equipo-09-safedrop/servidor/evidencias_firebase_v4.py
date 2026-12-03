@@ -28,6 +28,8 @@ VISITA = r'[0-9a-f]{10}'
 FOTO_ID = RUN + '_' + VISITA + r'_0[1-5]'
 from qr_v4_ensayo import RESULTADOS
 from qr_v42 import RESULTADOS_V42
+from qr_v50 import RESULTADOS_V50
+from control_servo_v50 import ESTADOS
 from rendimiento_v44 import MAX_JPG
 INTERVALO_SUBIDA = 5
 INTERVALO_GALERIA = 20
@@ -61,7 +63,7 @@ def preparar(carpeta, archivo):
         raise ValueError('Cantidad invalida')
     id_visita = run + '_' + vid
     modo = v.get('modo_qr', 'ENSAYO')
-    if modo not in ('ENSAYO', 'V42'):
+    if modo not in ('ENSAYO', 'V42', 'V50'):
         raise ValueError('Modo QR invalido')
     items, imagenes = [], {}
     for f in v['fotos']:
@@ -87,6 +89,14 @@ def preparar(carpeta, archivo):
             if decision42 == 'AUTORIZADO_V42_SIN_APERTURA' and not qr:
                 raise ValueError('Autorizacion sin QR')
             item['resultado_qr_v42'] = decision42
+        if modo == 'V50':
+            d50 = f.get('resultado_qr_v50', 'NO_EVALUADO')
+            acc = f.get('actuacion_v50', 'NO_SOLICITADA')
+            if not isinstance(d50,str) or d50 not in RESULTADOS_V50 or not isinstance(acc,str) or acc not in ESTADOS | {'PENDIENTE'}:
+                raise ValueError('Resultado V5 invalido')
+            if (d50 == 'AUTORIZADO_V50' and not qr) or (d50 != 'AUTORIZADO_V50' and acc != 'NO_SOLICITADA'):
+                raise ValueError('Actuacion sin autorizacion')
+            item.update(resultado_qr_v50=d50, actuacion_v50=acc)
         ruta = f.get('archivo')
         # Defensa adicional: no subir imagenes con QR reconocido.
         if ruta and not qr:
@@ -117,6 +127,10 @@ def preparar(carpeta, archivo):
         doc['modo_qr'] = modo
         doc['qr_autorizado_v42'] = any(i.get('resultado_qr_v42') == 'AUTORIZADO_V42_SIN_APERTURA' for i in items)
         doc['actuacion'] = 'DESHABILITADA'
+    if modo == 'V50':
+        doc['modo_qr'] = modo
+        doc['qr_autorizado_v50'] = any(i.get('resultado_qr_v50') == 'AUTORIZADO_V50' for i in items)
+        doc['actuacion'] = next((i['actuacion_v50'] for i in items if i.get('resultado_qr_v50') == 'AUTORIZADO_V50'), 'NO_SOLICITADA')
     return id_visita, doc, imagenes
 
 

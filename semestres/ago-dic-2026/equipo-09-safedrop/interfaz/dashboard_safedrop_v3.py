@@ -31,13 +31,14 @@ _spec_v2.loader.exec_module(v2)
 from evidencias_firebase_v4 import conectar, VISITAS, FOTOS, FOTO_ID, MAX_JPG, coincide
 from qr_v4_ensayo import crear_pase_ensayo
 from qr_v42 import crear_pase_v42
+from qr_v50 import crear_pase_v50
 from vista_qr_v42 import consultar as consultar_vista
 from actividad_v45 import resumen_actividad
 
 HOST, PORT = '127.0.0.1', 8083
 HTML = r'''<!doctype html><html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SafeDrop IA | Centro de monitoreo V4.5</title>
+<title>SafeDrop IA | Centro de monitoreo __REVISION__</title>
 <style>
 :root{color-scheme:dark;--bg:#0d1522;--panel:#142233;--line:#2b4056;--text:#e9f4fd;--muted:#a7bdce;--cyan:#63d7eb;--green:#61e2ad;--amber:#ffc86e}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,sans-serif}
@@ -58,15 +59,15 @@ table{width:100%;border-collapse:collapse}td,th{padding:10px;text-align:left;bor
 .scroll{overflow:auto}button{background:#17607b;color:white;border:1px solid #3e93aa;padding:12px 16px;border-radius:8px;cursor:pointer;font-weight:600}button:disabled{opacity:.5}
 figure a{display:inline-block;margin:0 10px 10px;font-size:13px}figure img{cursor:zoom-in}.pruebas{display:flex;gap:12px;flex-wrap:wrap}[hidden]{display:none!important}#qrimg{max-width:240px;width:100%;background:white;margin:12px 0}svg{width:100%;height:auto}
 .vista-marco{position:relative;width:min(100%,560px);aspect-ratio:4/3;background:#080e17;border:1px solid var(--cyan);border-radius:12px;overflow:hidden;margin:16px auto}.vista-marco img{width:100%;height:100%;object-fit:contain;display:block}.vista-guia{position:absolute;left:22%;right:22%;top:13%;bottom:13%;border:2px dashed #61e2ad;pointer-events:none;border-radius:8px}.vista-centro{position:absolute;left:50%;top:50%;color:#61e2ad;transform:translate(-50%,-50%);font-size:25px;pointer-events:none}@media(max-width:740px){.row{grid-template-columns:1fr}.status{margin-left:0}}
-</style></head><body><header><div class="logo">SD</div><div><h1>SafeDrop IA</h1><small>Equipo 09 · Centro de monitoreo V4.5</small></div><span class="status" id="estado">Consultando Firestore...</span></header>
+</style></head><body><header><div class="logo">SD</div><div><h1>SafeDrop IA</h1><small>Equipo 09 · Centro de monitoreo __REVISION__</small></div><span class="status" id="estado">Consultando Firestore...</span></header>
 <main><nav aria-label="Secciones del panel"><a href="#inicio">Inicio</a><a href="#visitas">Visitas y evidencias</a><a href="#actividad">Actividad</a><a href="#pases">Pases QR</a><a id="navVista" href="#vistaqr" hidden>Cámara QR</a><a href="#diagnostico">Diagnóstico</a></nav>
-<div class="notice">Modo de validación: la detección QR no abre el seguro. Los estados físicos provienen del monitor V3; no prueban la posición real del servo. Solo capturas consentidas.</div>
+<div class="notice">__AVISO_MODO__ Los estados físicos provienen del monitor V3; no prueban la posición real del servo. Solo capturas consentidas.</div>
 <section id="inicio"><h2>Resumen de actividad reciente</h2><p class="muted" id="indicadoresNota">Esperando registros de Firestore.</p><div class="grid indicadores" id="indicadores" aria-label="Indicadores recientes"></div><h2>Estado del sistema</h2><p class="muted" id="fecha">Sin datos todavía</p><div class="grid" id="tarjetas"></div>
 <div class="row"><div class="panel"><h3>Historial de peso (g)</h3><svg id="grafico" viewBox="0 0 400 150" role="img" aria-label="Historial de peso"></svg><small id="graficoNota">Esperando muestras.</small></div>
 <div class="panel"><h3>Depósitos registrados recientemente</h3><div class="scroll"><table><thead><tr><th>Fecha</th><th>Peso estimado</th><th>Estado</th></tr></thead><tbody id="entregas"></tbody></table></div></div></div></section>
 <section id="visitas"><h2>Visitas y evidencias fotográficas</h2><p class="muted" id="visitasNota">Actualización automática · últimas diez visitas.</p><div id="lista"></div></section>
-<section id="actividad" class="panel"><h2>Actividad unificada</h2><p class="muted" id="actividadNota">Últimas diez visitas y diez depósitos registrados. Un vínculo expresa coincidencia durante la visita, no confirma identidad ni cierre físico.</p><div class="filtros"><label>Desde (fecha local)<input type="date" id="desde"></label><label>Hasta (fecha local)<input type="date" id="hasta"></label><label>Tipo de evento<select id="tipoEvento"><option value="">Todos</option><option>Visita</option><option>QR</option><option>Depósito reportado</option><option>Orden de bloqueo</option></select></label><label>Resultado / estado<select id="resultadoEvento"><option value="">Todos</option></select></label></div><div class="actividad-acciones"><button id="limpiarFiltros" class="secundario" type="button">Limpiar filtros</button><button id="exportarActividad" type="button" disabled>Descargar CSV</button><small id="filtroNota" role="status">Sin datos todavía.</small></div><div class="scroll"><table><thead><tr><th>Fecha</th><th>Evento</th><th>QR / estado</th><th>Peso estimado</th><th>Visita</th></tr></thead><tbody id="actividadFilas"></tbody></table></div></section>
-<section id="pases" class="panel"><h2>Pases QR · __MODO_PASE__</h2><p class="muted">Pases temporales de un solo uso en la base local correspondiente. No abren el seguro ni son pases de producción.</p>
+<section id="actividad" class="panel"><h2>Actividad unificada</h2><p class="muted" id="actividadNota">Últimas diez visitas y diez depósitos registrados. Un vínculo expresa coincidencia durante la visita, no confirma identidad ni cierre físico.</p><div class="filtros"><label>Desde (fecha local)<input type="date" id="desde"></label><label>Hasta (fecha local)<input type="date" id="hasta"></label><label>Tipo de evento<select id="tipoEvento"><option value="">Todos</option><option>Visita</option><option>QR</option><option>Depósito reportado</option><option>Orden de bloqueo</option><option>Solicitud de seguro</option></select></label><label>Resultado / estado<select id="resultadoEvento"><option value="">Todos</option></select></label></div><div class="actividad-acciones"><button id="limpiarFiltros" class="secundario" type="button">Limpiar filtros</button><button id="exportarActividad" type="button" disabled>Descargar CSV</button><small id="filtroNota" role="status">Sin datos todavía.</small></div><div class="scroll"><table><thead><tr><th>Fecha</th><th>Evento</th><th>QR / estado</th><th>Peso estimado</th><th>Visita</th></tr></thead><tbody id="actividadFilas"></tbody></table></div></section>
+<section id="pases" class="panel"><h2>Pases QR · __MODO_PASE__</h2><p class="muted">Pases temporales de un solo uso en la base local correspondiente. __AVISO_PASES__</p>
 <div id="emision" hidden><button id="generar">Generar QR temporal</button><div><img id="qrimg" alt="QR de ensayo" hidden></div><a id="guardar" download="qr_safedrop_validacion.png" hidden>Guardar QR</a></div><p id="qrNota" role="status">Consulta únicamente.</p></section>
 <section id="vistaqr" class="panel" hidden><h2>Cámara QR · vista previa</h2><p class="muted">Encuadra el código completo dentro de la guía, de frente y sin reflejos. La guía es orientativa; el reconocimiento automático analiza toda la foto.</p><div class="vista-marco"><img id="vistaImg" alt="Vista previa de la cámara" hidden><div class="vista-guia"></div><div class="vista-centro">+</div></div><p id="vistaNota" role="status">Esperando una imagen reciente.</p><button id="vistaPausa">Pausar vista</button><small> La vista solo funciona en la PC del prototipo. No se guarda ni se sube esta vista previa. Durante una visita se muestran las capturas automáticas, sin solicitar otra foto.</small></section>
 <section id="diagnostico" class="panel"><h2>Diagnóstico de componentes</h2><p class="muted">Pruebas de integración y lectura de sensores. No confirman por sí mismas el funcionamiento físico.</p><div class="grid" id="diagTarjetas"></div><div id="diagAcciones" hidden class="pruebas"><button id="probarBuzzer">Probar buzzer (1 s)</button></div><p id="diagNota" role="status">Solo consulta. Relé en modo normal; servo sin actuación desde el panel.</p><small>Para verificar el relé, observa su reporte al activar el PIR en oscuridad. No se envían órdenes al relé ni al servo desde este panel.</small></section>
@@ -105,6 +106,7 @@ function visitas(filas, entregas){
   const a=nodo('article',undefined,'panel visita');a.append(nodo('h3','Visita '+v.id),nodo('p',fecha(v.inicio)+' · '+v.estado+' · '+(v.cantidad_imagenes||0)+' imágenes','muted'));
   if(v.qr_autorizado_ensayo)a.append(nodo('p','QR autorizado en ensayo · sin apertura','tag'));
   if(v.qr_autorizado_v42)a.append(nodo('p','QR V4.2 autorizado y consumido · sin apertura','tag'));
+  if(v.qr_autorizado_v50)a.append(nodo('p','QR V5 consumido · '+(v.actuacion||'Sin confirmación'),'tag'));
   for(const e of entregas.filter(e=>e.visita_id===v.id&&e.asociacion_visita==='COINCIDENCIA_EN_VISITA_ACTIVA'))a.append(nodo('p','Depósito reportado durante la visita · '+num(e.peso_paquete_estimado_g,' g')+' · '+(e.estado||'—'),'tag'));
   const g=nodo('div',undefined,'fotos');
   for(const f of (v.fotos||[]).slice(0,5)){
@@ -112,7 +114,7 @@ function visitas(filas, entregas){
     const im=nodo('img');im.alt='Evidencia de visita';im.loading='lazy';im.src='/api/foto/'+f.foto_id;im.onerror=()=>{im.replaceWith(nodo('div','Imagen no disponible','placeholder'));ultimaLista=null;};const enlace=nodo('a');enlace.href=im.src;enlace.target='_blank';enlace.rel='noopener noreferrer';enlace.append(im);enlace.style.margin='0';enlace.style.display='block';const descarga=nodo('a','Descargar JPG');descarga.href=im.src;descarga.download=f.foto_id+'.jpg';fig.append(enlace,descarga);
    }else fig.append(nodo('div','Imagen no conservada','placeholder'));
    const conf=Array.isArray(f.confianzas_pct)&&f.confianzas_pct.length?Math.max(...f.confianzas_pct).toFixed(1)+'%':'—';
-   fig.append(nodo('figcaption',fecha(f.hora)+' · '+f.personas+' persona(s) · Confianza '+conf+' · '+(f.resultado_qr_v42||f.resultado_qr_ensayo|| (f.qr_detectado?'QR detectado':'Sin QR'))));g.append(fig);
+   fig.append(nodo('figcaption',fecha(f.hora)+' · '+f.personas+' persona(s) · Confianza '+conf+' · '+(f.resultado_qr_v50||f.resultado_qr_v42||f.resultado_qr_ensayo|| (f.qr_detectado?'QR detectado':'Sin QR'))));g.append(fig);
   }
   a.append(g);$('lista').append(a);
  }
@@ -260,6 +262,14 @@ def emitir_v42():
     return imagen.getvalue(), datetime.fromtimestamp(vence, timezone.utc).isoformat()
 
 
+def emitir_v50():
+    import qrcode
+    codigo, vence = crear_pase_v50()
+    imagen = io.BytesIO()
+    qrcode.make(codigo).save(imagen, format='PNG')
+    return imagen.getvalue(), datetime.fromtimestamp(vence, timezone.utc).isoformat()
+
+
 def publicar_buzzer():
     # Proceso acotado: no bloquear HTTP indefinidamente ante un broker caido.
     # No aceptar topicos ni mensajes de la solicitud del navegador.
@@ -270,9 +280,9 @@ def publicar_buzzer():
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
-def crear_handler(db, permitir_pases=False, permitir_diagnostico=False, modo_v42=False, token_vista=''):
+def crear_handler(db, permitir_pases=False, permitir_diagnostico=False, modo_v42=False, token_vista='', modo_v50=False):
     token_web_vista = secrets.token_urlsafe(32)
-    vista_habilitada = bool(token_vista and permitir_pases and modo_v42)
+    vista_habilitada = bool(token_vista and permitir_pases and (modo_v42 or modo_v50))
     token_diag = secrets.token_urlsafe(32)
     ultima_prueba = -float('inf')
     # Reutilizar la proteccion Host/Origin/token y las cabeceras de V2.
@@ -281,11 +291,14 @@ def crear_handler(db, permitir_pases=False, permitir_diagnostico=False, modo_v42
     v2.HTML = (HTML.replace('__HABILITADO__', 'true' if permitir_pases else 'false')
                .replace('__DIAGNOSTICO__', 'true' if permitir_diagnostico else 'false')
                .replace('__DIAG_TOKEN__', token_diag)
-               .replace('__MODO_PASE__', 'V4.2' if modo_v42 else 'Ensayo V4.1')
+               .replace('__MODO_PASE__', 'V5.0 integrada' if modo_v50 else ('V4.2' if modo_v42 else 'Ensayo V4.1'))
+               .replace('__REVISION__', 'V5.0' if modo_v50 else 'V4.5')
+               .replace('__AVISO_MODO__', 'V5.0: apertura automática con pase V5 válido; prueba supervisada, mantener manos alejadas.' if modo_v50 else 'Modo de validación: la detección QR no abre el seguro.')
+               .replace('__AVISO_PASES__', 'Estos pases pueden ordenar una apertura durante el modo integrado supervisado.' if modo_v50 else 'No abren el seguro ni son pases de producción.')
                .replace('__VISTA_HABILITADA__', 'true' if vista_habilitada else 'false')
                .replace('__TOKEN_VISTA_WEB__', token_web_vista))
     consulta = v2.Consulta(db)
-    padre = v2.crear_handler(consulta, emitir=emitir_v42 if modo_v42 else emitir_ensayo)
+    padre = v2.crear_handler(consulta, emitir=emitir_v50 if modo_v50 else (emitir_v42 if modo_v42 else emitir_ensayo))
 
     def consultar_visitas():
         return [v2.documento(s) for s in db.collection(VISITAS).order_by(
@@ -309,7 +322,7 @@ def crear_handler(db, permitir_pases=False, permitir_diagnostico=False, modo_v42
             if self.path == '/':
                 return super().do_GET()
             if self.path == '/api/salud':
-                return self.json({'servicio': 'safedrop-dashboard-v3-ensayo', 'version': '4.2', 'revision': '4.5', 'modo_qr': 'V42' if modo_v42 else 'ENSAYO', 'pases': permitir_pases})
+                return self.json({'servicio': 'safedrop-dashboard-v3-ensayo', 'version': '4.2', 'revision': '5.0' if modo_v50 else '4.5', 'modo_qr': 'V50' if modo_v50 else ('V42' if modo_v42 else 'ENSAYO'), 'pases': permitir_pases})
             if self.path == '/api/vista-qr':
                 if (not vista_habilitada or not secrets.compare_digest(
                         self.headers.get('X-SafeDrop-Vista', ''), token_web_vista)):
@@ -379,11 +392,14 @@ def main():
     modos = parser.add_mutually_exclusive_group()
     modos.add_argument('--pases-ensayo', action='store_true', help='Emision local de ensayo V4.1')
     modos.add_argument('--pases-v42', action='store_true', help='Emision local V4.2 sin apertura')
+    modos.add_argument('--pases-v50', action='store_true', help='Emision local para integracion supervisada')
     parser.add_argument('--diagnostico-local', action='store_true', help='Habilita prueba supervisada de buzzer con broker local')
     args = parser.parse_args()
+    if args.pases_v50 and os.getenv('SAFEDROP_V50') != 'SI':
+        parser.error('Usa el modo integrado del lanzador')
     db = conectar()
-    with HTTPServer((HOST, PORT), crear_handler(db, args.pases_ensayo or args.pases_v42, args.diagnostico_local, args.pases_v42, os.getenv('SAFEDROP_VISTA_TOKEN', ''))) as servidor:
-        print('SafeDrop Dashboard V4.5 sin apertura: http://127.0.0.1:8083/', flush=True)
+    with HTTPServer((HOST, PORT), crear_handler(db, args.pases_ensayo or args.pases_v42 or args.pases_v50, args.diagnostico_local, args.pases_v42, os.getenv('SAFEDROP_VISTA_TOKEN', ''), args.pases_v50)) as servidor:
+        print('SafeDrop Dashboard', 'V5.0 integrado' if args.pases_v50 else 'V4.5 sin apertura', ': http://127.0.0.1:8083/', flush=True)
         try:
             servidor.serve_forever()
         except KeyboardInterrupt:

@@ -1,0 +1,65 @@
+"""Protocolo de actuacion local V5.0, compatible con MicroPython y CPython."""
+import hashlib
+import os
+import binascii
+
+def firma(clave, mensaje):
+    # HMAC-SHA256, clave exactamente de 32 bytes.
+    if len(clave) != 32:
+        raise ValueError('Clave invalida')
+    k = clave + b'\x00' * 32
+    interior = hashlib.sha256(bytes(x ^ 0x36 for x in k) + mensaje).digest()
+    return binascii.hexlify(hashlib.sha256(bytes(x ^ 0x5c for x in k) + interior).digest())
+
+def iguales(a,b):
+    if len(a) != len(b):
+        return False
+    dif = 0
+    for x,y in zip(a,b):
+        dif |= x ^ y
+    return dif == 0
+
+def hex_valido(valor,n):
+    return len(valor) == n and all(x in b'0123456789abcdef' for x in valor)
+
+class Reto:
+    def __init__(self, clave, aleatorio=os.urandom):
+        if len(clave) != 32:
+            raise ValueError('Clave invalida')
+        self.clave = clave
+        self.aleatorio = aleatorio
+        self.nonce = None
+        self.inicio = None
+
+    def emitir(self, ahora):
+        self.nonce = binascii.hexlify(self.aleatorio(16))
+        self.inicio = ahora
+        return self.nonce
+
+    def invalidar(self):
+        self.nonce = None
+        self.inicio = None
+
+    def aceptar(self, datos, ahora, diferencia):
+        # ABRIR|nonce|id_visita (33 bytes)|firma; reto de un solo uso.
+        if len(datos) > 180 or self.nonce is None:
+            return None
+        partes = datos.split(b'|')
+        if len(partes) != 4:
+            return None
+        orden, nonce, visita, mac = partes
+        if orden not in (b'ABRIR',b'CERRAR') or nonce != self.nonce:
+            return None
+        if not 0 <= diferencia(ahora,self.inicio) <= 8000:
+            self.invalidar()
+            return None
+        if (len(visita) != 33 or visita[8:9] != b'T' or visita[15:16] != b'_'
+                or visita[22:23] != b'_' or not hex_valido(visita[:8],8)
+                or not hex_valido(visita[9:15],6) or not hex_valido(visita[16:22],6)
+                or not hex_valido(visita[23:],10)):
+            # Identificador real: 15 + 1 + 6 + 1 + 10 = 33 caracteres.
+            return None
+        if not iguales(firma(self.clave,b'|'.join(partes[:3])),mac):
+            return None
+        self.invalidar()
+        return orden,nonce,visita
