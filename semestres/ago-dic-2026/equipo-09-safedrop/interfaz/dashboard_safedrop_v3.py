@@ -291,9 +291,9 @@ def crear_handler(db, permitir_pases=False, permitir_diagnostico=False, modo_v42
     v2.HTML = (HTML.replace('__HABILITADO__', 'true' if permitir_pases else 'false')
                .replace('__DIAGNOSTICO__', 'true' if permitir_diagnostico else 'false')
                .replace('__DIAG_TOKEN__', token_diag)
-               .replace('__MODO_PASE__', 'V5.0 integrada' if modo_v50 else ('V4.2' if modo_v42 else 'Ensayo V4.1'))
-               .replace('__REVISION__', 'V5.0' if modo_v50 else 'V4.5')
-               .replace('__AVISO_MODO__', 'V5.0: apertura automática con pase V5 válido; prueba supervisada, mantener manos alejadas.' if modo_v50 else 'Modo de validación: la detección QR no abre el seguro.')
+               .replace('__MODO_PASE__', 'Recepción automática' if modo_v50 else ('V4.2' if modo_v42 else 'Ensayo V4.1'))
+               .replace('__REVISION__', '· Proyecto final' if modo_v50 else 'V4.5')
+               .replace('__AVISO_MODO__', 'Recepción automática con pase QR válido; prueba supervisada, mantener manos alejadas.' if modo_v50 else 'Modo de validación: la detección QR no abre el seguro.')
                .replace('__AVISO_PASES__', 'Estos pases pueden ordenar una apertura durante el modo integrado supervisado.' if modo_v50 else 'No abren el seguro ni son pases de producción.')
                .replace('__NOTA_EMISION__', 'Genera un pase V5 para apertura supervisada.' if modo_v50 else 'Genera un pase temporal para validar el flujo automático sin accionar el seguro.')
                .replace('__NOTA_VIGENCIA__', 'apertura supervisada V5' if modo_v50 else 'solo ensayo')
@@ -401,7 +401,7 @@ def main():
         parser.error('Usa el modo integrado del lanzador')
     db = conectar()
     with HTTPServer((HOST, PORT), crear_handler(db, args.pases_ensayo or args.pases_v42 or args.pases_v50, args.diagnostico_local, args.pases_v42, os.getenv('SAFEDROP_VISTA_TOKEN', ''), args.pases_v50)) as servidor:
-        print('SafeDrop Dashboard', 'V5.0 integrado' if args.pases_v50 else 'V4.5 sin apertura', ': http://127.0.0.1:8083/', flush=True)
+        print('SafeDrop Dashboard', 'integrado' if args.pases_v50 else 'sin apertura', ': http://127.0.0.1:8083/', flush=True)
         try:
             servidor.serve_forever()
         except KeyboardInterrupt:

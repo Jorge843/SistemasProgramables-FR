@@ -1,7 +1,7 @@
 # SafeDrop IA — Diagrama eléctrico de baja tensión
 
 **Equipo 09 · Sistemas Programables · ISC TecNM León · agosto-diciembre 2026**  
-**Firmware:** ESP32 control V5.0 y ESP32-S3 visión V3.7.  
+**Firmware:** ESP32 de control y ESP32-S3 de visión.  
 **Estado:** pines verificados en el código publicado y montaje funcional sin protoboard confirmado por el equipo el 28/11/2026. La distribución de cargadores, el ramal de 5 V, los valores de resistencias y la conexión del buzzer fueron confirmados; el esquema representa las conexiones nominales del circuito de control.
 
 ## 1. Alimentación y señales
@@ -17,7 +17,7 @@ flowchart LR
     F2["Samsung EP-TA200<br/>5 V / 2 A"]
     F3["Samsung EP-TA800<br/>5 V / 3 A"]
   end
-  subgraph C["Control · ESP32 V5.0"]
+  subgraph C["Control · ESP32"]
     ESP["ESP32<br/>USB · 3V3 · GND"]
     V5["Pin 5 V de ESP32<br/>PIR, HC-SR04 y relé"]
     V3["3V3"]
@@ -32,7 +32,7 @@ flowchart LR
     CEL["Celda de carga 5 kg"]
   end
   subgraph V["Visión independiente"]
-    CAM["ESP32-S3 V3.7"]
+    CAM["ESP32-S3"]
     OV["OV3660 · RGB565 320 × 240"]
   end
   subgraph S["Seguro"]
@@ -103,7 +103,7 @@ El equipo confirmó resistencias de 2 kΩ y 3 kΩ. La disposición prevista es R
 
 ## 3. Arquitectura de comunicación histórica V3 (no es cableado)
 
-Consultar [arquitectura actual V5](../docs/cierre_v51.md).
+Consultar [arquitectura actual](../docs/resultados.md).
 
 ```mermaid
 flowchart LR
@@ -130,8 +130,8 @@ Las mediciones independientes del orden físico del divisor, tensión de LDR/HX7
 
 ## Fuentes internas
 
-- [Firmware ESP32 V3.6](../firmware/main.py)
-- [Firmware ESP32-S3 V3.7](../firmware/cam/main.py)
+- [Firmware ESP32 definitivo](../firmware/main.py)
+- [Firmware ESP32-S3](../firmware/cam/main.py)
 - [Tabla HAL](tabla_hal.md) y [guía de construcción histórica](montaje_protoboard.md)
 - [Evidencias de construcción y montaje](../media/evidencias_montaje/README.md)
 - [Servidor y dashboard](../servidor/README.md)

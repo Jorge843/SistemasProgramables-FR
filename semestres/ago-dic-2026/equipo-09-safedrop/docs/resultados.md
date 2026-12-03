@@ -1,25 +1,25 @@
-# SafeDrop IA — Cierre documental V5.1
+# SafeDrop IA — Arquitectura y resultados
 
 Equipo 09 · Sistemas Programables · Instituto Tecnológico de León · 3 de diciembre de 2026.
 
 ## Alcance y versión
-La entrega V5.1 conserva sin cambios el código V5.0 de la revisión `1b0aa80c3929d790a2805cf28f93f5ae1d82a34c`. Se actualizan los documentos para distinguir el sistema final de los antecedentes V3 y V4.
+El proyecto final conserva el firmware y la lógica de recepción previamente comprobados. Los resultados corresponden a las pruebas del equipo del 3 de diciembre de 2026; la reorganización posterior no constituye una nueva validación física.
 
 ## Arquitectura vigente
 
 ```mermaid
 flowchart LR
-  E[ESP32 control V5.0] <-->|MQTT: sensores, reto y orden autenticada| M[Mosquitto]
+  E[ESP32 control] <-->|MQTT: sensores, reto y orden autenticada| M[Mosquitto]
   C[ESP32-S3 V3.7 / OV3660] <-->|MQTT: solicitudes y estado| M
   C -->|HTTP BMP| P[Python: capturas QR y YOLO]
   P <-->|MQTT| M
-  P <-->|Validar y consumir| Q[(SQLite: pases V5)]
+  P <-->|Validar y consumir| Q[(SQLite: pases integrados)]
   M --> F[Monitor Firebase]
   P --> L[Sesiones y evidencias locales]
   L --> S[Sincronizador de evidencias]
   F --> D[(Cloud Firestore)]
   S --> D
-  D --> U[Dashboard V5.0]
+  D --> U[Dashboard SafeDrop]
   U -->|Generar pase| Q
   P -->|Vista previa en RAM| U
   P --> R[Respaldo privado de QR autorizado]
@@ -43,7 +43,7 @@ El PIR inicia la visita y la cámara toma hasta cinco fotografías. Python detec
 La captura Inicio muestra 10 visitas, 50 imágenes, 0 visitas autorizadas y 9 depósitos en ventanas recientes diferentes; estos contadores no son totales históricos ni contradicen por sí solos las pruebas de autorización reportadas. La captura de Firestore muestra evidencia de almacenamiento JPEG en la colección existente de ensayo, no demuestra por sí sola un depósito V5. Las puntuaciones YOLO son confianza de inferencia, no exactitud estadística.
 
 ## Guía de entrega
-El código actual, las instrucciones y las versiones históricas permanecen en sus rutas. Usar [manual V5](integracion_v50.md), [esquema de control](../hardware/diagrama_electrico.md) y [reporte](reporte_final.md). El presupuesto de referencia se conserva en $1,183 MXN. Las imágenes de documentación se preparan sin credenciales, códigos QR ni rostros identificables. El video de una entrega completa no se recibió en el conjunto de fotografías finales.
+El código final y las instrucciones están organizados por función; las revisiones anteriores permanecen en Git. Usar [manual de instalación](manual_instalacion.md), [esquema de control](../hardware/diagrama_electrico.md) y [reporte](reporte_final.md). El presupuesto de referencia se conserva en $1,183 MXN. Las imágenes de documentación están incorporadas en media/evidencias_finales, con datos privados ocultos. El video de una entrega completa no se recibió en el conjunto de fotografías finales.
 
 ## Conclusión
 El equipo integró sensores, actuadores, dos microcontroladores, visión artificial, autorización temporal, comunicación MQTT y almacenamiento documental en un prototipo académico de recepción de paquetes. La solución final superó los problemas de captura, conectividad, control del servo y organización de registros mediante pruebas incrementales. Se alcanzó el objetivo funcional reportado sin introducir más componentes ni modificar el software validado durante el cierre documental.

@@ -1,6 +1,6 @@
 # ============================================
 # Proyecto: SafeDrop IA V4 (prueba independiente)
-# Archivo: prueba_visitas_v4.py
+# Archivo: captura_visitas.py
 # Objetivo: Capturar secuencias PIR/IA y reconocer QR sin autorizar.
 # Equipo: 09 - Alan Medina Rivas (23240436); Victor Hugo Ojeda Cabrera (23240390)
 # Materia: Sistemas Programables - ISC TecNM Leon
@@ -40,7 +40,7 @@ import re
 PIR = 'safedrop/sensores/pir'
 CMD = 'safedrop/camara/cmd'
 FOTO = 'safedrop/camara/ia'
-BASE = Path(__file__).resolve().parent / 'resultados_visitas_v4_local'
+BASE = Path(__file__).resolve().parents[1] / 'resultados_visitas_v4_local'
 MAX_FOTOS = 5
 MAX_VISITAS = 10  # limite de galeria; limite de ejecucion solo sin --continuo
 VENTANA_S = 100

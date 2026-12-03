@@ -14,11 +14,10 @@
 # HX711 integrado: tara al iniciar y peso en gramos por MQTT.
 # PIR + oscuridad -> rele: iluminacion de bajo voltaje durante las pruebas.
 # HC-SR04 -> evento de proximidad + pitido de buzzer.
-# MQTT -> SG90 ABRIR/CERRAR, rele ON/OFF/AUTO y buzzer ON/OFF.
+# MQTT -> SG90 con reto firmado V5; rele y buzzer conservan su interfaz.
 # HX711: usa la misma libreria hx711.py de la prueba unitaria exitosa.
-# El QR aun se valida en el servidor; este programa solo recibe
-# comandos. No publicar ABRIR basandose unicamente en un QR leido.
-print(">>> ARRANCANDO SAFEDROP INTEGRADO V3.6 <<<")
+# El QR se valida en el servidor. No se aceptan las ordenes ABRIR/CERRAR antiguas.
+print(">>> ARRANCANDO SAFEDROP INTEGRADO V5.0 <<<")
 import network
 import time
 import machine
@@ -26,6 +25,13 @@ import ubinascii
 from machine import Pin, PWM, ADC, time_pulse_us
 from umqtt.simple import MQTTClient, MQTTException
 from config import WIFI_SSID, WIFI_PASSWORD, BROKER_IP
+from seguro_v50 import Reto, firma, deposito_vigente
+try:
+    from config import SERVO_KEY_HEX
+    reto_servo = Reto(ubinascii.unhexlify(SERVO_KEY_HEX))
+except Exception:
+    reto_servo = None
+    print("Servo V5 deshabilitado: falta clave privada valida")
 
 # HX711: configuracion confirmada por la prueba unitaria del equipo.
 # Requiere en la ESP32 el MISMO hx711.py usado en esa prueba:
@@ -70,7 +76,10 @@ TOPICO_PESO_RAW = b"safedrop/sensores/peso_raw"
 TOPICO_PESO_G = b"safedrop/sensores/peso_g"
 TOPICO_RELE_CMD = b"safedrop/rele/cmd"
 TOPICO_BUZZER_CMD = b"safedrop/buzzer/cmd"
-TOPICO_PUERTA_CMD = b"safedrop/puerta/cmd"
+TOPICO_RETO = b"safedrop/v5/seguro/reto/solicitud"
+TOPICO_RETO_RESP = b"safedrop/v5/seguro/reto/respuesta"
+TOPICO_PUERTA_CMD = b"safedrop/v5/seguro/cmd"
+TOPICO_SERVO_ACK = b"safedrop/v5/seguro/ack"
 TOPICO_RELE_ESTADO = b"safedrop/estado/rele"
 TOPICO_PUERTA_ESTADO = b"safedrop/estado/puerta"
 TOPICO_OBJETO = b"safedrop/eventos/objeto"
@@ -96,8 +105,8 @@ OBJETO_LIBRE_CM = 18  # Histeresis: confirmar zona libre en montaje.
 LECTURAS_CONFIRMACION = 2
 
 # Pulsos comprobados en la prueba unitaria del servo.
-PULSO_CERRADO_US = 1500
-PULSO_ABIERTO_US = 2200
+PULSO_CERRADO_US = 1400
+PULSO_ABIERTO_US = 1600
 # Bloqueo del seguro (no mueve la puerta). Validar mecanismo sin manos cerca.
 TIEMPO_BLOQUEO_MS = 10000
 
@@ -119,6 +128,7 @@ paquete_confirmado = False
 peso_candidato = None
 muestras_paquete = 0
 inicio_bloqueo = None
+visita_entrega_v5 = None
 
 
 def conectar_wifi():
@@ -158,7 +168,10 @@ def conectar_mqtt():
         cliente = c  # Callback disponible durante la suscripcion.
         c.subscribe(TOPICO_RELE_CMD)
         c.subscribe(TOPICO_BUZZER_CMD)
-        c.subscribe(TOPICO_PUERTA_CMD)
+        if reto_servo:
+            reto_servo.invalidar()
+            c.subscribe(TOPICO_RETO)
+            c.subscribe(TOPICO_PUERTA_CMD)
         c.subscribe(TOPICO_QR)
         c.subscribe(TOPICO_PESO_CMD)
         return c
@@ -318,6 +331,8 @@ def referencia_apertura():
 
 def reiniciar_entrega():
     global base_entrega, paquete_confirmado, peso_candidato, muestras_paquete, inicio_bloqueo
+    global visita_entrega_v5
+    visita_entrega_v5 = None
     inicio_bloqueo = None
     base_entrega = None
     paquete_confirmado = False
@@ -345,10 +360,14 @@ def detectar_paquete(peso_g):
 
 
 def mover_servo(pulso_us):
-    if not 1000 <= pulso_us <= 2200:
-        raise ValueError("Pulso fuera del rango de prueba")
-    servo.duty_ns(pulso_us * 1000)
-    print("Servo:", pulso_us, "us")
+    if pulso_us not in (PULSO_CERRADO_US, PULSO_ABIERTO_US):
+        raise ValueError("Pulso fuera de calibracion")
+    try:
+        servo.duty_u16(int(pulso_us * 65535 / 20000))
+        time.sleep_ms(700)
+    finally:
+        servo.duty_u16(0)
+    print("Servo:", pulso_us, "us; PWM desactivado")
 
 
 def programar_bloqueo():
@@ -361,6 +380,12 @@ def revisar_bloqueo():
     global estado_puerta
     if inicio_bloqueo is None or estado_puerta != "ABIERTA" or not paquete_confirmado:
         return False
+    edad = None if ultimo_peso_ms is None else time.ticks_diff(time.ticks_ms(), ultimo_peso_ms)
+    if not deposito_vigente(base_entrega, peso_candidato, ultimo_peso, edad,
+                            PAQUETE_MIN_G, PAQUETE_ESTABILIDAD_G, REFERENCIA_MAX_EDAD_MS):
+        cancelar_bloqueo("PESO_NO_CONFIRMADO")
+        publicar(cliente, TOPICO_PAQUETE, "BLOQUEO_CANCELADO_PESO")
+        return False
     if time.ticks_diff(time.ticks_ms(), inicio_bloqueo) < TIEMPO_BLOQUEO_MS:
         return False
     # No confundir el seguro ordenado con la posicion fisica de la puerta.
@@ -371,15 +396,52 @@ def revisar_bloqueo():
     return True
 
 
-def cancelar_bloqueo():
+def cancelar_bloqueo(motivo="CONEXION"):
     global inicio_bloqueo
     if inicio_bloqueo is not None:
         inicio_bloqueo = None
-        print("Bloqueo automatico cancelado por error de conexion; usar CERRAR manual")
+        # No rearmar automaticamente ni volver a registrar el mismo deposito.
+        print("Bloqueo cancelado:", motivo, "; revisar seguro fisicamente")
 
 
 def recibir_mensaje(topico, mensaje):
-    global modo_rele, estado_puerta, tara_pendiente, base_entrega
+    global modo_rele, estado_puerta, tara_pendiente, base_entrega, visita_entrega_v5
+    # Los mensajes de actuacion son sensibles a mayusculas y no se imprimen.
+    if topico == TOPICO_RETO:
+        if reto_servo and mensaje == b'RETO':
+            cliente.publish(TOPICO_RETO_RESP, reto_servo.emitir(time.ticks_ms()))
+        return
+    if topico == TOPICO_PUERTA_CMD:
+        if not reto_servo:
+            return
+        aceptada = reto_servo.aceptar(mensaje, time.ticks_ms(), time.ticks_diff)
+        if aceptada is None:
+            return
+        orden, nonce, visita_id = aceptada
+        estado_ack = b'RECHAZADA'
+        if orden == b'ABRIR' and estado_puerta != "ABIERTA":
+            referencia = referencia_apertura()
+            if referencia is not None:
+                reiniciar_entrega()
+                base_entrega = referencia
+                visita_entrega_v5 = visita_id.decode('ascii')
+                mover_servo(PULSO_ABIERTO_US)
+                estado_puerta = "ABIERTA"
+                estado_ack = b'APERTURA_ORDENADA'
+            else:
+                estado_ack = b'SIN_REFERENCIA'
+        elif orden == b'ABRIR':
+            estado_ack = b'OCUPADA'
+        elif orden == b'CERRAR':
+            mover_servo(PULSO_CERRADO_US)
+            estado_puerta = "CERRADA"
+            reiniciar_entrega()
+            estado_ack = b'CIERRE_ORDENADO'
+        cuerpo = b'ACK|' + nonce + b'|' + visita_id + b'|' + estado_ack
+        # Confirmacion de ejecucion PWM, no de posicion fisica.
+        cliente.publish(TOPICO_SERVO_ACK, cuerpo + b'|' + firma(reto_servo.clave,cuerpo))
+        publicar(cliente, TOPICO_PUERTA_ESTADO, estado_puerta)
+        return
     mensaje = mensaje.strip().upper()
     print("MQTT RECIBIDO:", topico, mensaje)
     if topico == TOPICO_RELE_CMD:
@@ -409,33 +471,6 @@ def recibir_mensaje(topico, mensaje):
                 tara_pendiente = True
                 print("Tara solicitada: plataforma debe estar VACIA")
 
-    elif topico == TOPICO_PUERTA_CMD:
-        if mensaje == b"ABRIR":
-            nueva_apertura = estado_puerta != "ABIERTA"
-            if nueva_apertura:
-                referencia = referencia_apertura()
-                if referencia is None:
-                    print("Apertura rechazada: HX711 sin referencia reciente y estable")
-                    publicar(cliente, TOPICO_PESO_ESTADO, "APERTURA_RECHAZADA_SIN_REFERENCIA")
-                    return  # No desbloquear sin poder confirmar el futuro deposito.
-                reiniciar_entrega()
-                base_entrega = referencia
-                print("Peso base entrega:", base_entrega, "g")
-            mover_servo(PULSO_ABIERTO_US)
-            estado_puerta = "ABIERTA"
-            if not nueva_apertura and paquete_confirmado and inicio_bloqueo is not None:
-                # Una nueva orden ABRIR durante la espera concede otros 10 s.
-                programar_bloqueo()
-
-        elif mensaje == b"CERRAR":
-            mover_servo(PULSO_CERRADO_US)
-            estado_puerta = "CERRADA"
-            reiniciar_entrega()
-
-        else:
-            return
-
-        print("Puerta:", estado_puerta)
 
 
 def iniciar():
@@ -478,7 +513,7 @@ def iniciar():
                     ultimo_ping = time.ticks_ms()
                     print("MQTT conectado. SafeDrop integrado listo.")
                     print("Rele AUTO / Buzzer listo / Servo ABRIR-CERRAR")
-                    print("Servo espera orden MQTT: CERRAR=1500 us, ABRIR=2200 us")
+                    print("Servo V5: CERRAR=1400 us, ABRIR=1600 us; solo orden autenticada")
                     # Republicar los estados sin mover el servo ni repetir fotos.
                     estado_pir = pir.value()
                     publicar(cliente, TOPICO_PIR, estado_pir)
@@ -573,8 +608,8 @@ def iniciar():
                             if detectar_paquete(peso_g):
                                 # Referencia real usada por la deteccion de deposito.
                                 # Publicar datos antes del evento original, sin cambiarlo.
-                                detalle = ('{"peso_base_g":%.2f,"peso_total_g":%.2f}'
-                                           % (base_entrega, peso_g))
+                                detalle = ('{"peso_base_g":%.2f,"peso_total_g":%.2f,"visita_id":"%s"}'
+                                           % (base_entrega, peso_g, visita_entrega_v5 or ''))
                                 publicar(cliente, TOPICO_PAQUETE_DATOS, detalle)
                                 publicar(cliente, TOPICO_PAQUETE, "DEPOSITO_DETECTADO")
                                 print("Deposito detectado; aumento de peso:", round(peso_g - base_entrega, 1), "g")

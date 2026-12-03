@@ -1,6 +1,6 @@
-# V5.0 integrada — prueba supervisada
+# SafeDrop IA — Manual de instalación e integración
 
-La versión V4.5 se conserva como modo sin apertura. V5 utiliza pases SD-V50
+El modo de validación sin apertura se conserva como alternativa. La recepción automática utiliza pases SD-V50
 independientes, de un solo uso y 30 minutos; se almacenan por hash en
 SafeDrop_privado. El modo integrado requiere una red privada de prueba,
 supervisión presencial, autorización de las personas y manos fuera del
@@ -19,14 +19,14 @@ telemetría. No es un sistema de seguridad de producción.
    la línea SERVO_KEY_HEX al config.py privado de la ESP32 de control. No
    publicar la salida, la clave o config.py. No duplicar claves en Git.
 4. Desde Thonny, cargar firmware/seguro_v50.py como seguro_v50.py y
-   firmware/main_v50.py como main.py en la ESP32 de control. Mantener config.py,
+   firmware/main.py como main.py en la ESP32 de control. Mantener config.py,
    hx711.py y umqtt. La ESP32-S3 cámara no cambia. Con el servo sin alimentación,
-   comprobar que arranca V5 y MQTT/HX711 funcionan. Si hay error, no continuar.
+   comprobar que arranca SafeDrop y MQTT/HX711 funcionan. Si hay error, no continuar.
 5. Con alimentación desconectada, conectar SG90 a 5 V independiente y GND
    compartida; señal GPIO23. Cerrar el seguro físicamente, plataforma vacía
    durante tara. Probar diez ciclos supervisados; no forzar la puerta.
-6. Ejecutar INICIAR_SAFEDROP_V4.cmd, opción 5. Introducir IP de cámara y
-   confirmar INTEGRAR solo si las condiciones se cumplen. Generar un QR V5
+6. Ejecutar INICIAR_SAFEDROP.cmd, opción 5. Introducir IP de cámara y
+   confirmar INTEGRAR solo si las condiciones se cumplen. Generar un QR integrado
    nuevo y mostrarlo frente a cámara. El capturador consume el pase antes
    de enviar una orden. La ESP32 requiere una referencia de peso estable,
    un reto fresco y HMAC correcto; no acepta ABRIR/CERRAR del tópico anterior.
@@ -43,14 +43,12 @@ telemetría. No es un sistema de seguridad de producción.
    SG90 ya calibrado, con el programa principal detenido). No repetir
    orden ni dar por cerrada la puerta por el estado de software.
 9. Comprobar Firebase y Actividad, respaldo local y rechazo de QR reutilizado.
-   Los estados son órdenes, no mediciones de posición. V5 conserva el ID de
+   Los estados son órdenes, no mediciones de posición. El controlador conserva el ID de
    visita de la orden autenticada hasta el depósito, aunque ya finalicen las
    fotos. El monitor registra el vínculo informado por el controlador en la
    misma sesión; la telemetría no está autenticada extremo a extremo.
 
-No se modifica el firmware histórico main.py en Git; main_v50.py es la nueva
-versión que se copia como main.py en la placa. No conectar el SG90 nuevo
-al firmware histórico, pues usa pulsos diferentes. No se añadió sensor
+El archivo firmware/main.py es el programa definitivo que se copia como main.py en la placa. No instalar firmware histórico recuperado de Git, pues usa pulsos diferentes. No se añadió sensor
 magnético. La prueba de retención sin PWM fue reportada por el equipo.
 Validación reportada por el equipo el 3 de diciembre de 2026: firmware en MicroPython, apertura y cierre por QR, diez ciclos de recepción, rechazo de pases caducados y reutilizados, registro en Firebase, galería, respaldo privado y arranque autónomo. La captura de consola documenta 66 pruebas aprobadas en 2.863 s.
 

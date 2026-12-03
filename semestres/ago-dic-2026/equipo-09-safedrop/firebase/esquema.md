@@ -1,8 +1,8 @@
-# Cloud Firestore — SafeDrop IA V5.0
+# Cloud Firestore — SafeDrop IA
 
 ## Actualización vigente
 
-Las colecciones históricas de telemetría siguen activas. `visitas_v4_ensayo` y `evidencias_v4_ensayo` conservan sus nombres por compatibilidad y también reciben registros V5. Los documentos de visita incorporan `qr_autorizado_v50`, `actuacion` y, por foto, `resultado_qr_v50` y `actuacion_v50`. Las evidencias contienen JPEG como bytes, `visita_id`, hora y tamaño. `entregas` agrega `visita_id`, `asociacion_visita` (incluido VINCULO_CONTROLADOR_V5) y, cuando corresponde, cancelación de bloqueo. La imagen de QR autorizado se guarda solo localmente en la carpeta privada, no se sube a Firestore. Una imagen con QR no decodificado puede mostrarlo visualmente. No publicar pases, credenciales ni fotografías privadas.
+Las colecciones históricas de telemetría siguen activas. `visitas_v4_ensayo` y `evidencias_v4_ensayo` conservan sus nombres por compatibilidad y también reciben registros integrados. Los documentos de visita incorporan `qr_autorizado_v50`, `actuacion` y, por foto, `resultado_qr_v50` y `actuacion_v50`. Las evidencias contienen JPEG como bytes, `visita_id`, hora y tamaño. `entregas` agrega `visita_id`, `asociacion_visita` (incluido VINCULO_CONTROLADOR_V5) y, cuando corresponde, cancelación de bloqueo. La imagen de QR autorizado se guarda solo localmente en la carpeta privada, no se sube a Firestore. Una imagen con QR no decodificado puede mostrarlo visualmente. No publicar pases, credenciales ni fotografías privadas.
 
 ## Esquema histórico V3–V4
 

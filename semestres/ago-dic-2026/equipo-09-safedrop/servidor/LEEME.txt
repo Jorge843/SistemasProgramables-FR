@@ -1,31 +1,13 @@
-SAFEDROP IA V5.0 / V4.5 - EQUIPO 09
+SAFEDROP IA - PROYECTO FINAL - EQUIPO 09
 
-ARRANQUE ACTUAL
-1. Detener los cuatro programas de SafeDrop anteriores con Ctrl+C.
-2. Mantener Mosquitto y ambas ESP32 configuradas en la misma red.
-   Plataforma vacia durante la tara; mantener manos fuera del mecanismo.
-3. Abrir INICIAR_SAFEDROP_V4.cmd (doble clic).
-4. Elegir 5 para integracion V5 supervisada, solo tras configurar el firmware y la clave. Elegir 1 normal o 2 rapido para validacion sin apertura (servo desconectado).
-   Introducir IP actual de camara y confirmar condiciones de prueba.
-5. Revisar cuatro ventanas: monitor, captura, sincronizacion y dashboard.
-   Panel: http://127.0.0.1:8083/
-   Verificar MQTT, Firebase y lecturas recientes.
-6. Para detener, Ctrl+C en cada ventana y cerrarla.
-   El broker permanece activo.
+Abrir INICIAR_SAFEDROP.cmd.
+5: recepcion automatica supervisada.
+3: pruebas automatizadas.
+1/2: validacion sin apertura.
+4: evidencias privadas.
 
-Opcion 3: pruebas automatizadas sin hardware.
-Opcion 4: carpeta de evidencias QR locales (si existe).
-Con argumentos se omite el menu, por ejemplo:
-  .\INICIAR_SAFEDROP_V4.cmd -Rapido
-
-Credenciales privadas:
-  %USERPROFILE%\SafeDrop_privado\firebase_key.json
-No subir credenciales, pases, fotografias ni exportaciones a Git.
-El arranque anterior INICIAR_SAFEDROP.cmd es historico V3.
-No ejecutar los dos arranques simultaneamente.
-Manual actual: ..\docs\integracion_v50.md
-Opciones 1 y 2: validacion sin apertura.
-Opcion 5: V5 integrada, requiere firmware main_v50.py, seguro_v50.py,
-clave privada compartida y red privada de prueba. Solo supervision presencial.
-Consultar ..\docs\integracion_v50.md antes de conectar y accionar el SG90.
-La camara no requiere cambios. Cierre fisico no medido.
+Introducir IP actual de camara. Mantener plataforma vacia durante tara.
+Panel: http://127.0.0.1:8083/
+Detener con Ctrl+C en las cuatro ventanas.
+No publicar credenciales, claves ni pases QR.
+Manual: ..\docs\manual_instalacion.md

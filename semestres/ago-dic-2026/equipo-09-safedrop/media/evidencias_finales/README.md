@@ -1,8 +1,8 @@
-# Evidencias finales SafeDrop IA V5.0
+# Evidencias finales SafeDrop IA
 
-Conjunto entregado por el equipo el 3 de diciembre de 2026. Las imágenes se organizan en montaje, dashboard y pruebas. Los archivos binarios se incorporan por separado desde el paquete local revisado para privacidad. Este índice no afirma que los JPG ya estén presentes.
+Conjunto entregado por el equipo el 3 de diciembre de 2026. Las imágenes se organizan en montaje, dashboard y pruebas. Las trece imágenes se encuentran en las carpetas indicadas.
 
-| Archivo previsto | Contenido |
+| Archivo | Contenido |
 |---|---|
 | montaje/01-fachada.jpg | Vista frontal del prototipo |
 | montaje/02-techo.jpg | Vista superior e iluminación |

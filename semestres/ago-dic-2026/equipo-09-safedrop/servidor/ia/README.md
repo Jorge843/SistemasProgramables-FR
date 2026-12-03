@@ -1,3 +1,3 @@
-# Inteligencia artificial
+# Inteligencia artificial y captura de visitas
 
-La implementación del servidor integrado está en [servidor_safedrop_ia.py](servidor_safedrop_ia.py). Se inicia desde `servidor/servidor_safedrop_ia.py` o `servidor/mqtt_bridge.py`, nunca ambos. El arranque automático usa la primera ruta. YOLO11n preentrenado (clase person, confianza 0.25), CPU, OpenCV. El peso `yolo11n.pt` se descarga localmente y no se versiona. Las evidencias se guardan en `servidor/resultados_ia_local/`. La autorización QR sigue siendo independiente de IA.
+[captura_visitas.py](captura_visitas.py) contiene el flujo MQTT/HTTP, detección YOLO11n preentrenada y lectura QR con OpenCV/ZBar. Se inicia mediante ../mqtt_bridge.py desde el lanzador principal. Los datos locales mantienen sus rutas anteriores en servidor/resultados_visitas_v4_local/; no se versionan. El modelo yolo11n.pt se descarga localmente. No ejecutar manualmente otra instancia de captura.

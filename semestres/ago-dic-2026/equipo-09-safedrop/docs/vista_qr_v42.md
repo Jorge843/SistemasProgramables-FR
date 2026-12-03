@@ -1,7 +1,0 @@
-# Vista QR local V4.2.1
-
-Abrir INICIAR_SAFEDROP_V4.cmd después de detener los cuatro servicios anteriores. La pestaña Cámara QR aparece en el dashboard de la PC del prototipo, no en la PC de consulta. Al entrar en la sección se solicitan imágenes automáticamente. Pausar o salir de la sección detiene la demanda (caduca en 8 s). No se envían órdenes de apertura.
-
-Cuando no hay visita, el capturador consulta /vista.bmp (96x72) de forma secuencial; durante una visita no consulta esa ruta, sino que reutiliza la foto 320x240 obtenida por el flujo automático. No es video continuo y la frecuencia depende de la red y del procesamiento. El recuadro es orientativo, no recorta la lectura QR. La vista previa se mantiene en memoria, no en archivos ni Firebase. El flujo normal de evidencias sigue igual. Solo capturas consentidas y pases de prueba. El servicio auxiliar escucha únicamente en 127.0.0.1:8084 con token de sesión. No abrir ese puerto a la red.
-
-Pruebas: desde servidor ejecutar .venv_ia/Scripts/python.exe -m unittest test_qr_v4_ensayo test_evidencias_firebase_v4 test_v4_1 test_qr_v42 test_vista_qr_v42 -v. Comprobar la guía con el prototipo, pausar/reanudar, presentar QR dentro del recuadro, confirmar AUTORIZADO_V42_SIN_APERTURA y verificar que continúan las evidencias. En una visita nueva, comprobar YA_UTILIZADO. No usar otra pestaña de la cámara a la vez. La vista de baja resolución y los tiempos de captura pueden variar; si no llega una imagen reciente, se oculta en vez de mostrar una imagen antigua como actual.

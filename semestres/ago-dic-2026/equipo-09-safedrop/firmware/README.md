@@ -1,11 +1,10 @@
-# Firmware SafeDrop IA — V5.0
+# Firmware SafeDrop IA
 
-- [main_v50.py](main_v50.py): copiar como `main.py` en la ESP32 de control.
-- [seguro_v50.py](seguro_v50.py): copiar con el mismo nombre a la raíz de esa placa.
-- Conservar `config.py` privado con SERVO_KEY_HEX y el driver HX711 y umqtt. La clave se configura una vez en la PC del prototipo.
-- [cam/main.py](cam/main.py): firmware V3.7 de la ESP32-S3; no requiere cambios para V5.
-- [hal/](hal/): driver, configuración de ejemplo y pruebas individuales.
+- [main.py](main.py): programa definitivo de la ESP32 de control.
+- [seguro_v50.py](seguro_v50.py): módulo del protocolo autenticado; copiar sin cambiar su nombre.
+- [hal/hx711.py](hal/hx711.py): driver de peso.
+- [hal/config.example.py](hal/config.example.py): plantilla privada, copiar como config.py y completar la clave compartida.
+- [cam/main.py](cam/main.py): firmware de la cámara ESP32-S3. No requiere actualización.
+- [hal/pruebas/](hal/pruebas/): pruebas individuales; ejecutar con el programa integrado detenido.
 
-GPIO23, PWM 50 Hz, 1600 µs apertura, 1400 µs cierre, 700 ms; PWM a cero. Consultar [manual V5](../docs/integracion_v50.md). Desalimentar el servo al actualizar.
-
-[main.py](main.py) del repositorio es V3.6 **histórico**, con pulsos diferentes; no instalarlo en el mecanismo final. No ejecutar pruebas individuales con el firmware integrado en marcha.
+El firmware definitivo es idéntico al previamente validado por el equipo. Si ya está instalado, no es necesario volver a cargarlo. GPIO23, PWM 50 Hz, 1600 µs apertura y 1400 µs cierre, 700 ms y PWM a cero; fuente 5 V independiente y tierra común. Ver [manual de instalación](../docs/manual_instalacion.md) y [tabla HAL](../hardware/tabla_hal.md).

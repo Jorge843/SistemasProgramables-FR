@@ -4,7 +4,7 @@ Objetivo: proporcionar vista previa, capturas QR e IA independientes. Integrante
 
 1. Mantener MicroPython compatible con camera (Camera, PixelFormat, FrameSize).
 2. Copiar config.example.py como config.py privado con Wi-Fi, IP del broker y MQTT_USER/MQTT_PASS.
-3. Copiar `main.py` V3.7 a la raíz de la placa para arranque automático. Abrir la IP impresa por la cámara.
+3. Copiar `main.py` definitivo a la raíz de la placa para arranque automático. Abrir la IP impresa por la cámara.
 
 Vista previa HTTP /vista.bmp a 96x72 RGB888 (20790 bytes), sin publicar autorización. Foto QR 320x240 RGB565 convertida a BMP 24 bits (230454 bytes), ruta /foto.bmp. FOTO o botón Tomar fotografía QR publica safedrop/camara/foto. IA:<identificador> guarda ultima_ia.bmp a 320x240 y publica safedrop/camara/ia con URL /ia/<identificador>.bmp. La foto IA no sobrescribe la foto QR ni consume pases. Se eliminó la tercera captura de apertura. Cada archivo conserva únicamente la última imagen de su tipo. La página permite pausar la vista previa antes de tomar QR. PING cada 20 s, reconexión MQTT y ahorro de energía Wi-Fi desactivado.
 

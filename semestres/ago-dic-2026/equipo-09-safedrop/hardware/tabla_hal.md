@@ -1,4 +1,4 @@
-# SafeDrop — Tabla HAL (equipo 09) · V5.0
+# SafeDrop — Tabla HAL (equipo 09)
 
 **Integrantes:** Alan Medina Rivas (23240436) · Victor Hugo Ojeda Cabrera (23240390)
 
@@ -13,7 +13,7 @@ definidos. El equipo reportó 6/6 pruebas IA, 11/11 de entrega con IA y 7/7 de b
 | 2 | LDR LM393 (AO) | Sensor | GPIO34 (ADC1) | `safedrop/sensores/ldr` | — | Probado individualmente por MQTT |
 | 3 | HC-SR04 | Sensor | GPIO18 TRIG / GPIO19 ECHO con divisor | `safedrop/sensores/distancia` | — | Probado individualmente por MQTT |
 | 4 | Relé 5 V 2 canales (canal 1) | Actuador iluminación | GPIO26 IN1 | `safedrop/estado/rele` | `safedrop/rele/cmd` | MQTT y modo AUTO reportados; alimentación desde pin 5 V |
-| 5 | Servo SG90 | Actuador cerradura | GPIO23 PWM | `safedrop/estado/puerta` | `safedrop/v5/seguro/cmd` | Orden autenticada HMAC V5; apertura y cierre probados |
+| 5 | Servo SG90 | Actuador cerradura | GPIO23 PWM | `safedrop/estado/puerta` | `safedrop/v5/seguro/cmd` | Orden autenticada HMAC; apertura y cierre probados |
 | 6 | Buzzer activo 3.3 V | Actuador aviso | GPIO25 | `safedrop/eventos/objeto` (evento del sistema) | `safedrop/buzzer/cmd` | Directo GPIO25/GND, consumo no caracterizado |
 | 7 | Iluminación | Carga del relé | Sin GPIO directo; se conmuta por relé | — | — | Circuito de potencia fuera del esquema de control |
 | 8 | ESP32-S3 + OV3660 | Visión, MCU separado | No comparte GPIO con ESP32 de control | `safedrop/camara/foto`, `safedrop/camara/ia` | `safedrop/camara/cmd` | MQTT/HTTP, QR e IA integrados |
@@ -48,9 +48,9 @@ La tabla HAL describe exclusivamente el circuito de control de baja tensión. El
 - HC-SR04 cerca de objeto nuevo (≤17 cm tras 2 lecturas; zona libre ≥18 cm)
   → buzzer de 500 ms y evento MQTT.
 - Relé admite `AUTO`, `ON`, `OFF`.
-- Servo V5 exige orden autenticada y reto fresco; no acepta órdenes antiguas ABRIR/CERRAR.
+- El servo exige orden autenticada y reto fresco; no acepta órdenes antiguas ABRIR/CERRAR.
 - Buzzer admite `ON`, `OFF`, `OBJETO`, `AUTORIZADO`, `RECHAZADO`, `PAQUETE` y `PERSONA` (cuatro pitidos de 80 ms por IA).
-- HX711: habilitado en V3.6, publica cuentas RAW y gramos estimados, con tara inicial y factor provisional 385.56 cuentas/g. Requiere referencia reciente y estable antes de ABRIR.
+- HX711: habilitado, publica cuentas RAW y gramos estimados, con tara inicial y factor provisional 385.56 cuentas/g. Requiere referencia reciente y estable antes de ABRIR.
 
 Los umbrales LDR 3000/2500 y distancias 17/18 cm son
 valores iniciales para calibración. No existe actualmente un sensor
@@ -58,29 +58,11 @@ que confirme que la puerta alcanzó el ángulo ordenado.
 
 ## Resultados y alcance de la integración
 
-- El equipo confirmó las pruebas de sensores, actuadores, alimentación independiente, montaje sin protoboard y flujo QR, IA, depósito, bloqueo, Firebase y Dashboard V2.
+- El equipo confirmó las pruebas de sensores, actuadores, alimentación independiente, montaje sin protoboard y flujo QR, IA, depósito, bloqueo, Firebase y dashboard.
 - La tabla representa los pines del firmware y la alimentación nominal. No documenta mediciones del orden físico del divisor, tensión de LDR/HX711, consumo de buzzer ni corriente del ramal 5 V.
 - Las pruebas reportadas no constituyen una evaluación de estabilidad prolongada o exactitud de peso en toda la escala.
 
 Consultar [diagrama eléctrico](diagrama_electrico.md) y [esquema electrónico](esquematico_control.svg).
-
-## Actualizacion de integracion reportada — antecedente V3 (no usar para V5)
-
-- HX711: los topicos `safedrop/sensores/peso_raw` y `safedrop/sensores/peso_g` publican lecturas; factor provisional 385.56 cuentas/g.
-- Camara S3: `safedrop/camara/cmd` (FOTO / IA:<identificador>), `safedrop/camara/estado` y `safedrop/camara/foto` (URL BMP).
-- Servo: `safedrop/puerta/cmd` (ABRIR/CERRAR) no solicita fotografía al abrir; bloqueo automático 10 s tras depósito confirmado. La puerta se cierra manualmente.
-- Puente Python: tiene validador QR previo a ABRIR, probado de extremo a extremo con QR válido y reutilizado.
-- Para la demostración, preferir iluminación de bajo voltaje.
-
-- Buzzer: patrones OBJETO, AUTORIZADO, RECHAZADO, PAQUETE y PERSONA. Evento de depósito probado según el equipo; tara manual y calibración de peso se consideran estimaciones de referencia.
-
-- IA: PIR → captura independiente de la ESP32-S3 → YOLO11n en PC → `safedrop/ia/resultado` → aviso PERSONA por MQTT. No modifica la autorización QR.
-
-- Seguro SG90: El SG90 acciona únicamente el seguro (no mueve la puerta). Después del depósito confirmado por HX711 y del pitido largo, espera 10 s y ordena bajar el seguro. Sin depósito, permanece desbloqueado. El comando CERRAR manual cancela la espera; si se detecta error de conexión/E/S durante la espera, se cancela el bloqueo automático y se requiere CERRAR manual. El equipo confirmó que puede cerrar manualmente la puerta incluso con el seguro abajo y que queda bloqueada. Sin sensor de posición, el sistema no verifica electrónicamente que la puerta esté cerrada ni que el seguro haya encajado.
-
-- V3.5: PIR periódico y `safedrop/eventos/paquete_datos` con peso_base_g y peso_total_g. El monitor V3 registra ambos y estima el peso individual; no cambia el control físico.
-
-- V3.6: referencia de peso reciente y estable antes de permitir ABRIR; tolerancia negativa provisional hasta -15 g, sin recortar a cero.
 
 ## Unidades y rangos operativos
 
@@ -92,7 +74,7 @@ Consultar [diagrama eléctrico](diagrama_electrico.md) y [esquema electrónico](
 | HX711 | cuentas RAW y g estimados | -15 a 5000 g admitidos por el filtro; incremento mínimo 20 g |
 | Relé | Estado digital | 0 / 1 (activo LOW) |
 | Buzzer | ms | 80, 150, 500 o 1000 por pulso según evento |
-| SG90 | µs de PWM | 1500 cierre / 2200 apertura; 50 Hz |
+| SG90 | µs de PWM | 1400 cierre / 1600 apertura; 50 Hz, 700 ms y PWM a cero |
 | Cámara | BMP 24 bits | 320 × 240; vista previa 96 × 72 |
 
 Valores nominales de configuración. La tabla distingue los estados ordenados de mediciones físicas.
