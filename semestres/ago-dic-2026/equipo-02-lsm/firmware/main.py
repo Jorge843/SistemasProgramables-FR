@@ -1,3 +1,10 @@
+# ============================================
+# Proyecto:  Mano Robotica LSM
+# Archivo:   main.py
+# Objetivo:  codigo principal de la mano
+# Equipo:    Mayra NAyelli González Hernández 23240399
+# Materia:   Sistemas Programables — ISC TecNM León
+# Semestre:  ago-dic-2026
 # =============================================================================
 # PROYECTO: Mano Robótica - Portal Wi-Fi Siempre Disponible (AP+STA) + MQTT
 # Pines Servos: Pulgar (13), Índice (26), Medio (27), Anular (14), Meñique (12)
