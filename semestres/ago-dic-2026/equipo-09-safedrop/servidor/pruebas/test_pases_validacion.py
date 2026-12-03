@@ -5,7 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from pathlib import Path
 from qr_autorizacion_http import conectar_bd
-from qr_v42 import crear_pase_v42, evaluar_v42, huella
+from qr_validacion import crear_pase_v42, evaluar_v42, huella
 
 class QRV42Test(unittest.TestCase):
     def setUp(self):

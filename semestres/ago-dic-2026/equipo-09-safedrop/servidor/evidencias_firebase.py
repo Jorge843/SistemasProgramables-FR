@@ -1,6 +1,6 @@
 # ============================================
 # Proyecto: SafeDrop IA V4
-# Archivo: evidencias_firebase_v4.py
+# Archivo: evidencias_firebase.py
 # Objetivo: Sincronizar evidencias de ensayo y consultar galeria privada.
 # Equipo: 09 - Alan Medina Rivas (23240436); Victor Hugo Ojeda Cabrera (23240390)
 # Materia: Sistemas Programables - ISC TecNM Leon
@@ -26,11 +26,11 @@ FOTOS = 'evidencias_v4_ensayo'
 RUN = r'[0-9]{8}T[0-9]{6}_[0-9a-f]{6}'
 VISITA = r'[0-9a-f]{10}'
 FOTO_ID = RUN + '_' + VISITA + r'_0[1-5]'
-from qr_v4_ensayo import RESULTADOS
-from qr_v42 import RESULTADOS_V42
-from qr_v50 import RESULTADOS_V50
-from control_servo_v50 import ESTADOS
-from rendimiento_v44 import MAX_JPG
+from qr_ensayo import RESULTADOS
+from qr_validacion import RESULTADOS_V42
+from autorizacion_qr import RESULTADOS_V50
+from control_servo import ESTADOS
+from rendimiento import MAX_JPG
 INTERVALO_SUBIDA = 5
 INTERVALO_GALERIA = 20
 

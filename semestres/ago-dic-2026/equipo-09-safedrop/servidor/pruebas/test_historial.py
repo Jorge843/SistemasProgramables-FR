@@ -2,8 +2,8 @@
 import tempfile
 import unittest
 from pathlib import Path
-from historial_v43 import guardar_autorizacion, escribir_contexto, limpiar_contexto, visita_activa
-from monitor_firebase_v3 import Monitor, PAQUETE, SEGURO
+from historial import guardar_autorizacion, escribir_contexto, limpiar_contexto, visita_activa
+from monitor_firebase import Monitor, PAQUETE, SEGURO
 
 class HistorialTest(unittest.TestCase):
     def setUp(self):
@@ -35,7 +35,7 @@ class HistorialTest(unittest.TestCase):
     def test_deposito_vinculado_sin_confirmar_cierre(self):
         from unittest.mock import patch
         m = Monitor(self.run)
-        with patch('monitor_firebase_v3.visita_activa', return_value=self.run+'_'+self.vid):
+        with patch('monitor_firebase.visita_activa', return_value=self.run+'_'+self.vid):
             m.mensaje(PAQUETE,'DEPOSITO_DETECTADO',ahora=150)
         _,_,d = m.cola[-1]
         self.assertEqual(d['visita_id'],self.run+'_'+self.vid)

@@ -4,10 +4,10 @@ import unittest
 from pathlib import Path
 import hmac
 import hashlib
-from qr_v50 import crear_pase_v50, evaluar_v50
-from control_servo_v50 import firma, validar_ack
+from autorizacion_qr import crear_pase_v50, evaluar_v50
+from control_servo import firma, validar_ack
 
-p=Path(__file__).resolve().parents[2]/'firmware'/'seguro_v50.py'
+p=Path(__file__).resolve().parents[2]/'firmware'/'seguro.py'
 spec=importlib.util.spec_from_file_location('protocolo_esp',p)
 esp=importlib.util.module_from_spec(spec)
 spec.loader.exec_module(esp)
@@ -45,7 +45,7 @@ class SeguroTest(unittest.TestCase):
             self.assertEqual(evaluar_v50([p],False,db,101),'AUTORIZADO_V50')
             self.assertEqual(evaluar_v50([p],False,db,101),'YA_UTILIZADO')
     def test_deposito_vinculado_por_controlador(self):
-        from monitor_firebase_v3 import Monitor, SEGURO, PAQUETE, PAQUETE_DATOS
+        from monitor_firebase import Monitor, SEGURO, PAQUETE, PAQUETE_DATOS
         m=Monitor('20261202T120000_abcdef')
         m.mensaje(SEGURO,'ABIERTA',ahora=100)
         m.mensaje(PAQUETE_DATOS,'{"peso_base_g":-13,"peso_total_g":190,"visita_id":"20261202T120000_abcdef_0123456789"}',ahora=130)
@@ -73,7 +73,7 @@ class SeguroTest(unittest.TestCase):
         self.assertFalse(esp.deposito_vigente(0,100,100,-1))
 
     def test_cancelacion_registrada_en_misma_entrega(self):
-        from monitor_firebase_v3 import Monitor, SEGURO, PAQUETE
+        from monitor_firebase import Monitor, SEGURO, PAQUETE
         m=Monitor()
         m.mensaje(SEGURO,'ABIERTA',ahora=100)
         m.mensaje(PAQUETE,'DEPOSITO_DETECTADO',ahora=101)
@@ -89,13 +89,13 @@ class SeguroTest(unittest.TestCase):
         self.assertEqual(m.cola[-1][2]['estado'],'BLOQUEO_ORDENADO')
 
     def test_cancelacion_sin_entrega_no_crea_registro(self):
-        from monitor_firebase_v3 import Monitor, PAQUETE
+        from monitor_firebase import Monitor, PAQUETE
         m=Monitor()
         m.mensaje(PAQUETE,'BLOQUEO_CANCELADO_PESO',ahora=100)
         self.assertFalse(m.cola)
 
     def test_cancelacion_en_actividad(self):
-        from actividad_v45 import resumen_actividad
+        from actividad import resumen_actividad
         r=resumen_actividad({'datos':[]},{'datos':[{
             'estado':'BLOQUEO_CANCELADO','fecha_pc':'2026-12-02T12:00:00Z',
             'fecha_cancelacion_pc':'2026-12-02T12:00:05Z','motivo_cancelacion':'PESO_NO_CONFIRMADO'}]})

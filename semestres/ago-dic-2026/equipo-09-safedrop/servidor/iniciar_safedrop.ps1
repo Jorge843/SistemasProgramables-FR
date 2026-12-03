@@ -22,17 +22,17 @@ if ($Proceso) {
         throw 'Inicia mediante INICIAR_SAFEDROP.cmd.'
     }
     switch ($Proceso) {
-        'monitor' { & $python -u '.\monitor_firebase_v3.py' }
+        'monitor' { & $python -u '.\monitor_firebase.py' }
         'captura' {
             $tam = if ($Rapido) { 416 } else { 640 }
             $modo = if ($Integrado) { '--qr-v50' } else { '--qr-v42' }
             & $python -u '.\mqtt_bridge.py' --camara $CamaraIP $modo --continuo --sesion $Sesion --imgsz $tam
         }
-        'sincronizacion' { & $python -u '.\evidencias_firebase_v4.py' subir --sesion $Sesion --consentimiento }
+        'sincronizacion' { & $python -u '.\evidencias_firebase.py' subir --sesion $Sesion --consentimiento }
         'dashboard' {
             $opciones = @(if ($Integrado) { '--pases-v50' } else { '--pases-v42' })
             if (-not $SinDiagnostico) { $opciones += '--diagnostico-local' }
-            & $python -u '..\interfaz\dashboard_safedrop_v3.py' @opciones
+            & $python -u '..\interfaz\dashboard.py' @opciones
         }
     }
     Write-Host "Proceso terminado (codigo $LASTEXITCODE). Cierra esta ventana." -ForegroundColor Yellow
@@ -61,7 +61,7 @@ try {
         $ip.ToString() -ne $CamaraIP -or [Net.IPAddress]::IsLoopback($ip) -or $CamaraIP -eq '0.0.0.0') {
         throw 'Introduce una IPv4 valida de la camara.'
     }
-    $patron = '(?i)(?:^|[\\/\s"])(?:monitor_firebase(?:_v\d+)?|servidor_safedrop_ia|mqtt_bridge|servidor_ia_qr|puente_camara_http|dashboard_safedrop(?:_v\d+)?|prueba_visitas_v4|evidencias_firebase_v4)[.]py(?:[\s"]|$)'
+    $patron = '(?i)(?:^|[\\/\s"])(?:monitor_firebase(?:_v\d+)?|servidor_safedrop_ia|mqtt_bridge|servidor_ia_qr|puente_camara_http|dashboard_safedrop(?:_v\d+)?|dashboard|prueba_visitas_v4|evidencias_firebase(?:_v\d+)?)[.]py(?:[\s"]|$)'
     $existentes = @(Get-CimInstance Win32_Process -Filter "Name='python.exe' OR Name='pythonw.exe' OR Name='py.exe'" |
         Where-Object { $_.CommandLine -and $_.CommandLine -match $patron })
     if ($existentes.Count -gt 0) {
@@ -71,9 +71,9 @@ try {
     foreach ($puerto in @(8080,8081,8082,8083,8084)) {
         if (Test-Puerto '127.0.0.1' $puerto) { throw "Puerto $puerto ocupado. Cierra el servicio anterior." }
     }
-    foreach ($archivo in @('.venv_ia\Scripts\python.exe','monitor_firebase_v3.py',
-            'mqtt_bridge.py','ia\captura_visitas.py','evidencias_firebase_v4.py','qr_v42.py','vista_qr_v42.py','historial_v43.py','rendimiento_v44.py','actividad_v45.py','qr_v50.py','control_servo_v50.py',
-            '..\interfaz\dashboard_safedrop_v3.py','yolo11n.pt')) {
+    foreach ($archivo in @('.venv_ia\Scripts\python.exe','monitor_firebase.py',
+            'mqtt_bridge.py','ia\captura_visitas.py','evidencias_firebase.py','qr_ensayo.py','qr_autorizacion_http.py','qr_validacion.py','vista_qr.py','historial.py','rendimiento.py','actividad.py','autorizacion_qr.py','control_servo.py',
+            '..\interfaz\dashboard.py','..\interfaz\dashboard_base.py','yolo11n.pt')) {
         if (-not (Test-Path -LiteralPath (Join-Path $base $archivo) -PathType Leaf)) { throw "Falta $archivo" }
     }
     if (-not (Test-Path -LiteralPath $Credenciales -PathType Leaf)) { throw 'No se encontro firebase_key.json en SafeDrop_privado.' }
@@ -85,7 +85,7 @@ try {
     $env:SAFEDROP_BROKER_IP = '127.0.0.1'
     $env:SAFEDROP_CAMARA_IP = $CamaraIP
     $env:PYTHONUNBUFFERED = '1'
-    & $python -c "import cv2, numpy, requests, qrcode, firebase_admin; import paho.mqtt.client as m; from pyzbar.pyzbar import decode; from ultralytics import YOLO; from qr_v42 import evaluar_v42; assert hasattr(m,'CallbackAPIVersion'); print('Dependencias OK')"
+    & $python -c "import cv2, numpy, requests, qrcode, firebase_admin; import paho.mqtt.client as m; from pyzbar.pyzbar import decode; from ultralytics import YOLO; from qr_validacion import evaluar_v42; assert hasattr(m,'CallbackAPIVersion'); print('Dependencias OK')"
     if ($LASTEXITCODE -ne 0) { throw 'Revisa las dependencias del entorno .venv_ia.' }
     if (-not (Test-Puerto '127.0.0.1' 1883)) {
         $servicio = Get-Service -Name mosquitto -ErrorAction SilentlyContinue
@@ -99,7 +99,7 @@ try {
     Write-Host '[OK] Credenciales, dependencias y puertos.' -ForegroundColor Green
     $env:SAFEDROP_V50 = 'NO'
     if ($Integrado) {
-        & $python -c "from control_servo_v50 import cargar_clave; cargar_clave(); print('Clave local disponible')"
+        & $python -c "from control_servo import cargar_clave; cargar_clave(); print('Clave local disponible')"
         if ($LASTEXITCODE -ne 0) { throw 'Configura la clave privada primero.' }
         Write-Host 'MODO INTEGRADO: el servo puede moverse. Solo red privada de prueba y supervision presencial. Puerta cerrada, plataforma vacia, manos fuera del mecanismo.' -ForegroundColor Yellow
         if ((Read-Host 'Confirma consentimiento, firmware definitivo, red privada y supervision (escribe INTEGRAR)') -ne 'INTEGRAR') { throw 'Arranque cancelado.' }

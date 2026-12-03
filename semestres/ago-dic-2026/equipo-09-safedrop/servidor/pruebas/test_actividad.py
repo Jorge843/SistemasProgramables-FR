@@ -1,6 +1,6 @@
 """Pruebas V4.5 de indicadores y actividad, sin Firebase ni hardware."""
 import unittest
-from actividad_v45 import resumen_actividad
+from actividad import resumen_actividad
 
 def bloque(datos, error=None):
     return {'datos': datos, 'error': error}

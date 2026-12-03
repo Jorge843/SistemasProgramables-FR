@@ -1,2 +1,0 @@
-# Alias compatible de instalacion del entorno completo.
--r requirements.txt

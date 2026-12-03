@@ -19,7 +19,7 @@ SafeDrop IA es un buzón inteligente que permite recibir paquetes mediante pases
 
 1. Consultar el [manual de instalación](docs/manual_instalacion.md) y mantener las credenciales privadas fuera del repositorio.
 2. Encender ambas ESP32 con la plataforma vacía para la tara.
-3. Abrir **`servidor/INICIAR_SAFEDROP.cmd`**. Opción 5: recepción automática supervisada; opción 3: pruebas; opciones 1/2: validación sin apertura; opción 4: evidencias privadas.
+3. Abrir **`servidor/INICIAR_SAFEDROP.cmd`**. Opción 1: recepción automática supervisada; opción 2: pruebas; opción 3: evidencias privadas.
 4. Introducir la IP de la cámara. Abrir http://127.0.0.1:8083/.
 
 Usar red privada de prueba y supervisión presencial. El estado del seguro corresponde a la orden emitida, no a medición física. No publicar credenciales ni fotografías privadas.
@@ -44,4 +44,4 @@ Usar red privada de prueba y supervisión presencial. El estado del seguro corre
 - [Arquitectura y resultados](docs/resultados.md)
 - [Guion de exposición](docs/guion_video.md)
 
-Los nombres internos de protocolo, archivos auxiliares, claves, colecciones y bases locales mantienen su compatibilidad con el sistema probado. Las revisiones anteriores se conservan en el historial de Git.
+Los módulos tienen nombres definitivos. Los identificadores internos del protocolo, claves, colecciones y bases locales conservan su compatibilidad con el sistema probado. Las revisiones anteriores se conservan en el historial de Git.

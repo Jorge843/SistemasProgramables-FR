@@ -1,7 +1,7 @@
 # SafeDrop IA — Manual de usuario
 
 ## Iniciar y operar
-Abrir `servidor/INICIAR_SAFEDROP.cmd`, elegir 5 para recepción automática supervisada, introducir IP de cámara y confirmar las condiciones indicadas. Usar red privada y supervisión presencial. Plataforma vacía durante la tara. Las opciones 1/2 son validación sin apertura con servo desconectado. Opción 3 ejecuta la batería automatizada; opción 4 abre el respaldo privado de autorizaciones.
+Abrir `servidor/INICIAR_SAFEDROP.cmd`, elegir 1 para recepción automática supervisada, introducir IP de cámara y confirmar las condiciones indicadas. Usar red privada y supervisión presencial. Plataforma vacía durante la tara. La opción 2 ejecuta la batería automatizada; la opción 3 abre el respaldo privado de autorizaciones. La validación sin apertura queda como alternativa técnica en la guía del servidor.
 
 Panel local: http://127.0.0.1:8083/.
 

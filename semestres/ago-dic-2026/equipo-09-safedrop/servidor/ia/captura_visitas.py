@@ -1,16 +1,14 @@
 # ============================================
-# Proyecto: SafeDrop IA V4 (prueba independiente)
+# Proyecto: SafeDrop IA
 # Archivo: captura_visitas.py
-# Objetivo: Capturar secuencias PIR/IA y reconocer QR sin autorizar.
+# Objetivo: Capturar visitas, detectar personas y validar pases QR.
 # Equipo: 09 - Alan Medina Rivas (23240436); Victor Hugo Ojeda Cabrera (23240390)
 # Materia: Sistemas Programables - ISC TecNM Leon
 # Semestre: ago-dic-2026
 # ============================================
-"""Ensayo de visitas con la camara V3.7. No publica ordenes de actuadores,
-no genera pases; --qr-ensayo y --qr-v42 validan bases independientes.
-Solo --qr-v50 permite solicitar una apertura autenticada.
-Ejecutar EN LUGAR del servidor IA/QR V3. Los datos permanecen locales hasta sincronizarlos. --continuo conserva solo
-las ultimas diez visitas en la galeria local, sin detener la captura."""
+"""Captura de visitas y autorización QR. Solo --qr-v50 solicita apertura autenticada.
+Los modos de validación no accionan el seguro. Ejecutar mediante el lanzador.
+Los datos permanecen locales hasta sincronizarlos; --continuo mantiene la galería reciente."""
 import argparse
 import html
 import ipaddress
@@ -28,13 +26,13 @@ import requests
 import paho.mqtt.client as mqtt
 from ultralytics import YOLO
 from pyzbar.pyzbar import decode, ZBarSymbol
-from qr_v4_ensayo import evaluar_qr
-from qr_v42 import evaluar_v42
-from qr_v50 import evaluar_v50
-from control_servo_v50 import cargar_clave, solicitar, RESPUESTA, ACK
-from vista_qr_v42 import Vista, iniciar as iniciar_vista
-from historial_v43 import escribir_contexto, limpiar_contexto, guardar_autorizacion
-from rendimiento_v44 import siguiente_captura, espacio_suficiente, jpeg_acotado
+from qr_ensayo import evaluar_qr
+from qr_validacion import evaluar_v42
+from autorizacion_qr import evaluar_v50
+from control_servo import cargar_clave, solicitar, RESPUESTA, ACK
+from vista_qr import Vista, iniciar as iniciar_vista
+from historial import escribir_contexto, limpiar_contexto, guardar_autorizacion
+from rendimiento import siguiente_captura, espacio_suficiente, jpeg_acotado
 import re
 
 PIR = 'safedrop/sensores/pir'
@@ -135,12 +133,12 @@ def mostrar(visitas):
     partes = ['<!doctype html><html lang="es"><meta charset="utf-8">',
               '<meta http-equiv="refresh" content="3">',
               '<meta name="viewport" content="width=device-width,initial-scale=1">',
-              '<title>SafeDrop V4 | Visitas</title><style>body{font:16px system-ui;'
+              '<title>SafeDrop IA | Visitas</title><style>body{font:16px system-ui;'
               'background:#101b2a;color:#eef4fa;max-width:1050px;margin:32px auto;'
               'padding:0 20px}section{background:#1b2b3b;padding:18px;border-radius:12px;'
               'margin:16px 0}.fotos{display:grid;grid-template-columns:repeat(auto-fit,'
               'minmax(200px,1fr));gap:14px}img{width:100%;border-radius:8px}'
-              'small{color:#b8cedd}</style><h1>SafeDrop V4 | Visitas</h1>'
+              'small{color:#b8cedd}</style><h1>SafeDrop IA | Visitas</h1>'
               '<p>Ensayo local sin apertura automatica. Actualizacion cada 3 s.</p>']
     for v in reversed(visitas):
         partes.append('<section><h2>Visita ' + html.escape(v['id']) + '</h2><p>'
@@ -186,12 +184,12 @@ def main():
     contexto_sesion = global_run if os.getenv('SAFEDROP_V42_INICIO') == global_run else None
     print('SESION:', global_run, flush=True)
     print('Modo continuo:', args.continuo, flush=True)
-    print('Rendimiento V4.4 | YOLO imgsz:', args.imgsz, '| camara 320x240', flush=True)
+    print('Rendimiento | YOLO imgsz:', args.imgsz, '| camara 320x240', flush=True)
     visitas = []
     total_visitas = 0
     mostrar(visitas)
-    print('V5.0 integrada supervisada' if args.qr_v50 else 'PRUEBA V4.2 sin apertura.')
-    print('Validacion V4.2:', args.qr_v42)
+    print('Recepcion automatica supervisada' if args.qr_v50 else 'Validacion sin apertura.')
+    print('Validacion sin apertura:', args.qr_v42)
     print('Validacion QR de ensayo:', args.qr_ensayo)
     print('Galeria: http://127.0.0.1:8081/ (servidor HTTP local separado)')
     modelo = YOLO('yolo11n.pt')
@@ -416,7 +414,7 @@ def main():
                             except Exception:
                                 estado_servo = 'ERROR_MQTT'
                         foto['actuacion_v50'] = estado_servo
-                        print('V5 actuacion:', estado_servo, flush=True)
+                        print('Actuacion del seguro:', estado_servo, flush=True)
                     if confianzas:
                         vio_persona = True
                         ausentes = 0

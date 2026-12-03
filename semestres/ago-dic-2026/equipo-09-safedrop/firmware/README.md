@@ -1,7 +1,7 @@
 # Firmware SafeDrop IA
 
 - [main.py](main.py): programa definitivo de la ESP32 de control.
-- [seguro_v50.py](seguro_v50.py): módulo del protocolo autenticado; copiar sin cambiar su nombre.
+- [seguro.py](seguro.py): módulo del protocolo autenticado; copiar sin cambiar su nombre.
 - [hal/hx711.py](hal/hx711.py): driver de peso.
 - [hal/config.example.py](hal/config.example.py): plantilla privada, copiar como config.py y completar la clave compartida.
 - [cam/main.py](cam/main.py): firmware de la cámara ESP32-S3. No requiere actualización.

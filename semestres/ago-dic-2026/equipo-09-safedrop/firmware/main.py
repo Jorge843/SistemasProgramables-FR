@@ -17,7 +17,7 @@
 # MQTT -> SG90 con reto firmado V5; rele y buzzer conservan su interfaz.
 # HX711: usa la misma libreria hx711.py de la prueba unitaria exitosa.
 # El QR se valida en el servidor. No se aceptan las ordenes ABRIR/CERRAR antiguas.
-print(">>> ARRANCANDO SAFEDROP INTEGRADO V5.0 <<<")
+print(">>> ARRANCANDO SAFEDROP IA <<<")
 import network
 import time
 import machine
@@ -25,13 +25,13 @@ import ubinascii
 from machine import Pin, PWM, ADC, time_pulse_us
 from umqtt.simple import MQTTClient, MQTTException
 from config import WIFI_SSID, WIFI_PASSWORD, BROKER_IP
-from seguro_v50 import Reto, firma, deposito_vigente
+from seguro import Reto, firma, deposito_vigente
 try:
     from config import SERVO_KEY_HEX
     reto_servo = Reto(ubinascii.unhexlify(SERVO_KEY_HEX))
 except Exception:
     reto_servo = None
-    print("Servo V5 deshabilitado: falta clave privada valida")
+    print("Servo deshabilitado: falta clave privada valida")
 
 # HX711: configuracion confirmada por la prueba unitaria del equipo.
 # Requiere en la ESP32 el MISMO hx711.py usado en esa prueba:
@@ -513,7 +513,7 @@ def iniciar():
                     ultimo_ping = time.ticks_ms()
                     print("MQTT conectado. SafeDrop integrado listo.")
                     print("Rele AUTO / Buzzer listo / Servo ABRIR-CERRAR")
-                    print("Servo V5: CERRAR=1400 us, ABRIR=1600 us; solo orden autenticada")
+                    print("Servo: CERRAR=1400 us, ABRIR=1600 us; solo orden autenticada")
                     # Republicar los estados sin mover el servo ni repetir fotos.
                     estado_pir = pir.value()
                     publicar(cliente, TOPICO_PIR, estado_pir)

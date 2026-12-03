@@ -20,11 +20,11 @@ Fecha de corte: **3 de diciembre de 2026**. El código funcional corresponde al 
 
 - [Reporte técnico actualizado](reporte_final.md) · [Resultados y arquitectura](resultados.md)
 - [Manual de integración](manual_instalacion.md) · [Manual del dashboard](manual_usuario.md)
-- [Firmware actual](../firmware/main.py) y [módulo del seguro](../firmware/seguro_v50.py)
+- [Firmware actual](../firmware/main.py) y [módulo del seguro](../firmware/seguro.py)
 - [Tabla HAL](../hardware/tabla_hal.md) · [Esquema electrónico](../hardware/esquematico_control.svg)
 - [Índice de evidencias finales](../media/evidencias_finales/README.md)
 
-**Arranque:** abrir `servidor/INICIAR_SAFEDROP.cmd`, opción 5 para recepción automática supervisada; opción 3 para pruebas. Panel local: http://127.0.0.1:8083/. Los modos 1 y 2 mantienen la validación sin apertura. Usar solamente el firmware definitivo del repositorio.
+**Arranque:** abrir `servidor/INICIAR_SAFEDROP.cmd`, opción 1 para recepción automática supervisada; opción 2 para pruebas. Panel local: http://127.0.0.1:8083/. La validación sin apertura se conserva como alternativa técnica mediante PowerShell. Usar solamente el firmware definitivo del repositorio.
 
 SG90: GPIO23, 50 Hz, 1600 µs apertura, 1400 µs cierre, 700 ms de movimiento y PWM a cero; fuente independiente de 5 V y GND común. La autorización requiere QR V5 de un uso y una orden autenticada mediante HMAC. El cierre de la puerta es manual y el seguro se acciona automáticamente después del depósito estable y la espera de diez segundos. El software registra órdenes del seguro, no posición medida. No se utiliza sensor magnético.
 

@@ -1,6 +1,6 @@
 # ============================================
 # Proyecto: SafeDrop IA
-# Archivo: dashboard_safedrop_v2.py
+# Archivo: dashboard_base.py
 # Objetivo: Servir panel HTTP local, Firestore y generacion de pases QR.
 # Equipo: 09 - Alan Medina Rivas (23240436); Victor Hugo Ojeda Cabrera (23240390)
 # Materia: Sistemas Programables - ISC TecNM Leon

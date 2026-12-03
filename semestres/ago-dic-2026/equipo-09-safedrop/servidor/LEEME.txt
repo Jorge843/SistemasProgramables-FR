@@ -1,10 +1,9 @@
 SAFEDROP IA - PROYECTO FINAL - EQUIPO 09
 
 Abrir INICIAR_SAFEDROP.cmd.
-5: recepcion automatica supervisada.
-3: pruebas automatizadas.
-1/2: validacion sin apertura.
-4: evidencias privadas.
+1: recepcion automatica supervisada.
+2: pruebas automatizadas.
+3: evidencias privadas.
 
 Introducir IP actual de camara. Mantener plataforma vacia durante tara.
 Panel: http://127.0.0.1:8083/

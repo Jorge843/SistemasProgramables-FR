@@ -10,7 +10,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
-from evidencias_firebase_v4 import preparar, MAX_JPG
+from evidencias_firebase import preparar, MAX_JPG
 
 class EvidenciasTest(unittest.TestCase):
     def setUp(self):

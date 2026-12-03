@@ -1,6 +1,6 @@
 # SafeDrop IA — Manual de instalación e integración
 
-El modo de validación sin apertura se conserva como alternativa. La recepción automática utiliza pases SD-V50
+El modo de validación sin apertura se conserva como alternativa técnica mediante PowerShell (ver la guía del servidor). La recepción automática utiliza pases SD-V50
 independientes, de un solo uso y 30 minutos; se almacenan por hash en
 SafeDrop_privado. El modo integrado requiere una red privada de prueba,
 supervisión presencial, autorización de las personas y manos fuera del
@@ -14,18 +14,18 @@ telemetría. No es un sistema de seguridad de producción.
 2. Actualizar Git. Desde servidor, ejecutar:
    .\.venv_ia\Scripts\python.exe -m unittest pruebas.test_pases_ensayo pruebas.test_evidencias pruebas.test_dashboard pruebas.test_pases_validacion pruebas.test_vista_qr pruebas.test_historial pruebas.test_rendimiento pruebas.test_actividad pruebas.test_seguro -v
 3. Solo PC del prototipo:
-   .\.venv_ia\Scripts\python.exe .\preparar_clave_v50.py
+   .\.venv_ia\Scripts\python.exe .\preparar_clave.py
    El valor se guarda en SafeDrop_privado/servo_v50.key. Copiar únicamente
    la línea SERVO_KEY_HEX al config.py privado de la ESP32 de control. No
    publicar la salida, la clave o config.py. No duplicar claves en Git.
-4. Desde Thonny, cargar firmware/seguro_v50.py como seguro_v50.py y
-   firmware/main.py como main.py en la ESP32 de control. Mantener config.py,
+4. Desde Thonny, con el servo desalimentado, cargar juntos firmware/seguro.py como seguro.py y
+   firmware/main.py como main.py en la ESP32 de control. Si la placa funciona con el firmware anterior no hace falta actualizarla solo para iniciar el servidor. Para reinstalar, copiar ambos archivos juntos. Mantener config.py,
    hx711.py y umqtt. La ESP32-S3 cámara no cambia. Con el servo sin alimentación,
    comprobar que arranca SafeDrop y MQTT/HX711 funcionan. Si hay error, no continuar.
 5. Con alimentación desconectada, conectar SG90 a 5 V independiente y GND
    compartida; señal GPIO23. Cerrar el seguro físicamente, plataforma vacía
    durante tara. Probar diez ciclos supervisados; no forzar la puerta.
-6. Ejecutar INICIAR_SAFEDROP.cmd, opción 5. Introducir IP de cámara y
+6. Ejecutar INICIAR_SAFEDROP.cmd, opción 1. Introducir IP de cámara y
    confirmar INTEGRAR solo si las condiciones se cumplen. Generar un QR integrado
    nuevo y mostrarlo frente a cámara. El capturador consume el pase antes
    de enviar una orden. La ESP32 requiere una referencia de peso estable,

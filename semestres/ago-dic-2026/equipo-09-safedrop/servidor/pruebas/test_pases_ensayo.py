@@ -9,7 +9,7 @@
 import tempfile
 import unittest
 from pathlib import Path
-from qr_v4_ensayo import crear_pase_ensayo, evaluar_qr
+from qr_ensayo import crear_pase_ensayo, evaluar_qr
 
 class QRV4Test(unittest.TestCase):
     def setUp(self):

@@ -7,27 +7,17 @@ cls
 echo ========================================
 echo SAFEDROP IA - PROYECTO FINAL - EQUIPO 09
 echo ========================================
-echo [1] Validacion sin apertura (640 px)
-echo [2] Validacion sin apertura (416 px)
-echo [3] Ejecutar pruebas automatizadas
-echo [4] Abrir evidencias QR locales
-echo [5] Iniciar SafeDrop (recepcion automatica, supervision)
+echo [1] Iniciar SafeDrop IA (recepcion automatica supervisada)
+echo [2] Ejecutar pruebas automatizadas
+echo [3] Consultar evidencias locales
 echo [0] Salir
-choice /c 123450 /n /m "Selecciona una opcion: "
+choice /c 1230 /n /m "Selecciona una opcion: "
 if errorlevel 255 exit /b 1
-if errorlevel 6 exit /b 0
-if errorlevel 5 goto integrado
-if errorlevel 4 goto evidencias
-if errorlevel 3 goto pruebas
-if errorlevel 2 goto rapido
-if errorlevel 1 goto normal
+if errorlevel 4 exit /b 0
+if errorlevel 3 goto evidencias
+if errorlevel 2 goto pruebas
+if errorlevel 1 goto integrado
 exit /b 1
-:normal
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0iniciar_safedrop.ps1"
-goto fin
-:rapido
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0iniciar_safedrop.ps1" -Rapido
-goto fin
 :integrado
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0iniciar_safedrop.ps1" -Integrado
 goto fin

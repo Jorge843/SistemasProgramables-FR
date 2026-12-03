@@ -4,8 +4,8 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
-from rendimiento_v44 import siguiente_captura, espacio_suficiente, jpeg_acotado, MAX_JPG
-from evidencias_firebase_v4 import sincronizar_archivo
+from rendimiento import siguiente_captura, espacio_suficiente, jpeg_acotado, MAX_JPG
+from evidencias_firebase import sincronizar_archivo
 
 class RendimientoTest(unittest.TestCase):
     def test_pausa_y_cadencia(self):
@@ -14,7 +14,7 @@ class RendimientoTest(unittest.TestCase):
         self.assertEqual(siguiente_captura(10, 15, False),17)
 
     def test_espacio(self):
-        with patch('rendimiento_v44.shutil.disk_usage') as uso:
+        with patch('rendimiento.shutil.disk_usage') as uso:
             uso.return_value.free=99
             self.assertFalse(espacio_suficiente('a',minimo=100))
             uso.return_value.free=100

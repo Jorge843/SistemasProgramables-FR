@@ -12,9 +12,9 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 from http.server import HTTPServer
 
-import evidencias_firebase_v4 as ev
+import evidencias_firebase as ev
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'interfaz'))
-import dashboard_safedrop_v3 as panel
+import dashboard as panel
 
 
 class ContinuidadTest(unittest.TestCase):
@@ -39,7 +39,7 @@ class ContinuidadTest(unittest.TestCase):
 
 class DiagnosticoTest(unittest.TestCase):
     def test_importa_implementacion_v2(self):
-        esperado = Path(panel.__file__).resolve().with_name('dashboard_safedrop_v2.py')
+        esperado = Path(panel.__file__).resolve().with_name('dashboard_base.py')
         self.assertEqual(Path(panel.v2.__file__).resolve(), esperado)
         self.assertTrue(callable(panel.v2.Consulta))
         self.assertTrue(callable(panel.v2.crear_handler))

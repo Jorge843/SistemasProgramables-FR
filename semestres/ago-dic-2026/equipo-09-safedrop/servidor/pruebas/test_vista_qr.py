@@ -1,6 +1,6 @@
 """Pruebas de la vista efimera sin ESP32 ni Firebase."""
 import unittest
-from vista_qr_v42 import Vista, DEMANDA, VIGENCIA
+from vista_qr import Vista, DEMANDA, VIGENCIA
 class VistaTest(unittest.TestCase):
     def setUp(self):
         self.t = 100

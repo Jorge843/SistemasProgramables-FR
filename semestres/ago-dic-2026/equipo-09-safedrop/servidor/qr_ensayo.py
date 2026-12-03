@@ -1,6 +1,6 @@
 # ============================================
 # Proyecto: SafeDrop IA V4
-# Archivo: qr_v4_ensayo.py
+# Archivo: qr_ensayo.py
 # Objetivo: Validar pases de ensayo sin enviar ordenes MQTT.
 # Equipo: 09 - Alan Medina Rivas (23240436); Victor Hugo Ojeda Cabrera (23240390)
 # Materia: Sistemas Programables - ISC TecNM Leon

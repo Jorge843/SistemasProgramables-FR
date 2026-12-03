@@ -1,6 +1,6 @@
 # Pruebas automatizadas
 
-Ejecutar desde servidor/ con las placas desconectadas; no se acciona el servo. Opción 3 del lanzador o:
+Ejecutar desde servidor/ con las placas desconectadas; no se acciona el servo. Opción 2 del lanzador o:
 
 ```powershell
 .\.venv_ia\Scripts\python.exe -m unittest pruebas.test_pases_ensayo pruebas.test_evidencias pruebas.test_dashboard pruebas.test_pases_validacion pruebas.test_vista_qr pruebas.test_historial pruebas.test_rendimiento pruebas.test_actividad pruebas.test_seguro -v

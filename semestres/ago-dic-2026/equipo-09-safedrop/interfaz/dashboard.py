@@ -1,12 +1,12 @@
 # ============================================
-# Proyecto: SafeDrop IA V4
-# Archivo: dashboard_safedrop_v3.py
+# Proyecto: SafeDrop IA
+# Archivo: dashboard.py
 # Objetivo: Panel automatico y galeria de visitas en Firestore.
 # Equipo: 09 - Alan Medina Rivas (23240436); Victor Hugo Ojeda Cabrera (23240390)
 # Materia: Sistemas Programables - ISC TecNM Leon
 # Semestre: ago-dic-2026
 # ============================================
-"""Panel local V3 en ensayo: sin comandos de actuadores."""
+"""Panel local de monitoreo y emision de pases."""
 import argparse
 import importlib.util
 import io
@@ -22,18 +22,18 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'servidor'))
 # Cargar la implementacion real, no el lanzador homonimo de servidor/.
-_ruta_v2 = Path(__file__).resolve().with_name('dashboard_safedrop_v2.py')
+_ruta_v2 = Path(__file__).resolve().with_name('dashboard_base.py')
 _spec_v2 = importlib.util.spec_from_file_location('_safedrop_dashboard_v2_impl', _ruta_v2)
 if _spec_v2 is None or _spec_v2.loader is None:
     raise ImportError(f'No se pudo cargar el dashboard V2 desde {_ruta_v2}')
 v2 = importlib.util.module_from_spec(_spec_v2)
 _spec_v2.loader.exec_module(v2)
-from evidencias_firebase_v4 import conectar, VISITAS, FOTOS, FOTO_ID, MAX_JPG, coincide
-from qr_v4_ensayo import crear_pase_ensayo
-from qr_v42 import crear_pase_v42
-from qr_v50 import crear_pase_v50
-from vista_qr_v42 import consultar as consultar_vista
-from actividad_v45 import resumen_actividad
+from evidencias_firebase import conectar, VISITAS, FOTOS, FOTO_ID, MAX_JPG, coincide
+from qr_ensayo import crear_pase_ensayo
+from qr_validacion import crear_pase_v42
+from autorizacion_qr import crear_pase_v50
+from vista_qr import consultar as consultar_vista
+from actividad import resumen_actividad
 
 HOST, PORT = '127.0.0.1', 8083
 HTML = r'''<!doctype html><html lang="es"><head><meta charset="utf-8">
@@ -61,7 +61,7 @@ figure a{display:inline-block;margin:0 10px 10px;font-size:13px}figure img{curso
 .vista-marco{position:relative;width:min(100%,560px);aspect-ratio:4/3;background:#080e17;border:1px solid var(--cyan);border-radius:12px;overflow:hidden;margin:16px auto}.vista-marco img{width:100%;height:100%;object-fit:contain;display:block}.vista-guia{position:absolute;left:22%;right:22%;top:13%;bottom:13%;border:2px dashed #61e2ad;pointer-events:none;border-radius:8px}.vista-centro{position:absolute;left:50%;top:50%;color:#61e2ad;transform:translate(-50%,-50%);font-size:25px;pointer-events:none}@media(max-width:740px){.row{grid-template-columns:1fr}.status{margin-left:0}}
 </style></head><body><header><div class="logo">SD</div><div><h1>SafeDrop IA</h1><small>Equipo 09 · Centro de monitoreo __REVISION__</small></div><span class="status" id="estado">Consultando Firestore...</span></header>
 <main><nav aria-label="Secciones del panel"><a href="#inicio">Inicio</a><a href="#visitas">Visitas y evidencias</a><a href="#actividad">Actividad</a><a href="#pases">Pases QR</a><a id="navVista" href="#vistaqr" hidden>Cámara QR</a><a href="#diagnostico">Diagnóstico</a></nav>
-<div class="notice">__AVISO_MODO__ Los estados físicos provienen del monitor V3; no prueban la posición real del servo. Solo capturas consentidas.</div>
+<div class="notice">__AVISO_MODO__ Los estados del seguro son órdenes registradas; no prueban la posición real del servo. Solo capturas consentidas.</div>
 <section id="inicio"><h2>Resumen de actividad reciente</h2><p class="muted" id="indicadoresNota">Esperando registros de Firestore.</p><div class="grid indicadores" id="indicadores" aria-label="Indicadores recientes"></div><h2>Estado del sistema</h2><p class="muted" id="fecha">Sin datos todavía</p><div class="grid" id="tarjetas"></div>
 <div class="row"><div class="panel"><h3>Historial de peso (g)</h3><svg id="grafico" viewBox="0 0 400 150" role="img" aria-label="Historial de peso"></svg><small id="graficoNota">Esperando muestras.</small></div>
 <div class="panel"><h3>Depósitos registrados recientemente</h3><div class="scroll"><table><thead><tr><th>Fecha</th><th>Peso estimado</th><th>Estado</th></tr></thead><tbody id="entregas"></tbody></table></div></div></div></section>

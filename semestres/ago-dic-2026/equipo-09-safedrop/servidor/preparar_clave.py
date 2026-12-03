@@ -1,6 +1,6 @@
 """Genera clave de prueba una vez. Nunca subir ni enviar el valor."""
 import secrets
-from control_servo_v50 import CLAVE, cargar_clave
+from control_servo import CLAVE, cargar_clave
 
 CLAVE.parent.mkdir(parents=True, exist_ok=True)
 try:
