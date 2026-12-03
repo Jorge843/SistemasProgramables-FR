@@ -9,12 +9,16 @@
 
 Ambos integrantes colaboraron en las pruebas, resolución de problemas y puesta en marcha del sistema. La división de responsabilidades es complementaria: el desarrollo de software depende del montaje electrónico funcional, y el hardware depende de la lógica de control y comunicación.
 
-## Versión actual: SafeDrop IA V4.5 (validación sin apertura)
+## Versión actual: SafeDrop IA V5.0 (integración supervisada)
+
+El equipo confirmó SG90 con fuente independiente de 5 V, GND común, mecanismo instalado y retención del seguro con PWM desactivado. La calibración es 1600 µs apertura, 1400 µs cierre, 700 ms por movimiento. El modo V5 vincula un pase temporal nuevo y consumido a una orden autenticada; se mantiene el modo V4.5 sin apertura. El ciclo integral V5 está pendiente de prueba física. Consultar [manual de integración V5](docs/integracion_v50.md) antes de usar la opción 5 del CMD. No se modifica la cámara.
+
+## Modo alternativo V4.5 (validación sin apertura)
 
 El software actual incluye capturas automáticas por visita, YOLO11n, lectura
 QR automática de un solo uso, galería Firestore, respaldo privado de la foto
 de autorización, vista QR local, diagnóstico, actividad unificada, filtros y
-CSV. El servo está aplazado; los pases V4.2 no activan la apertura.
+CSV. Los pases V4.2 no activan la apertura.
 Los resultados de montaje y apertura descritos más abajo corresponden a las
 pruebas históricas de V3, no a una nueva prueba integral de V4.5.
 

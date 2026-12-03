@@ -25,7 +25,7 @@ import ubinascii
 from machine import Pin, PWM, ADC, time_pulse_us
 from umqtt.simple import MQTTClient, MQTTException
 from config import WIFI_SSID, WIFI_PASSWORD, BROKER_IP
-from seguro_v50 import Reto, firma
+from seguro_v50 import Reto, firma, deposito_vigente
 try:
     from config import SERVO_KEY_HEX
     reto_servo = Reto(ubinascii.unhexlify(SERVO_KEY_HEX))
@@ -380,6 +380,12 @@ def revisar_bloqueo():
     global estado_puerta
     if inicio_bloqueo is None or estado_puerta != "ABIERTA" or not paquete_confirmado:
         return False
+    edad = None if ultimo_peso_ms is None else time.ticks_diff(time.ticks_ms(), ultimo_peso_ms)
+    if not deposito_vigente(base_entrega, peso_candidato, ultimo_peso, edad,
+                            PAQUETE_MIN_G, PAQUETE_ESTABILIDAD_G, REFERENCIA_MAX_EDAD_MS):
+        cancelar_bloqueo("PESO_NO_CONFIRMADO")
+        publicar(cliente, TOPICO_PAQUETE, "BLOQUEO_CANCELADO_PESO")
+        return False
     if time.ticks_diff(time.ticks_ms(), inicio_bloqueo) < TIEMPO_BLOQUEO_MS:
         return False
     # No confundir el seguro ordenado con la posicion fisica de la puerta.
@@ -390,11 +396,12 @@ def revisar_bloqueo():
     return True
 
 
-def cancelar_bloqueo():
+def cancelar_bloqueo(motivo="CONEXION"):
     global inicio_bloqueo
     if inicio_bloqueo is not None:
         inicio_bloqueo = None
-        print("Bloqueo cancelado por perdida de conexion; revisar seguro fisicamente")
+        # No rearmar automaticamente ni volver a registrar el mismo deposito.
+        print("Bloqueo cancelado:", motivo, "; revisar seguro fisicamente")
 
 
 def recibir_mensaje(topico, mensaje):

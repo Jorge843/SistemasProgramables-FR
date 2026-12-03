@@ -1,4 +1,4 @@
-SAFEDROP IA V4.5 - EQUIPO 09
+SAFEDROP IA V5.0 / V4.5 - EQUIPO 09
 
 ARRANQUE ACTUAL
 1. Detener los cuatro programas de SafeDrop anteriores con Ctrl+C.
@@ -24,4 +24,8 @@ No subir credenciales, pases, fotografias ni exportaciones a Git.
 El arranque anterior INICIAR_SAFEDROP.cmd es historico V3.
 No ejecutar los dos arranques simultaneamente.
 Manual actual: ..\docs\dashboard_v45.md
-El panel valida QR sin apertura; no modifica firmwares ni acciona servo.
+Opciones 1 y 2: validacion sin apertura.
+Opcion 5: V5 integrada, requiere firmware main_v50.py, seguro_v50.py,
+clave privada compartida y red privada de prueba. Solo supervision presencial.
+Consultar ..\docs\integracion_v50.md antes de conectar y accionar el SG90.
+La camara no requiere cambios. Cierre fisico no medido.

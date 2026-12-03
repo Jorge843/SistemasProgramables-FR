@@ -208,6 +208,14 @@ class Monitor:
             elif topico == IA:
                 self.agregar('eventos_ia', uuid.uuid4().hex,
                              {**datos_ia, 'fecha_pc': fecha})
+            elif topico == PAQUETE and texto == 'BLOQUEO_CANCELADO_PESO':
+                if self.entrega and self.estados['seguro_ordenado'] == 'ABIERTA':
+                    self.agregar('entregas', self.entrega, {
+                        'estado': 'BLOQUEO_CANCELADO',
+                        'motivo_cancelacion': 'PESO_NO_CONFIRMADO',
+                        'fecha_cancelacion_pc': fecha,
+                        'seguro_ordenado': 'ABIERTA',
+                        'cierre_fisico_verificado': False})
             elif topico == PAQUETE and texto == 'DEPOSITO_DETECTADO':
                 if self.entrega is not None:
                     return

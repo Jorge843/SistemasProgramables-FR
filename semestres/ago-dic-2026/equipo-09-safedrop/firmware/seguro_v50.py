@@ -68,3 +68,13 @@ class Reto:
             return None
         self.invalidar()
         return orden,nonce,visita
+
+
+def deposito_vigente(base, candidato, peso, edad_ms, minimo=20.0, tolerancia=5.0, max_edad_ms=6000):
+    """Una lectura valida y reciente debe mantener el incremento confirmado.
+    No verifica posicion de puerta ni ausencia de manos."""
+    if any(type(v) not in (int,float) for v in (base,candidato,peso,edad_ms)):
+        return False
+    return (-15 <= base <= 5000 and -15 <= candidato <= 5000
+            and -15 <= peso <= 5000 and 0 <= edad_ms <= max_edad_ms
+            and peso-base >= minimo and abs(peso-candidato) <= tolerancia)

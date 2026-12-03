@@ -37,7 +37,7 @@ telemetría. No es un sistema de seguridad de producción.
    Tras dos lecturas estables, el firmware reporta depósito y espera diez
    segundos antes de ordenar cierre (1400 us, 700 ms). Apertura 1600 us,
    700 ms. PWM a cero después de cada movimiento.
-8. Si no se detecta depósito, no se programa cierre automático. Si falla
+8. Durante los diez segundos de espera, el HX711 debe mantener un incremento de al menos 20 g y una lectura reciente (máximo 6 s) dentro de 5 g del peso candidato. Si se retira el paquete, cambia el peso o falta una lectura válida, se cancela el bloqueo automático, se registra BLOQUEO_CANCELADO_PESO y no se rearma por sí solo. El peso no detecta manos ni posición de puerta. Si no se detecta depósito, no se programa cierre automático. Si falla
    la conexión, se cancela la espera de bloqueo. Revisar físicamente y
    cerrar mediante procedimiento local supervisado (programa de prueba
    SG90 ya calibrado, con el programa principal detenido). No repetir
@@ -53,3 +53,10 @@ versión que se copia como main.py en la placa. No conectar el SG90 nuevo
 al firmware histórico, pues usa pulsos diferentes. No se añadió sensor
 magnético. La prueba de retención sin PWM fue reportada por el equipo.
 Pendiente: pruebas en Windows, MicroPython y ciclo integral real.
+
+Pruebas previstas: 66 (53 de V4.5, siete iniciales V5 y seis adicionales).
+En una prueba supervisada de cancelación, retirar el objeto antes de que
+transcurran los diez segundos, mantener manos alejadas y comprobar el mensaje
+BLOQUEO_CANCELADO y que no haya movimiento. Resolver localmente con el programa
+de prueba calibrado y el programa principal detenido. No publicar eventos
+simulados en el broker del prototipo.

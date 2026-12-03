@@ -58,6 +58,50 @@ class SeguroTest(unittest.TestCase):
         self.assertEqual(m.cola[-1][2]['estado'],'BLOQUEO_ORDENADO')
         self.assertFalse(m.cola[-1][2]['cierre_fisico_verificado'])
 
+    def test_deposito_vigente(self):
+        self.assertTrue(esp.deposito_vigente(0,100,102,2000))
+        self.assertTrue(esp.deposito_vigente(-10,30,35,6000))
+        self.assertFalse(esp.deposito_vigente(0,100,94,2000))
+
+    def test_deposito_retirado_o_sin_peso(self):
+        self.assertFalse(esp.deposito_vigente(0,100,0,100))
+        self.assertFalse(esp.deposito_vigente(0,100,None,None))
+        self.assertFalse(esp.deposito_vigente(0,100,float('nan'),100))
+
+    def test_deposito_obsoleto(self):
+        self.assertFalse(esp.deposito_vigente(0,100,100,6001))
+        self.assertFalse(esp.deposito_vigente(0,100,100,-1))
+
+    def test_cancelacion_registrada_en_misma_entrega(self):
+        from monitor_firebase_v3 import Monitor, SEGURO, PAQUETE
+        m=Monitor()
+        m.mensaje(SEGURO,'ABIERTA',ahora=100)
+        m.mensaje(PAQUETE,'DEPOSITO_DETECTADO',ahora=101)
+        ident=m.cola[-1][1]
+        m.mensaje(PAQUETE,'BLOQUEO_CANCELADO_PESO',ahora=110)
+        _,i,d=m.cola[-1]
+        self.assertEqual(i,ident)
+        self.assertEqual(d['estado'],'BLOQUEO_CANCELADO')
+        self.assertEqual(d['motivo_cancelacion'],'PESO_NO_CONFIRMADO')
+        self.assertFalse(d['cierre_fisico_verificado'])
+        m.mensaje(SEGURO,'CERRADA',ahora=120)
+        self.assertEqual(m.cola[-1][1],ident)
+        self.assertEqual(m.cola[-1][2]['estado'],'BLOQUEO_ORDENADO')
+
+    def test_cancelacion_sin_entrega_no_crea_registro(self):
+        from monitor_firebase_v3 import Monitor, PAQUETE
+        m=Monitor()
+        m.mensaje(PAQUETE,'BLOQUEO_CANCELADO_PESO',ahora=100)
+        self.assertFalse(m.cola)
+
+    def test_cancelacion_en_actividad(self):
+        from actividad_v45 import resumen_actividad
+        r=resumen_actividad({'datos':[]},{'datos':[{
+            'estado':'BLOQUEO_CANCELADO','fecha_pc':'2026-12-02T12:00:00Z',
+            'fecha_cancelacion_pc':'2026-12-02T12:00:05Z','motivo_cancelacion':'PESO_NO_CONFIRMADO'}]})
+        self.assertEqual(r['eventos'][0]['tipo'],'Cancelación de bloqueo')
+        self.assertEqual(r['eventos'][0]['estado'],'PESO_NO_CONFIRMADO')
+
     def test_pase_caducado(self):
         with tempfile.TemporaryDirectory() as tmp:
             db=Path(tmp)/'pases.sqlite3'

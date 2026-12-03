@@ -47,6 +47,8 @@ def resumen_actividad(visitas, entregas):
         ident = e.get('visita_id') if e.get('asociacion_visita') in ('COINCIDENCIA_EN_VISITA_ACTIVA','VINCULO_CONTROLADOR_V5') else None
         agregar(e.get('fecha_pc'), 'Depósito reportado', e.get('estado'),
                 e.get('peso_paquete_estimado_g'), ident)
+        if e.get('fecha_cancelacion_pc') and e.get('motivo_cancelacion') == 'PESO_NO_CONFIRMADO':
+            agregar(e['fecha_cancelacion_pc'], 'Cancelación de bloqueo', 'PESO_NO_CONFIRMADO', None, ident)
         if e.get('fecha_bloqueo_pc') and e.get('estado') == 'BLOQUEO_ORDENADO':
             agregar(e['fecha_bloqueo_pc'], 'Orden de bloqueo', e['estado'], None, ident)
     eventos.sort(key=lambda e: e['t'] or '', reverse=True)

@@ -5,7 +5,7 @@ if not "%~1"=="" goto directo
 :menu
 cls
 echo ========================================
-echo SAFEDROP IA V4.5 - EQUIPO 09
+echo SAFEDROP IA V5.0 / V4.5 - EQUIPO 09
 echo ========================================
 echo [1] Iniciar modo normal (640 px)
 echo [2] Iniciar modo rapido (416 px)
