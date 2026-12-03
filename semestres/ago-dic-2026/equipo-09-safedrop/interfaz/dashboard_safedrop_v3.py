@@ -106,7 +106,7 @@ function visitas(filas, entregas){
   const a=nodo('article',undefined,'panel visita');a.append(nodo('h3','Visita '+v.id),nodo('p',fecha(v.inicio)+' · '+v.estado+' · '+(v.cantidad_imagenes||0)+' imágenes','muted'));
   if(v.qr_autorizado_ensayo)a.append(nodo('p','QR autorizado en ensayo · sin apertura','tag'));
   if(v.qr_autorizado_v42)a.append(nodo('p','QR V4.2 autorizado y consumido · sin apertura','tag'));
-  if(v.qr_autorizado_v50)a.append(nodo('p','QR V5 consumido · '+(v.actuacion||'Sin confirmación'),'tag'));
+  if(v.qr_autorizado_v50)a.append(nodo('p','QR autorizado y consumido · '+(v.actuacion||'Sin confirmación'),'tag'));
   for(const e of entregas.filter(e=>e.visita_id===v.id&&['COINCIDENCIA_EN_VISITA_ACTIVA','VINCULO_CONTROLADOR_V5'].includes(e.asociacion_visita)))a.append(nodo('p','Depósito asociado a la visita · '+num(e.peso_paquete_estimado_g,' g')+' · '+(e.estado||'—'),'tag'));
   const g=nodo('div',undefined,'fotos');
   for(const f of (v.fotos||[]).slice(0,5)){
@@ -114,7 +114,7 @@ function visitas(filas, entregas){
     const im=nodo('img');im.alt='Evidencia de visita';im.loading='lazy';im.src='/api/foto/'+f.foto_id;im.onerror=()=>{im.replaceWith(nodo('div','Imagen no disponible','placeholder'));ultimaLista=null;};const enlace=nodo('a');enlace.href=im.src;enlace.target='_blank';enlace.rel='noopener noreferrer';enlace.append(im);enlace.style.margin='0';enlace.style.display='block';const descarga=nodo('a','Descargar JPG');descarga.href=im.src;descarga.download=f.foto_id+'.jpg';fig.append(enlace,descarga);
    }else fig.append(nodo('div','Imagen no conservada','placeholder'));
    const conf=Array.isArray(f.confianzas_pct)&&f.confianzas_pct.length?Math.max(...f.confianzas_pct).toFixed(1)+'%':'—';
-   fig.append(nodo('figcaption',fecha(f.hora)+' · '+f.personas+' persona(s) · Confianza '+conf+' · '+(f.resultado_qr_v50||f.resultado_qr_v42||f.resultado_qr_ensayo|| (f.qr_detectado?'QR detectado':'Sin QR'))));g.append(fig);
+   fig.append(nodo('figcaption',fecha(f.hora)+' · '+f.personas+' persona(s) · Confianza '+conf+' · '+((f.resultado_qr_v50==='AUTORIZADO_V50'?'QR autorizado':f.resultado_qr_v50)||f.resultado_qr_v42||f.resultado_qr_ensayo|| (f.qr_detectado?'QR detectado':'Sin QR'))));g.append(fig);
   }
   a.append(g);$('lista').append(a);
  }
@@ -295,8 +295,8 @@ def crear_handler(db, permitir_pases=False, permitir_diagnostico=False, modo_v42
                .replace('__REVISION__', '· Proyecto final' if modo_v50 else 'V4.5')
                .replace('__AVISO_MODO__', 'Recepción automática con pase QR válido; prueba supervisada, mantener manos alejadas.' if modo_v50 else 'Modo de validación: la detección QR no abre el seguro.')
                .replace('__AVISO_PASES__', 'Estos pases pueden ordenar una apertura durante el modo integrado supervisado.' if modo_v50 else 'No abren el seguro ni son pases de producción.')
-               .replace('__NOTA_EMISION__', 'Genera un pase V5 para apertura supervisada.' if modo_v50 else 'Genera un pase temporal para validar el flujo automático sin accionar el seguro.')
-               .replace('__NOTA_VIGENCIA__', 'apertura supervisada V5' if modo_v50 else 'solo ensayo')
+               .replace('__NOTA_EMISION__', 'Genera un pase QR para apertura supervisada.' if modo_v50 else 'Genera un pase temporal para validar el flujo automático sin accionar el seguro.')
+               .replace('__NOTA_VIGENCIA__', 'apertura supervisada' if modo_v50 else 'solo ensayo')
                .replace('__VISTA_HABILITADA__', 'true' if vista_habilitada else 'false')
                .replace('__TOKEN_VISTA_WEB__', token_web_vista))
     consulta = v2.Consulta(db)
