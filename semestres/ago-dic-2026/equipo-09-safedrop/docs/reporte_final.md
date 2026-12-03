@@ -263,8 +263,6 @@ Finalmente, considero que el proyecto me permitió aplicar lo aprendido en Siste
 
 La propuesta original, la selección y obtención de los materiales, la soldadura de los circuitos, la integración del HX711 y la puesta en funcionamiento de la cámara y la iluminación constituyeron la base electrónica del proyecto. Su participación permitió transformar el diseño de SafeDrop en un prototipo físico integrado con el software. Esta síntesis recoge los aportes confirmados por el equipo, sin atribuirle una reflexión personal que no ha proporcionado.
 
-### Cierre del desarrollo
-
 La integración final permitió automatizar el reconocimiento QR sin captura manual, conservar evidencias de las visitas, relacionar depósitos con autorizaciones y accionar el SG90 con los pulsos calibrados para el mecanismo instalado. Se incorporaron filtros, exportación CSV, diagnóstico y arranque unificado. Las 66 pruebas automatizadas y los diez ciclos de recepción reportados respaldan el funcionamiento del prototipo académico. La colaboración entre el desarrollo de software, la electrónica y el montaje permitió completar la secuencia de recepción de paquetes.
 
 ## 10. Referencias
