@@ -162,7 +162,7 @@ pip install -r servidor/requirements.txt
 
 ## 🎥 Demostración
 
-* **Video demostrativo (YouTube):** ▶️ [Ver video de funcionamiento en YouTube](https://youtube.com) *(Actualizar enlace antes del PR final)*
+* **Video demostrativo (YouTube):** ▶️ [Ver video de funcionamiento en YouTube](https://drive.google.com/file/d/1mDFuuDcKWU8vsg1VTJJOJ8GpPZSnqbxB/view?usp=drive_link)
 
 ### Evidencias y Galería del Proyecto
 
