@@ -10,7 +10,7 @@
 # Semestre:  ago-dic-2026
 # ============================================
 #
-#  GET  /status     -> estado del ESP32 (incluye lectura del DHT22)
+#  GET  /status     -> estado del ESP32
 #  POST /sequence   -> carga la secuencia {"duration": s, "events": [...]}
 #  POST /play       -> {"time": s} ejecuta la secuencia desde ese segundo
 #  POST /pause      -> pausa y apaga ventiladores/difusores

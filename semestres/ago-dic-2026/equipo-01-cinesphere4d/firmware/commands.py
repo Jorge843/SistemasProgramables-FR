@@ -11,7 +11,7 @@
 # ============================================
 #
 #  Órdenes (las mismas por HTTP y por Bluetooth):
-#    status    -> estado del ESP32 (incluye lectura del DHT22)
+#    status    -> estado del ESP32
 #    sequence  -> carga la secuencia {"duration": s, "events": [...]}
 #    play      -> {"time": s} ejecuta la secuencia desde ese segundo
 #    pause     -> pausa y apaga ventiladores/difusores
@@ -26,12 +26,11 @@ COMMANDS = ("status", "sequence", "play", "pause", "stop", "test", "cam_wifi", "
 
 
 class CommandHandler:
-    """Traduce cada orden de la interfaz en llamadas al secuenciador, al sensor y a la cámara."""
+    """Traduce cada orden de la interfaz en llamadas al secuenciador y a la cámara."""
 
-    def __init__(self, sequencer, sensor=None, info=None, cam=None):
-        """sequencer: Sequencer; sensor: DhtSensor o None; info: datos fijos de "status"; cam: CamLink o None."""
+    def __init__(self, sequencer, info=None, cam=None):
+        """sequencer: Sequencer; info: datos fijos de "status"; cam: CamLink o None."""
         self.seq = sequencer
-        self.sensor = sensor
         self.info = info or {}      # datos fijos para "status" (dispositivo, modo, etc.)
         self.cam = cam              # CamLink (cam/cam_link.py) o None si no hay cámara
 
@@ -90,13 +89,11 @@ class CommandHandler:
         return 200, {"ok": True, "cam_ssid": ssid, "cam_link": self.cam.linked()}
 
     def status(self):
-        """Arma la respuesta de "status": datos fijos, reproducción, salidas, DHT22 y cámara."""
+        """Arma la respuesta de "status": datos fijos, reproducción, salidas y cámara."""
         status = {"ok": True}
         status.update(self.info)
         status.update(self.seq.status())
         status["outputs"] = self.seq.act.snapshot()
-        if self.sensor:
-            status["environment"] = self.sensor.read()
         if self.cam:
             status.update(self.cam.info())
         return status

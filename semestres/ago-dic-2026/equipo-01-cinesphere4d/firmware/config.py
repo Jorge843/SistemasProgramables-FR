@@ -105,11 +105,6 @@ HUMIDIFIER_ACTIVE_HIGH = False         # False = encendido con el pin en BAJO (b
 HUMIDIFIER_PULSE_MS = 150              # solo modo "PULSE": duración del "botonazo" (pin a nivel bajo)
 HUMIDIFIER_GAP_MS = 400                # espera mínima entre dos pulsos al mismo humidificador
 
-# ---------------------------------------------------------------- Sensor DHT22
-DHT_ENABLED = False       # ponlo en True cuando el DHT22 esté conectado
-DHT_PIN = 19              # GPIO19 (10 kΩ a 3.3 V)
-DHT_MIN_INTERVAL_MS = 2000  # el DHT22 no permite leer más seguido que cada 2 s
-
 # ---------------------------------------------------------------- ESP32-CAM por UART
 # Se usa UART2 (pines RX2/TX2 de la placa). No uses TX0/RX0 (GPIO1/GPIO3):
 # son los del cable USB y dejarías de poder programar el ESP32.

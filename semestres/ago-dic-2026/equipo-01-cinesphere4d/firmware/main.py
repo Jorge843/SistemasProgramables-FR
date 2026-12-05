@@ -25,7 +25,6 @@ except ImportError:
 import config
 from commands import CommandHandler
 from hal.actuators import Actuators
-from hal.dht_sensor import DhtSensor
 from hal.status_led import StatusLed
 from sequencer import Sequencer
 
@@ -61,18 +60,11 @@ async def start_wifi(commands, led):
 
 
 async def main():
-    """Arranque: crea LED, actuadores, secuenciador, sensor y cámara opcionales, abre la comunicación y corre el bucle."""
+    """Arranque: crea LED, actuadores, secuenciador y cámara opcional, abre la comunicación y corre el bucle."""
     led = StatusLed()
     actuators = Actuators()
     actuators.all_off(servo_rest=False)     # el servo se queda donde estaba (posicion.json)
     sequencer = Sequencer(actuators)
-
-    sensor = None
-    if config.DHT_ENABLED:
-        try:
-            sensor = DhtSensor()
-        except Exception as e:
-            print("DHT22 no disponible:", e)
 
     cam = None
     if config.CAM_ENABLED:
@@ -83,7 +75,7 @@ async def main():
         except Exception as e:
             print("ESP32-CAM no disponible:", e)
 
-    commands = CommandHandler(sequencer, sensor, cam=cam)
+    commands = CommandHandler(sequencer, cam=cam)
     if config.COMM_MODE == "WIFI":
         await start_wifi(commands, led)
     else:

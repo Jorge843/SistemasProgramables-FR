@@ -60,7 +60,7 @@ equipo-01-cinesphere4d/
 │   ├── config.py          pines y parámetros (único archivo a editar)
 │   ├── commands.py        órdenes JSON compartidas (BLE y WiFi)
 │   ├── sequencer.py       ejecuta la secuencia de la línea de tiempo
-│   ├── hal/               controladores: humidificadores, ventiladores, paso a paso, servo, LED, DHT
+│   ├── hal/               controladores: humidificadores, ventiladores, paso a paso, servo, LED
 │   ├── net/               Bluetooth (ble_server), WiFi/HTTP de respaldo, cliente MQTT
 │   ├── cam/               enlace UART con la ESP32-CAM (cam_link)
 │   └── esp32cam/          programa de la ESP32-CAM (se sube a la cámara, no al ESP32)
@@ -117,8 +117,6 @@ ESP32 clásico con MicroPython 1.28. Todos los valores salen de [`firmware/confi
 | ESP32-CAM (UART2 TX) | `cam/cam_link.py` | GPIO17 → IO33 de la CAM | UART 115200 | más GND común |
 | ESP32-CAM (UART2 RX) | `cam/cam_link.py` | GPIO16 ← IO32 de la CAM | UART 115200 | |
 | Webcam USB (alternativa) | `servidor/ia/fuente_video.py` | USB de la PC | video | no pasa por el ESP32 |
-
-El sensor DHT22 no se usa en el prototipo final (`DHT_ENABLED = False`).
 
 ## 5. Comunicación y tópicos MQTT
 
