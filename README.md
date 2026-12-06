@@ -29,6 +29,18 @@ problemas reales de **inclusión social y computación cognitiva**, integrando:
 | 📋 [Plantilla README](docs/PLANTILLA_PROYECTO.md) | Copia esto como README de tu proyecto |
 
 ---
+## 🏆 Hall of Fame — Proyectos destacados
+
+*Se actualiza al cierre de cada semestre.*
+
+| Proyecto | Integrantes | Video |
+|---|---|---|
+| **MOTO SOS** — Casco de rescate inmediato | Alan Mauricio Martínez Coronado · Emmanuel Alejandro García Silva · Cristobal Guerrero Fernandez | [▶️ Ver video](https://www.youtube.com/watch?v=hwcKtMKxxhQ) |
+| **CineSphere 4D** — Efectos de cine 4D en casa | Gabriel Enrique Aguirre García · Cristofer Haret Becerra Godinez · Héctor Daniel Ramos López | [▶️ Ver video](https://youtu.be/OZ1dtufWd1c) |
+<img width="1308" height="420" alt="image" src="https://github.com/user-attachments/assets/40ddc32b-6094-4b6a-84d2-60c40a2b034d" />
+
+
+---
 
 ## 🗂️ Proyectos por semestre
 
@@ -80,17 +92,7 @@ problemas reales de **inclusión social y computación cognitiva**, integrando:
 
 ---
 
-## 🏆 Hall of Fame — Proyectos destacados
 
-*Se actualiza al cierre de cada semestre.*
-
-| Proyecto | Integrantes | Video |
-|---|---|---|
-| **MOTO SOS** — Casco de rescate inmediato | Alan Mauricio Martínez Coronado · Emmanuel Alejandro García Silva · Cristobal Guerrero Fernandez | [▶️ Ver video](https://www.youtube.com/watch?v=hwcKtMKxxhQ) |
-| **CineSphere 4D** — Efectos de cine 4D en casa | Gabriel Enrique Aguirre García · Cristofer Haret Becerra Godinez · Héctor Daniel Ramos López | [▶️ Ver video](https://youtu.be/OZ1dtufWd1c) |
-
-| **BikeSafe** 🎬 *Mención especial: mejor video* — Sistema de vigilancia y alarma para bicicletas | Oscar Sandoval Cabrera · Diego Josué Talamantes Santiago | [▶️ Ver video](https://youtu.be/apiuT5FEq6o) |
----
 
 ## 📁 Estructura del repositorio
 
