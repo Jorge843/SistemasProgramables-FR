@@ -38,7 +38,7 @@ problemas reales de **inclusión social y computación cognitiva**, integrando:
 
 | # | Proyecto | Descripción | Integrantes | Carpeta | Video |
 |---|---------|-------------|-------------|---------|-------|
-| 01 | **cineSphere 4D** | Sistema de efectos de cine en casa | Becerra Godínez Cristofer · Ramos López Héctor · Aguirre García Gabriel | [📁](semestres/ago-dic-2026/equipo-01-cinesphere4d) | Entregado |
+| 01 | **cineSphere 4D** | Sistema de efectos de cine en casa | Becerra Godínez Cristofer · Ramos López Héctor · Aguirre García Gabriel | [📁](semestres/ago-dic-2026/equipo-01-cinesphere4d) | CAÑIFICADO |
 | 02 | **LSM** | Interpretación en tiempo real | González Hernández Mayra Nayelli | [📁](semestres/ago-dic-2026/equipo-02-lsm) | Se requiere hacer PR |
 | 03 | **AuraGuard** | Protección acceso ventana | García Hernández Victor · González Paulin Andre | [📁](semestres/ago-dic-2026/equipo-03-auraguard) | Se requiere hacer PR |
 | 04 | **MasaViva** | Incubadora masa madre | Troncoso Ponce Christopher · Vázquez Ortega Juan Pablo | [📁](semestres/ago-dic-2026/equipo-04-masaviva) | Entregado |
@@ -54,7 +54,7 @@ problemas reales de **inclusión social y computación cognitiva**, integrando:
 
 | # | Proyecto | Descripción | Integrantes | Carpeta | Video |
 |---|---------|-------------|-------------|---------|-------|
-| 12 | **AuraBot** | Monitoreo Ergonómico | Barroso García Braulio · Sandoval Cuevas Pedro · Taboada Ramírez Salvador | [📁](semestres/ago-dic-2026/equipo-12-aurabot) | Entregado |
+| 12 | **AuraBot** | Monitoreo Ergonómico | Barroso García Braulio · Sandoval Cuevas Pedro · Taboada Ramírez Salvador | [📁](semestres/ago-dic-2026/equipo-12-aurabot) | CALIFICADO |
 | 13 | **BikeSafe** | Bici estacionamiento inteligente | Sandoval Cabrera Oscar · Talamantes Santiago Diego | [📁](semestres/ago-dic-2026/equipo-13-bikesafe) | Entregado |
 | 14 | **EcoClasifica** | Basurero inteligente | Tiquet Andrade Ariel · Torres Rodríguez Franco | [📁](semestres/ago-dic-2026/equipo-14-ecoclasifica) | Entregado |
 | 15 | **ElfFactory** | Villa navideña | Espinoza Ramírez Luis · Ramírez Bravo Fátima · Rodríguez Pérez Eduardo | [📁](semestres/ago-dic-2026/equipo-15-elffactory) | No entregaron |
@@ -87,6 +87,7 @@ problemas reales de **inclusión social y computación cognitiva**, integrando:
 | Proyecto | Integrantes | Video |
 |---|---|---|
 | **MOTO SOS** — Casco de rescate inmediato | Alan Mauricio Martínez Coronado · Emmanuel Alejandro García Silva · Cristobal Guerrero Fernandez | [▶️ Ver video](https://www.youtube.com/watch?v=hwcKtMKxxhQ) |
+| **CineSphere 4D** — Efectos de cine 4D en casa | Gabriel Enrique Aguirre García · Cristofer Haret Becerra Godinez · Héctor Daniel Ramos López | [▶️ Ver video](https://youtu.be/OZ1dtufWd1c) |
 
 ---
 
