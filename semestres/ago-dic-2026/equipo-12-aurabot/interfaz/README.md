@@ -7,14 +7,13 @@ Panel de monitoreo y control remoto en tiempo real conectado a **Firebase Realti
 | Archivo | Descripción |
 | :--- | :--- |
 | `index.html` | Estructura semántica del centro de mando y tarjetas de telemetría |
-| `styles.css` | Hoja de estilos responsiva en tema oscuro con indicadores de estado |
+| `style.css` | Hoja de estilos responsiva en tema oscuro con indicadores de estado |
 | `app.js` | Lógica modular con Firebase Web SDK v10 (`onValue`, `set`, `limitToLast`) |
 
 ## Funcionalidades
 
-1. **Telemetría y Presencia en Vivo:** Escucha cambios en `/sensores/telemetria` (distancia ultrasónica, nivel de luz LDR y estado del sensor PIR) y `/presencia/actual` (identidad detectada por el módulo de visión artificial).
-2. **Control Bidireccional:** Permite enviar comandos (`"saludar"` y `"reposo"`) hacia `/actuadores/servomotor/estado`, los cuales son interceptados por el puente Python (`servidor/firebase.py`) y retransmitidos vía MQTT hacia la ESP32.
-3. **Bitácora de Alertas (IA):** Consulta los últimos 5 eventos registrados en `/alertas` ordenados del más reciente al más antiguo.
+1. **Telemetría y Presencia en Vivo:** Monitoreo unidireccional en tiempo real desde `/sensores/telemetria` (distancia ultrasónica, nivel de luz LDR y estado del sensor PIR) y `/presencia/actual` (identidad detectada por visión artificial).
+2. **Bitácora de Alertas (IA):** Consulta los últimos 5 eventos registrados en `/alertas` ordenados del más reciente al más antiguo.
 
 ## Cómo ejecutar localmente
 

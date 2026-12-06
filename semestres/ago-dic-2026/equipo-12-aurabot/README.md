@@ -25,7 +25,7 @@ AuraBot es un Sistema Inteligente de Monitoreo Ergonómico y Asistencia Cognitiv
 
 ## 🏗️ Arquitectura del Sistema
 
-![Arquitectura del Sistema AuraBot](./hardware/arquitectura.png)
+![Arquitectura del Sistema AuraBot](./hardware/arquitectura_diagrama.webp)
 
 ### Tópicos MQTT
 
@@ -70,7 +70,7 @@ Panel web de monitoreo y visualización en tiempo real conectado a **Firebase Re
 | Archivo | Descripción |
 | :--- | :--- |
 | `index.html` | Estructura semántica del centro de mando, tarjetas de telemetría y bitácora |
-| `styles.css` | Hoja de estilos responsiva en tema oscuro con indicadores de estado |
+| `style.css` | Hoja de estilos responsiva en tema oscuro con indicadores de estado |
 | `app.js` | Lógica modular de lectura en vivo con Firebase Web SDK v10 (`onValue`, `limitToLast`) |
 
 ## Funcionalidades
@@ -185,11 +185,11 @@ pip install -r servidor/requirements.txt
 | # | Componente | Pin ESP32 | Tópico MQTT | Unidad | Rango válido |
 | :-: | :--- | :--- | :--- | :--- | :--- |
 | 1 | Sensor PIR (HC-SR501) | `GPIO 13` | `aurabot/sensor/pir/central` | Binario | `0` (sin movimiento) – `1` (presencia) |
-| 2 | Ultrasónico (HC-SR04) | `TRIG: GPIO 26 / ECHO: GPIO 25` | `aurabot/sensor/ultrasonico/central` | cm | `2.0 – 400.0 cm` (`-1` fuera de rango) |
+| 2 | Ultrasónico (HC-SR04) | `TRIG: GPIO 25 / ECHO: GPIO 26` | `aurabot/sensor/ultrasonico/central` | cm | `2.0 – 400.0 cm` (`-1` fuera de rango) |
 | 3 | Fotorresistencia (LDR) | `GPIO 34 (ADC)` | `aurabot/sensor/luz/central` | % | `0 – 100 %` |
-| 4 | Servomotor SG90 (Brazo Der.) | `GPIO 18 (PWM)` | `aurabot/comando/servo/central` | Grados (°) | `60° – 120°` (`90°` reposo) |
-| 5 | Servomotor SG90 (Brazo Izq.) | `GPIO 19 (PWM)` | `aurabot/comando/servo/central` | Grados (°) | `60° – 120°` (`90°` reposo) |
-| 6 | Servomotor SG90 (Cabeza) | `GPIO 27 (PWM)` | `aurabot/comando/servo/central` | Grados (°) | `60° – 120°` (`90°` reposo) |
+| 4 | Servomotor SG90 (Cabeza) | `GPIO 18 (PWM)` | `aurabot/comando/servo/central` | Grados (°) | `20° – 160°` (`90°` reposo) |
+| 5 | Servomotor SG90 (Brazo Izq.) | `GPIO 19 (PWM)` | `aurabot/comando/servo/central` | Grados (°) | `20° – 160°` (`90°` reposo) |
+| 6 | Servomotor SG90 (Brazo Der.) | `GPIO 27 (PWM)` | `aurabot/comando/servo/central` | Grados (°) | `20° – 160°` (`90°` reposo) |
 | 7 | Pantalla OLED SSD1306 (I2C) | `SCL: GPIO 22 / SDA: GPIO 21` | `aurabot/comando/oled/central` | Expresión | `"feliz"` / `"neutral"` / `"apagada"` / texto |
 | 8 | Relevador 5V (Luz ambiental) | `GPIO 23` | `aurabot/comando/relevador/central` | Estado | `"encender"` / `"apagar"` |
 | 9 | DFPlayer Mini (UART 2) | `TX: GPIO 17 / RX: GPIO 16` | `aurabot/comando/audio/central` | Pista / Cmd | `1 – 255` / `"stop"` |
@@ -238,5 +238,5 @@ Las reglas de acceso en Firebase Realtime Database están restringidas para evit
 ## ⚠️ Retos técnicos encontrados
 
 * **Transmisión y decodificación de video sobre MQTT:** Enviar imágenes comprimidas saturaba la memoria de la ESP32-CAM. Se resolvió transmitiendo frames crudos en formato RGB565 (`160x120`, `38,400` bytes) y reconstruyendo los canales BGR mediante operaciones a nivel de bits (`numpy`) en el servidor Python, activando la cámara únicamente cuando se detecta proximidad.
-* **Prevención de bucles infinitos entre Firebase y MQTT:** Al sincronizar los comandos de la interfaz web hacia los actuadores y viceversa, existía el riesgo de generar ciclos de publicación repetida. Se solucionó implementando un diccionario de control de estado previo (`ultimo_estado_actuador`) en `firebase_puente.py` para publicar solo cuando existe un cambio real.
+* **Optimización de escrituras hacia Firebase RTDB:** Publicar cada lectura cruda de los sensores saturaba la cuota de escritura en tiempo real. Se resolvió implementando un control de estado previo en `firebase.py` para sincronizar únicamente variaciones relevantes y alertas de acceso.
 * **Calibración mecánica simétrica de servomotores:** Debido a la orientación opuesta de los brazos en la carcasa, un mismo ángulo producía movimientos contrarios. Se implementaron funciones de abstracción en `dispositivos.py` (`reposo_servos`, `saludar_servos`, `respirar_servos`) con ángulos complementarios (`20°` vs `160°`) y retardos escalonados para evitar picos de corriente en la fuente de 5V.
