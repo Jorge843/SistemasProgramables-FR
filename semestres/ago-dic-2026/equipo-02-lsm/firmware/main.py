@@ -18,6 +18,8 @@ import time
 import ujson
 import esp
 import ubinascii
+import config
+from hal import HardwareMano
 
 esp.osdebug(None)
 
@@ -27,33 +29,22 @@ except ImportError:
     MQTTClient = None
     print("Aviso: Instala 'micropython-umqtt.simple' desde Herramientas -> Gestionar paquetes.")
 
-try:
-    import dht
-except ImportError:
-    dht = None
-
 # -----------------------------------------------------------------------------
 # 1. CONFIGURACIÓN WI-FI DUAL (AP SIEMPRE ACTIVO + CLIENTE STA GUARDADO)
 # -----------------------------------------------------------------------------
-AP_SSID = "Mano_Robotica_AP"
-AP_PASS = "12345678"
 ARCHIVO_WIFI = "wifi.json"
-
-MQTT_BROKER = "broker.emqx.io"
-MQTT_PORT = 1883
 MQTT_CLIENT_ID = b"esp32_mano_" + ubinascii.hexlify(machine.unique_id())
-
-TOPICO_ESTADO_ACT  = b"mano_itl/s3"
-TOPICO_CMD_MANO_1  = b"mano_itl/a1/cmd"
-TOPICO_CMD_MANO_2  = b"mano_itl/a2/cmd"
 
 def cargar_credenciales():
     try:
         with open(ARCHIVO_WIFI, "r") as f:
             datos = ujson.load(f)
-            return datos.get("ssid", "Mayra_GH"), datos.get("password", "MNGH_150805")
+            return (
+                datos.get("ssid", config.DEFAULT_WIFI_SSID),
+                datos.get("password", config.DEFAULT_WIFI_PASS)
+            )
     except Exception:
-        return "Mayra_GH", "MNGH_150805"
+        return config.DEFAULT_WIFI_SSID, config.DEFAULT_WIFI_PASS
 
 def guardar_credenciales(ssid, password):
     try:
@@ -62,12 +53,10 @@ def guardar_credenciales(ssid, password):
     except Exception as e:
         print("Error guardando Wi-Fi:", e)
 
-# Encender Punto de Acceso propio (Siempre disponible en http://192.168.4.1)
 ap = network.WLAN(network.AP_IF)
 ap.active(True)
-ap.config(essid=AP_SSID, password=AP_PASS, authmode=network.AUTH_WPA_WPA2_PSK)
+ap.config(essid=config.AP_SSID, password=config.AP_PASS, authmode=network.AUTH_WPA_WPA2_PSK)
 
-# Configurar interfaz Cliente (STA) para conectarse al router/celular elegido
 wlan = network.WLAN(network.STA_IF)
 wlan.active(True)
 
@@ -75,33 +64,39 @@ ssid_guardado, pass_guardado = cargar_credenciales()
 conectando_wifi = False
 inicio_conexion_wifi = 0
 estado_wifi_txt = "Desconectado"
+ip_router_actual = "Sin asignar"
 
 def iniciar_conexion_sta(ssid, password):
-    global conectando_wifi, inicio_conexion_wifi, estado_wifi_txt, ssid_guardado, pass_guardado
+    global conectando_wifi, inicio_conexion_wifi, estado_wifi_txt, ssid_guardado, pass_guardado, ip_router_actual
     ssid_guardado = ssid
     pass_guardado = password
+    ip_router_actual = "Conectando..."
     try:
-        if wlan.isconnected():
-            wlan.disconnect()
+        if not wlan.active():
+            wlan.active(True)
+            time.sleep_ms(200)
+        wlan.disconnect()
+        time.sleep_ms(200)
         wlan.connect(ssid, password)
         conectando_wifi = True
         inicio_conexion_wifi = time.ticks_ms()
         estado_wifi_txt = "Conectando a {}...".format(ssid)
-    except OSError:
-        estado_wifi_txt = "Error al iniciar Wi-Fi"
+    except OSError as e:
+        conectando_wifi = False
+        ip_router_actual = "Error"
+        estado_wifi_txt = "Error al iniciar Wi-Fi ({})".format(e)
 
 print("--------------------------------------------------")
-print("Red Propia (Siempre activa): {} | Pass: {}".format(AP_SSID, AP_PASS))
+print("Red Propia (Siempre activa): {}".format(config.AP_SSID))
 print("IP Fija Portal Web: http://{}".format(ap.ifconfig()[0]))
 print("--------------------------------------------------")
 
 iniciar_conexion_sta(ssid_guardado, pass_guardado)
 
 # -----------------------------------------------------------------------------
-# 2. CONFIGURACIÓN DE SENSORES (PIR DE MOVIMIENTO Y DHT11)
+# 2. INICIALIZACIÓN DE HARDWARE Y ABECEDARIO LSM
 # -----------------------------------------------------------------------------
-PIN_PIR = machine.Pin(5, machine.Pin.IN, machine.Pin.PULL_DOWN)
-sensor_dht = dht.DHT11(machine.Pin(4)) if dht else None
+hw = HardwareMano()
 
 movimiento_pir = False
 temp_actual = 0.0
@@ -111,51 +106,6 @@ dht_valido = False
 estado_pir = 0
 tiempo_pir = 0
 bloqueo_pir = False
-
-# -----------------------------------------------------------------------------
-# 3. SERVOMOTORES CON LÍMITE DE SEGURIDAD PARA POLEA DEL PULGAR
-# -----------------------------------------------------------------------------
-PINES_SERVOS = [13, 26, 27, 14, 12]
-LIMITES_SERVOS = [
-    (0.0, 60.0),    # Pulgar: tope máximo 60°
-    (0.0, 180.0),   # Índice
-    (0.0, 180.0),   # Medio
-    (0.0, 180.0),   # Anular
-    (0.0, 180.0)    # Meñique
-]
-
-class ServoSmooth:
-    def __init__(self, pin, min_angle=0.0, max_angle=180.0, min_us=500, max_us=2500):
-        self.pwm = machine.PWM(machine.Pin(pin), freq=50)
-        self.min_angle = min_angle
-        self.max_angle = max_angle
-        self.min_us = min_us
-        self.max_us = max_us
-        pos_ini = (min_angle + max_angle) / 2.0
-        self.pos_actual = pos_ini
-        self.pos_destino = pos_ini
-        self.write_angle(pos_ini)
-
-    def write_angle(self, angle):
-        angle = max(self.min_angle, min(self.max_angle, angle))
-        us = self.min_us + (angle / 180.0) * (self.max_us - self.min_us)
-        duty = int((us / 20000.0) * 1023)
-        self.pwm.duty(duty)
-
-    def set_target(self, angle):
-        self.pos_destino = max(self.min_angle, min(self.max_angle, angle))
-
-    def update(self, speed=0.25):
-        if abs(self.pos_actual - self.pos_destino) > 1.0:
-            self.pos_actual += (self.pos_destino - self.pos_actual) * speed
-            self.write_angle(self.pos_actual)
-            return True
-        else:
-            self.pos_actual = self.pos_destino
-            self.write_angle(self.pos_actual)
-            return False
-
-servos = [ServoSmooth(PINES_SERVOS[i], LIMITES_SERVOS[i][0], LIMITES_SERVOS[i][1]) for i in range(5)]
 
 ABECEDARIO = {
     ' ': [10, 10, 10, 10, 10],
@@ -201,11 +151,10 @@ def aplicar_letra(letra, etiqueta_custom=None):
     else:
         letra_mostrada = "ABIERTA" if l == ' ' else l
     angulos = ABECEDARIO.get(l, ABECEDARIO[' '])
-    for i in range(5):
-        servos[i].set_target(angulos[i])
+    hw.mover_dedos(angulos)
 
 # -----------------------------------------------------------------------------
-# 4. CLIENTE MQTT (SE ACTIVA AUTOMÁTICAMENTE AL CONECTARSE A UNA RED)
+# 3. CLIENTE MQTT
 # -----------------------------------------------------------------------------
 mqtt_client = None
 mqtt_conectado = False
@@ -215,7 +164,7 @@ def callback_mqtt(topic, msg):
     texto = msg.decode('utf-8', 'ignore').strip().upper()
     print("Cámara/MQTT [{}]: '{}'".format(topic.decode(), texto))
 
-    if topic in (TOPICO_CMD_MANO_1, TOPICO_CMD_MANO_2):
+    if topic in (config.TOPICO_CMD_MANO_1, config.TOPICO_CMD_MANO_2):
         estado_pir = 0
 
         if '|' in texto:
@@ -226,8 +175,7 @@ def callback_mqtt(topic, msg):
                     palabra_actual = ""
                     estado_deletreo = 0
                     letra_mostrada = etiqueta.strip()
-                    for i in range(5):
-                        servos[i].set_target(partes[i])
+                    hw.mover_dedos(partes)
                     return
             except ValueError:
                 pass
@@ -239,8 +187,7 @@ def callback_mqtt(topic, msg):
                     palabra_actual = ""
                     estado_deletreo = 0
                     letra_mostrada = "GESTO"
-                    for i in range(5):
-                        servos[i].set_target(partes[i])
+                    hw.mover_dedos(partes)
                     return
             except ValueError:
                 pass
@@ -265,14 +212,15 @@ def conectar_mqtt():
         mqtt_conectado = False
         return
     try:
-        client = MQTTClient(MQTT_CLIENT_ID, MQTT_BROKER, port=MQTT_PORT, keepalive=30)
+        client = MQTTClient(MQTT_CLIENT_ID, config.MQTT_BROKER, port=config.MQTT_PORT, keepalive=30)
         client.set_callback(callback_mqtt)
         client.connect()
-        client.subscribe(TOPICO_CMD_MANO_1)
-        client.subscribe(TOPICO_CMD_MANO_2)
+        client.subscribe(config.TOPICO_CMD_MANO_1)
+        client.subscribe(config.TOPICO_CMD_MANO_2)
+        client.publish(config.TOPICO_IP_LOCAL, wlan.ifconfig()[0].encode())
         mqtt_client = client
         mqtt_conectado = True
-        print("MQTT listo en {}".format(MQTT_BROKER))
+        print("MQTT listo en {}".format(config.MQTT_BROKER))
     except Exception as e:
         mqtt_client = None
         mqtt_conectado = False
@@ -293,9 +241,9 @@ def url_decode(s):
     return res
 
 # -----------------------------------------------------------------------------
-# 5. INTERFAZ WEB SIEMPRE DISPONIBLE + SELECTOR DE RED WI-FI
+# 4. INTERFAZ WEB CON IP DE CÁMARA UNIFICADA DESDE config.py
 # -----------------------------------------------------------------------------
-HTML_WEB = """<!DOCTYPE html>
+HTML_TEMPLATE = """<!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
@@ -305,7 +253,8 @@ HTML_WEB = """<!DOCTYPE html>
         body { font-family: Arial, sans-serif; background: #121212; color: #fff; text-align: center; padding: 14px; margin: 0; }
         h1 { color: #00e676; margin-bottom: 5px; font-size: 22px; }
         .card { background: #1e1e1e; border-radius: 12px; padding: 16px; margin: 12px auto; max-width: 500px; box-shadow: 0 4px 12px rgba(0,0,0,0.5); }
-        .wifi-badge { background: #262626; padding: 8px; border-radius: 8px; font-size: 13px; margin-bottom: 10px; color: #81c784; border: 1px solid #333; }
+        .wifi-badge { background: #262626; padding: 8px; border-radius: 8px; font-size: 13px; margin-bottom: 8px; color: #81c784; border: 1px solid #333; }
+        .ip-box { background: #102a1c; padding: 9px; border-radius: 8px; font-size: 14px; margin-bottom: 10px; color: #00e676; border: 1px solid #00e676; }
         select, input[type=text], input[type=password] { padding: 10px; font-size: 14px; width: 82%; border-radius: 6px; border: 1px solid #444; margin: 5px 0; background: #2a2a2a; color: #fff; text-align: center; }
         .letra-box { font-size: 38px; font-weight: bold; color: #00e676; background: #102a1c; border: 2px solid #00e676; border-radius: 10px; padding: 10px; margin: 8px 0; letter-spacing: 2px; }
         .ang-txt { color: #aaa; font-size: 13px; margin-top: 4px; }
@@ -328,11 +277,12 @@ HTML_WEB = """<!DOCTYPE html>
 </head>
 <body>
     <h1>Mano Robótica Autónoma</h1>
-    <div class="hint" style="margin-bottom:8px;">Portal Directo: <b>http://192.168.4.1</b> (Red: Mano_Robotica_AP)</div>
+    <div class="hint" style="margin-bottom:8px;">Portal Directo: <b>http://192.168.4.1</b> (Red: __AP_SSID__)</div>
 
     <div class="card">
         <h2 style="margin-top:0; font-size:17px;">Configuración de Red Wi-Fi</h2>
         <div id="wifiEstado" class="wifi-badge">Cargando estado Wi-Fi...</div>
+        <div id="ipRouterBox" class="ip-box">IP en Router Externo: <b>Sin asignar</b></div>
         <button class="btn-blue" onclick="escanearRedes()">🔍 Escanear Redes Disponibles</button>
         <br>
         <select id="listaRedes" onchange="seleccionarRed()">
@@ -375,9 +325,9 @@ HTML_WEB = """<!DOCTYPE html>
 
     <div class="card">
         <h2 style="margin-top:0; font-size:17px;">Cámara del Celular</h2>
-        <img id="camStream" class="cam" src="http://10.127.212.237:8080/video" onerror="activarModoFoto()" alt="Cargando video del celular...">
+        <img id="camStream" class="cam" src="__IP_CAM__" onerror="activarModoFoto()" alt="Cargando video del celular...">
         <div style="margin-top:10px;">
-            <input type="text" id="ipCamBox" value="http://10.127.212.237:8080/video" style="width:62%; font-size:13px; padding:8px;">
+            <input type="text" id="ipCamBox" value="__IP_CAM__" style="width:62%; font-size:13px; padding:8px;">
             <button class="btn-sm" onclick="actualizarCamara()">Actualizar IP</button>
         </div>
         <div id="estadoCam" class="hint">Transmitiendo desde IP Webcam</div>
@@ -392,17 +342,20 @@ HTML_WEB = """<!DOCTYPE html>
 
     <script>
         var timerFoto = null;
+        var escaneando = false;
         var histTemp = [];
         var histHum = [];
         var maxPuntos = 25;
         var ultimoPuntoGrafica = 0;
 
         function escanearRedes() {
+            escaneando = true;
             var sel = document.getElementById('listaRedes');
             sel.innerHTML = '<option value="">Escaneando redes cercanas...</option>';
             fetch('/scan')
                 .then(function(r) { return r.json(); })
                 .then(function(redes) {
+                    escaneando = false;
                     sel.innerHTML = '<option value="">-- Elige una red (' + redes.length + ' encontradas) --</option>';
                     redes.forEach(function(red) {
                         var opt = document.createElement('option');
@@ -412,6 +365,7 @@ HTML_WEB = """<!DOCTYPE html>
                     });
                 })
                 .catch(function() {
+                    escaneando = false;
                     sel.innerHTML = '<option value="">Error al escanear, intenta de nuevo</option>';
                 });
         }
@@ -426,6 +380,7 @@ HTML_WEB = """<!DOCTYPE html>
             var pass = document.getElementById('passInput').value;
             if (!ssid) { alert("Selecciona o escribe el nombre de una red Wi-Fi."); return; }
             document.getElementById('wifiEstado').innerText = "Conectando a " + ssid + "...";
+            document.getElementById('ipRouterBox').innerHTML = "IP en Router Externo: <b>Negociando IP...</b>";
             fetch('/wifi?ssid=' + encodeURIComponent(ssid) + '&pass=' + encodeURIComponent(pass));
         }
 
@@ -509,10 +464,16 @@ HTML_WEB = """<!DOCTYPE html>
         }
 
         setInterval(function() {
+            if (escaneando) return;
             fetch('/estado')
                 .then(function(r) { return r.json(); })
                 .then(function(d) {
                     document.getElementById('wifiEstado').innerText = d.wifi;
+                    if (d.ip && d.ip.indexOf('.') !== -1) {
+                        document.getElementById('ipRouterBox').innerHTML = 'IP en Router Externo: <b>http://' + d.ip + '</b>';
+                    } else {
+                        document.getElementById('ipRouterBox').innerHTML = 'IP en Router Externo: <b>' + (d.ip || 'Sin asignar') + '</b>';
+                    }
                     document.getElementById('letraActual').innerText = d.letra;
                     document.getElementById('angulosTxt').innerText = 'Servos: ' + d.angulos.join('°, ') + '°';
 
@@ -543,16 +504,26 @@ HTML_WEB = """<!DOCTYPE html>
                     }
                 })
                 .catch(function() {});
-        }, 400);
+        }, 450);
     </script>
 </body>
 </html>
 """
 
-HTML_BYTES = HTML_WEB.encode('utf-8')
+HTML_BYTES = (
+    HTML_TEMPLATE
+    .replace("__AP_SSID__", config.AP_SSID)
+    .replace("__IP_CAM__", config.IP_CAMARA_DEFAULT)
+    .encode('utf-8')
+)
+
+def enviar_json(client, obj):
+    payload = ujson.dumps(obj).encode('utf-8')
+    header = "HTTP/1.1 200 OK\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n".format(len(payload))
+    client.sendall(header.encode('utf-8') + payload)
 
 # -----------------------------------------------------------------------------
-# 6. SERVIDOR HTTP NO BLOQUEANTE Y BUCLE PRINCIPAL
+# 5. SERVIDOR HTTP NO BLOQUEANTE Y BUCLE PRINCIPAL
 # -----------------------------------------------------------------------------
 server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
 server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
@@ -571,18 +542,22 @@ while True:
 
     # A. Supervisar estado de conexión Wi-Fi (STA)
     if wlan.isconnected():
+        ip_router_actual = wlan.ifconfig()[0]
         if conectando_wifi:
             conectando_wifi = False
             guardar_credenciales(ssid_guardado, pass_guardado)
-            print("Conectado a {} -> IP Router: {}".format(ssid_guardado, wlan.ifconfig()[0]))
-        estado_wifi_txt = "Conectado a {} | IP: {} | MQTT: {}".format(
-            ssid_guardado, wlan.ifconfig()[0], "OK" if mqtt_conectado else "Conectando..."
+            ap.active(True)
+            print("Conectado a {} -> IP Router: {}".format(ssid_guardado, ip_router_actual))
+        estado_wifi_txt = "Conectado a {} | MQTT: {}".format(
+            ssid_guardado, "OK" if mqtt_conectado else "Conectando..."
         )
     elif conectando_wifi:
-        if time.ticks_diff(ahora, inicio_conexion_wifi) > 12000:
+        if time.ticks_diff(ahora, inicio_conexion_wifi) > 14000:
             conectando_wifi = False
-            estado_wifi_txt = "No se pudo conectar a {} (Revisa clave o 2.4GHz)".format(ssid_guardado)
+            ip_router_actual = "Sin asignar (Fallo conexión)"
+            estado_wifi_txt = "No se pudo conectar a {} (Revisa clave o banda 2.4GHz)".format(ssid_guardado)
     else:
+        ip_router_actual = "Sin asignar"
         estado_wifi_txt = "Modo Local (Sin red externa conectada)"
 
     # B. Revisar comandos MQTT entrantes
@@ -596,8 +571,8 @@ while True:
             ultimo_intento_mqtt = ahora
             conectar_mqtt()
 
-    # C. Leer sensor PIR de movimiento (GPIO 5)
-    movimiento_pir = (PIN_PIR.value() == 1)
+    # C. Leer sensor PIR de movimiento a través de HAL
+    movimiento_pir = hw.leer_pir()
     if not movimiento_pir:
         bloqueo_pir = False
     elif movimiento_pir and not bloqueo_pir and estado_pir == 0 and palabra_actual == "":
@@ -605,46 +580,50 @@ while True:
         estado_pir = 1
         aplicar_letra('S', "PUÑO (PIR)")
 
-    # D. Leer temperatura y humedad (DHT11) cada 2.5 segundos
-    if sensor_dht and time.ticks_diff(ahora, ultima_lectura_dht) > 2500:
+    # D. Leer temperatura y humedad (DHT11) cada 2.5 s a través de HAL
+    if time.ticks_diff(ahora, ultima_lectura_dht) > 2500:
         ultima_lectura_dht = ahora
-        try:
-            sensor_dht.measure()
-            temp_actual = sensor_dht.temperature()
-            hum_actual = sensor_dht.humidity()
+        t_val, h_val = hw.leer_dht()
+        if t_val is not None and h_val is not None:
+            temp_actual = t_val
+            hum_actual = h_val
             dht_valido = True
-        except OSError:
-            pass
 
     # E. Publicar estado actual por MQTT cada 1 segundo
     if mqtt_conectado and mqtt_client and time.ticks_diff(ahora, ultimo_reporte_mqtt) > 1000:
         ultimo_reporte_mqtt = ahora
         try:
-            mqtt_client.publish(TOPICO_ESTADO_ACT, letra_mostrada.encode())
+            mqtt_client.publish(config.TOPICO_ESTADO_ACT, letra_mostrada.encode())
         except Exception:
             mqtt_conectado = False
 
     # F. Atender peticiones de la página Web
     try:
         client, addr = server.accept()
-        client.settimeout(0.5)
+        client.settimeout(0.8)
         raw_req = client.recv(1024)
         request = raw_req.decode('utf-8', 'ignore')
 
         if 'GET /scan' in request:
             redes_unicas = {}
             try:
+                if not wlan.active():
+                    wlan.active(True)
+                    time.sleep_ms(200)
+                if conectando_wifi:
+                    wlan.disconnect()
+                    conectando_wifi = False
+                    time.sleep_ms(200)
                 for r in wlan.scan():
                     nombre = r[0].decode('utf-8', 'ignore').strip()
                     rssi = r[3]
                     if nombre and (nombre not in redes_unicas or rssi > redes_unicas[nombre]):
                         redes_unicas[nombre] = rssi
-            except Exception:
-                pass
+            except Exception as e:
+                print("Error escaneando Wi-Fi:", e)
             lista = [{"ssid": k, "rssi": v} for k, v in redes_unicas.items()]
             lista.sort(key=lambda x: x["rssi"], reverse=True)
-            payload = ujson.dumps(lista)
-            client.sendall(("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nConnection: close\r\n\r\n" + payload).encode())
+            enviar_json(client, lista)
 
         elif 'GET /wifi?' in request:
             query = request.split('GET /wifi?')[1].split(' ')[0]
@@ -657,7 +636,7 @@ while True:
                     nueva_pass = url_decode(param[5:])
             if nuevo_ssid:
                 iniciar_conexion_sta(nuevo_ssid, nueva_pass)
-            client.sendall("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nConnection: close\r\n\r\nOK".encode())
+            client.sendall(b"HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 2\r\nConnection: close\r\n\r\nOK")
 
         elif '/palabra' in request:
             texto = url_decode(request.split('texto=')[1].split(' ')[0].split('&')[0])
@@ -667,20 +646,19 @@ while True:
             if len(palabra_actual) > 0:
                 aplicar_letra(palabra_actual[0])
                 estado_deletreo = 1
-            client.sendall("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nConnection: close\r\n\r\nOK".encode())
+            client.sendall(b"HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 2\r\nConnection: close\r\n\r\nOK")
 
         elif '/estado' in request:
-            angs = [int(s.pos_destino) for s in servos]
-            payload = ujson.dumps({
+            enviar_json(client, {
                 "wifi": estado_wifi_txt,
+                "ip": ip_router_actual,
                 "letra": letra_mostrada,
-                "angulos": angs,
+                "angulos": hw.obtener_angulos_destino(),
                 "pir": movimiento_pir,
                 "temp": temp_actual,
                 "hum": hum_actual,
                 "dht_ok": dht_valido
             })
-            client.sendall(("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nConnection: close\r\n\r\n" + payload).encode())
 
         else:
             header = "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n".format(len(HTML_BYTES))
@@ -690,10 +668,7 @@ while True:
         pass
 
     # G. Actualizar movimiento suave de los 5 servomotores
-    moviendo = False
-    for s in servos:
-        if s.update():
-            moviendo = True
+    moviendo = hw.actualizar_servos()
 
     # H. Máquina de estados para cerrar y abrir el puño por sensor PIR
     if estado_pir == 1 and not moviendo:
@@ -721,5 +696,3 @@ while True:
                 aplicar_letra(' ')
 
     time.sleep_ms(20)
-
-
