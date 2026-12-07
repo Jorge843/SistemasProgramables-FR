@@ -74,7 +74,7 @@ problemas reales de **inclusión social y computación cognitiva**, integrando:
 | 17 | **PIE DIAFOOT** | Detección de pie diabético | Ángeles Pérez Danna · López Estrada Andrea · Moreno Gómez Geovanni | [📁](semestres/ago-dic-2026/equipo-17-piediadiafoot) | CALIFICADO |
 | 18 | **SIPME** | Préstamo material electrónico | Ramírez Ramos Christian · Salcedo Olivares Fernando · Sánchez Arista Diego | [📁](semestres/ago-dic-2026/equipo-18-sipme) | CALIFICADO |
 | 19 | **SmartLocker** | Casillero caja fuerte acceso biométrico | Martínez Bárcenas Carlos · Mora Vázquez Christian · Muñoz Vázquez César | [📁](semestres/ago-dic-2026/equipo-19-smartlocker) | ENTREGADO |
-| 20 | **BlindSpot** | Para vehiculos | Martínez Caudillo Diego · Salazar García Angel | [📁](semestres/ago-dic-2026/equipo-20-por-definir-h10) | — |
+| 20 | **BlindSpot** | Para vehiculos | Martínez Caudillo Diego · Salazar García Angel | [📁](semestres/ago-dic-2026/equipo-20-por-definir-h10) | PENDIENTE |
 
 #### 🕛 Horario 12
 
