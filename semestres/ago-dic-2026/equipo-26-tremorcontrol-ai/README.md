@@ -22,13 +22,14 @@ TremorControl AI es un cubierto mecatrónico asistivo orientado a personas con P
 
 ## 🏗️ Arquitectura del Sistema
 
-**Sprint 1:** se implementa la capa básica de hardware y firmware formada por ESP32-WROVER, MPU-6050 y dos servomotores SG90.
+- **Sprint 1:** prueba básica del MPU-6050 y compensación X/Y con una placa.
+- **Sprint 2:** adquisición del MPU-6050 en la ESP32-CAM y control de actuadores y sensores en una ESP32 normal, comunicadas mediante UART a 115200 baudios.
 
-La arquitectura gráfica definitiva se agregará en un sprint posterior dentro de `hardware/`.
+El prototipo distribuye la lectura inercial y el control de la cuchara entre dos microcontroladores. La ESP32-CAM funciona como nodo de adquisición; la captura de imágenes no está habilitada en este firmware.
 
 ### Tópicos MQTT
 
-MQTT todavía no se implementa en el Sprint 1.
+MQTT no está implementado en el firmware integrado de este sprint. La comunicación actual entre placas usa UART.
 
 ---
 
@@ -36,107 +37,114 @@ MQTT todavía no se implementa en el Sprint 1.
 
 | # | Componente | Tipo | Cantidad | Estado |
 |---|------------|------|----------|--------|
-| 1 | ESP32-WROVER | Microcontrolador | 1 | En uso |
-| 2 | MPU-6050 | Sensor inercial | 1 | Probado |
-| 3 | Servo SG90 Eje X | Actuador | 1 | En calibración mecánica |
-| 4 | Servo SG90 Eje Y | Actuador | 1 | Probado |
-| 5 | ESP32-CAM | Cámara | 1 | Pendiente de integración |
-| 6 | HC-SR04 | Sensor ultrasónico | 1 | Pendiente |
-| 7 | Motor vibrador | Actuador háptico | 1 | Pendiente |
+| 1 | ESP32 normal | Microcontrolador de control | 1 | Integrado |
+| 2 | ESP32-CAM | Nodo de adquisición | 1 | Integrado (MPU, sin captura) |
+| 3 | MPU-6050 | Sensor inercial | 1 | Integrado |
+| 4 | Servo SG90 Eje X | Actuador | 1 | Integrado |
+| 5 | Servo SG90 Eje Y | Actuador | 1 | Integrado |
+| 6 | HC-SR04 | Sensor ultrasónico | 1 | Integrado |
+| 7 | PIR | Sensor de movimiento | 1 | Integrado |
+| 8 | Buzzer | Alerta sonora | 1 | Integrado |
+| 9 | LED RGB | Indicador visual | 1 | Integrado |
 
-### Diagrama de conexiones
-
-La documentación gráfica definitiva se agregará en `hardware/`.
+No se utiliza motor vibrador. El esquemático y la imagen de arquitectura definitiva están pendientes en `hardware/`.
 
 ---
 
 ## 💻 Software y Firmware
 
-### Firmware del Sprint 1
+### Sprint 2 — Firmware integrado
 
-Archivo principal:
+| Archivo | Función |
+|---|---|
+| [esp32_cam.py](firmware/sprint_2/esp32_cam.py) | Lectura, calibración y filtrado del MPU-6050; emisión serial de datos |
+| [esp32_control.py](firmware/sprint_2/esp32_control.py) | Recepción UART; estabilización X/Y; HC-SR04, PIR, RGB y buzzer |
 
-[📄 Ver `prueba_estabilizacion_xy.py`](firmware/prueba_estabilizacion_xy.py)
+[Documentación del Sprint 2](docs/SPRINT_2.md): HAL, protocolo UART, parámetros, estados, procedimiento de arranque y pendientes.
 
-La prueba implementa:
+Los dos programas corresponden a la versión funcional reportada por el equipo. Se conservan los pines, signos, ganancias y tiempos del código entregado. Para ejecutar, guardar cada archivo como `main.py` en la placa correspondiente desde Thonny con MicroPython.
 
-- detección del MPU-6050 por I2C;
-- lectura de acelerómetro y giroscopio;
-- cálculo de `roll` y `pitch`;
-- calibración inicial con 100 muestras;
-- filtro de lectura;
-- zona muerta para movimientos pequeños;
-- prueba de compensación para los ejes X y Y;
-- límites de seguridad de los servos;
-- control PWM de los SG90.
+### Sprint 1 — Firmware histórico
 
-### Estado de la prueba X/Y
+[prueba_estabilizacion_xy.py](firmware/prueba_estabilizacion_xy.py)
 
-- **Eje Y:** responde a la inclinación vertical y realiza compensación en sentido contrario.
-- **Eje X:** el firmware de prueba está implementado, pero el servo aún requiere ajuste de centro mecánico porque al activarse tiende a desplazarse hacia la izquierda.
+Se conserva como evidencia de la prueba inicial de detección del sensor, cálculo de roll/pitch, calibración, filtrado y compensación X/Y. El eje X presentaba un desplazamiento inicial en esta etapa; el nuevo firmware incorpora la configuración integrada y progresiva de los dos ejes.
+
+### Dependencias
+
+El firmware emplea módulos de MicroPython: `machine`, `time`, `math` y `struct`. Los archivos de este sprint no requieren un servidor Python externo.
 
 ---
 
 ## 🧠 Inteligencia Artificial
 
-La integración de IA no forma parte del Sprint 1. Se incorporará en un sprint posterior con la cámara.
+El sistema actual usa cálculos geométricos, un filtro de lectura, umbrales y reglas de control. No es un modelo entrenado de IA. La integración de un modelo y el procesamiento de imágenes se documentarán cuando estén verificados dentro del sistema final.
 
 ---
 
 ## 🎥 Demostración
 
-El video final se agregará en el Sprint 4.
-
-Las fotografías finales del prototipo se almacenarán en `media/`.
+Video de YouTube y fotografías finales del prototipo: pendientes de incorporar en `media/` y en este README.
 
 ---
 
-## 📋 HAL — Hardware Abstraction Layer
+## 📋 HAL — Hardware Abstraction Layer (Sprint 2)
 
-| # | Componente | Señal | Pin ESP32 | Tipo | Rango / configuración |
-|---|------------|-------|-----------|------|-----------------------|
-| 1 | MPU-6050 | SDA | GPIO32 | I2C | 400 kHz |
-| 2 | MPU-6050 | SCL | GPIO33 | I2C | 400 kHz |
-| 3 | Servo SG90 Eje X | Señal | GPIO13 | PWM | 50 Hz; 45°–135° |
-| 4 | Servo SG90 Eje Y | Señal | GPIO14 | PWM | 50 Hz; 45°–135° |
+| Componente | Placa | Señal | GPIO |
+|---|---|---|---|
+| MPU-6050 | ESP32-CAM | SDA / SCL | 13 / 14 |
+| UART | ESP32-CAM | TX de consola | Según placa y firmware de consola |
+| UART2 | ESP32 normal | RX / TX | 16 / 17 |
+| Servo X | ESP32 normal | PWM | 14 |
+| Servo Y | ESP32 normal | PWM | 13 |
+| HC-SR04 | ESP32 normal | TRIG / ECHO | 27 / 26 |
+| PIR | ESP32 normal | OUT | 25 |
+| Buzzer | ESP32 normal | PWM | 23 |
+| LED RGB | ESP32 normal | R / G / B | 18 / 19 / 21 |
 
-### Parámetros actuales del firmware
-
-| Parámetro | Valor |
-|-----------|-------|
-| `CENTRO_X` | 90° |
-| `CENTRO_Y` | 90° |
-| `PASO_MAXIMO` | 8.0 |
-| `TIEMPO_CICLO` | 10 ms |
-| `ZONA_MUERTA` | 2.0 |
-| `ALPHA` | 0.15 |
+Los pines pertenecen a placas distintas. Consultar la [documentación del Sprint 2](docs/SPRINT_2.md) para parámetros, conexión serial y consideraciones de prueba.
 
 ---
 
 ## 🔥 Esquema Firebase
 
-Firebase no se integra todavía en este Sprint 1.
+No está integrado en los dos programas de este sprint; pendiente de verificación en el prototipo final.
 
 ---
 
 ## ⚠️ Retos técnicos encontrados
 
-1. El servo del eje X requiere ajuste del centro mecánico para evitar el desplazamiento hacia la izquierda al activarse.
-2. Fue necesario adaptar los ejes del MPU al montaje físico: `PITCH = X` y `ROLL = Y`.
-3. Se ajustó la dirección del eje Y para que la compensación sea contraria a la inclinación de la cuchara.
+1. Ajuste de orientación y compensación de ejes X/Y para el montaje físico.
+2. Separación de adquisición y control en dos ESP32 para integrar los periféricos.
+3. Ajuste de tiempos de lectura y pasos de corrección para mejorar la respuesta de los servos.
+4. Validación de paquetes UART, recuperación del MPU-6050 tras error y corte de PWM al perder datos.
+5. Diferenciación de agarre, alerta, espera y reposo mediante sensor ultrasónico, PIR y movimiento inercial.
 
 ---
 
 ## ✅ Sprint 1 — HAL + firmware básico
 
-- [x] Tabla HAL definida con pines reales.
-- [x] MPU-6050 detectado y leído correctamente.
-- [x] Cálculo de roll y pitch.
-- [x] Calibración inicial.
-- [x] Prueba básica del Servo X.
-- [x] Prueba funcional del Servo Y.
-- [x] Firmware de prueba conjunta X/Y.
-- [ ] Ajuste mecánico definitivo del Servo X.
+- [x] Tabla HAL inicial.
+- [x] Lectura del MPU-6050 y cálculo de ángulos.
+- [x] Calibración, filtrado y prueba básica de ambos servos.
+- [x] Firmware de prueba conjunta X/Y conservado.
+- [x] Ajustes de ambos ejes incorporados en el firmware del Sprint 2 (funcionamiento reportado por el equipo).
+
+## ✅ Sprint 2 — Integración de hardware y comunicación
+
+- [x] ESP32-CAM incorporada como nodo del MPU-6050.
+- [x] Comunicación UART entre dos placas.
+- [x] Compensación progresiva X/Y, con mejora de respuesta reportada.
+- [x] HC-SR04, PIR, LED RGB y buzzer integrados.
+- [x] Estados de operación, validación de tramas y recuperación de I2C implementados.
+- [x] Código y HAL actualizados en el repositorio.
+- [ ] Captura de imágenes e IA integradas y verificadas en esta arquitectura.
+
+## Próximos pasos
+
+- [ ] Verificar integración definitiva de IA y servicios de comunicación.
+- [ ] Registrar pruebas de funcionamiento y situaciones de falla.
+- [ ] Completar esquemático exportado, carcasa, reporte PDF y video final.
 
 ---
 
