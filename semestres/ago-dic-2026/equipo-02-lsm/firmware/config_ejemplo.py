@@ -1,7 +1,6 @@
 # ============================================
 # Proyecto:  Mano Robotica LSM
-# Archivo:   camara_mano.py
-# Objetivo:  conecta con la camara del telefono
+# Archivo:   config_ejemplo.py
 # Equipo:    Mayra Nayelli González Hernández 23240399
 # Materia:   Sistemas Programables — ISC TecNM León
 # Semestre:  ago-dic-2026
