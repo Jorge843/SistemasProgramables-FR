@@ -1,0 +1,20 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Telemetría en tiempo real y GPS: solo usuarios autenticados
+    match /estado_actual/{docId} {
+      allow read, write: if request.auth != null;
+    }
+
+    // Historial de eventos: lectura y creación solo con autenticación
+    match /eventos/{eventoId} {
+      allow read, create: if request.auth != null;
+      allow update, delete: if false;
+    }
+
+    // Bloquear cualquier otra colección por defecto
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
