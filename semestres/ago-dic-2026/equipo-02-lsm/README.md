@@ -6,6 +6,7 @@
 
 ## Descripción del Proyecto
 Es un sistema ciberfísico autónomo diseñado para traducir gestos y texto a Lengua de Señas Mexicana (LSM) en tiempo real. El sistema combina visión artificial en el borde (MediaPipe Hand Landmarker + OpenCV), comunicación inalámbrica asíncrona mediante el protocolo MQTT y un controlador embebido en ESP32 con interfaz web local y telemetría ambiental.
+* Link al video: https://www.youtube.com/watch?v=jCbxqK7BT3Q 
 
 ### Capacidades Principales
 * **Traducción por Visión Artificial:** Captura video desde un teléfono inteligente (IP Webcam), extrae 21 puntos clave (*landmarks*) de la mano y envía los vectores angulares vía MQTT.
@@ -28,6 +29,21 @@ El prototipo opera de manera inalámbrica mediante una fuente de alimentación d
 | **Servo Meñique** | Actuador PWM | `GPIO 12` | `0° – 180°` | Flexión/extensión del dedo meñique |
 | **Sensor PIR** | Sensor Digital | `GPIO 5` | `HIGH` (3.3V) al detectar | Detección de movimiento para activar postura de puño |
 | **Sensor DHT11** | Sensor Digital | `GPIO 4` | `0–50 °C` / `20–90 % HR` | Lectura de temperatura y humedad ambiental |
+
+---
+
+## Arquitectura MQTT y Seguridad del Bróker
+* **Bróker utilizado:** `broker.emqx.io` (Puerto `1883` TCP).
+* **Justificación y alcance:** Se emplea un bróker público abierto sin autenticación para facilitar las pruebas académicas de telemetría y control en tiempo real entre el servidor de visión artificial y la ESP32. Al ser un canal público, los tópicos (`mano_itl/...`) no transmiten credenciales ni datos sensibles; para un despliegue en producción se contempla migrar a un bróker privado con cifrado TLS (puerto `8883`) y control de acceso por usuario/contraseña.
+
+---
+
+## Limitaciones Cinemáticas y Letras con Ángulos Compartidos
+* **5 Grados de Libertad (5 DOF):** Cada dedo cuenta con un único servomotor de flexión/extensión, sin abducción lateral ni rotación de muñeca. Por ello, los siguientes grupos de letras utilizan vectores angulares idénticos:
+  * **`H, R, U, V` (`55°, 10°, 10°, 165°, 165°`):** Índice y medio extendidos; resto flexionados.
+  * **`G, L` (`10°, 10°, 165°, 165°, 165°`):** Pulgar e índice extendidos; resto flexionados.
+  * **`I, J` (`55°, 165°, 165°, 165°, 10°`):** Meñique extendido; resto flexionados.
+* **Señas dinámicas:** Letras de la LSM que requieren trayectoria en el espacio (como `J`, `Ñ`, `Z` o `Q`) se aproximan mediante posturas estáticas.
 
 ---
 
