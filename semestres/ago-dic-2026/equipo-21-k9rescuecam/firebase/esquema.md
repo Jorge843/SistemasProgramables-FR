@@ -99,18 +99,18 @@ Esta colección la creamos al principio del proyecto para probar el guardado de 
 
 ## 3. Reglas de Seguridad en Cloud Firestore (`firestore.rules`)
 
-Las reglas publicadas en Cloud Firestore se encuentran en [`firestore.rules`](firestore.rules) y restringen tanto la lectura como la escritura únicamente a usuarios autenticados con Firebase Authentication (`request.auth != null`), protegiendo las coordenadas GPS de `estado_actual` y el historial de `eventos`:
+Las reglas publicadas en Cloud Firestore se encuentran en [`firestore.rules`](firestore.rules) y restringen la lectura y escritura de `estado_actual` (donde se guarda la ubicación GPS) y el registro en `eventos` exclusivamente a la cuenta del dueño mediante su identificador único (`request.auth.uid`), bloqueando el acceso a cualquier otro usuario o cuenta no autorizada:
 
 ```javascript
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     match /estado_actual/{docId} {
-      allow read, write: if request.auth != null;
+      allow read, write: if request.auth != null && request.auth.uid == "TU_UID_DEL_DUENO";
     }
 
     match /eventos/{eventoId} {
-      allow read, create: if request.auth != null;
+      allow read, create: if request.auth != null && request.auth.uid == "TU_UID_DEL_DUENO";
       allow update, delete: if false;
     }
 
@@ -119,3 +119,6 @@ service cloud.firestore {
     }
   }
 }
+```
+
+  ![Reglas publicadas en Cloud Firestore](Vista_Firestore_Reglas.png)

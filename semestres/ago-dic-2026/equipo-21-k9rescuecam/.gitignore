@@ -7,7 +7,8 @@ serviceAccountKey.json
 .env
 
 # Datos biométricos y modelos entrenados
-servidor/IA/dataset/
+servidor/IA/dataset/*
+!servidor/IA/dataset/Instrucciones.txt
 *.onnx
 *.xml
 *.caffemodel

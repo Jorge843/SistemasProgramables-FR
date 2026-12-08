@@ -72,7 +72,7 @@ equipo-21-k9rescuecam/
 ├── servidor/
 │   ├── IA/
 │   │   ├── dataset/
-│   │   │   └── instrucciones.txt
+│   │   │   └── Instrucciones.txt
 │   │   ├── __init__.py
 │   │   ├── analizador_ia.py
 │   │   ├── capturar_rostros.py
@@ -155,11 +155,10 @@ En el diseño inicial se contempló un tercer actuador (motor de vibración háp
 ---
 
 ## 🧠 Inteligencia Artificial, Base de Datos y Seguridad
-
+- **Alcance del reconocimiento:** Este sistema está configurado para reconocer a **dos usuarios registrados (Monse e Ian)** mediante sus carpetas en `servidor/IA/dataset/`. Por privacidad biométrica las fotografías no se suben al repositorio; en su lugar se incluye `servidor/IA/dataset/Instrucciones.txt`, donde se explica cómo generar las imágenes localmente.
 - **Reconocimiento Facial (OpenCV + YuNet + SFace):** El servidor en Python solicita los cuadros desde la ESP32-CAM (`:8080/foto`). Utiliza **YuNet** para ubicar rostros en la imagen y **SFace** para extraer su firma biométrica de 128 dimensiones y compararla contra los perfiles generados localmente. Si se detecta a un **Desconocido** durante más de 10 segundos continuos, el servidor publica la orden `buzzer_on` por MQTT (y por respaldo HTTP local) y lanza una alerta en la página web.
-- **Generación local del dataset (privacidad biométrica):** Por seguridad, las fotos de rostros y los modelos `.onnx` están excluidos del repositorio con `.gitignore`. Para generarlos localmente, enciende la ESP32-CAM, ejecuta `python servidor/IA/capturar_rostros.py`, escribe el nombre de la persona y captura de 25 a 30 fotos (ver `servidor/IA/dataset/instrucciones.txt`). Los modelos **YuNet** y **SFace** se descargan automáticamente al iniciar el servidor.
-- **Acceso a Firebase (GPS):** Las reglas reales de Cloud Firestore en [`firebase/firestore.rules`](firebase/firestore.rules) exigen autenticación (`request.auth != null`) para leer `estado_actual` (donde se almacena la ubicación GPS) y registrar eventos.
-
+- **Generación local del dataset (privacidad biométrica):** Por seguridad, las fotos de rostros y los modelos `.onnx` están excluidos del repositorio con `.gitignore`. Para generarlos localmente, enciende la ESP32-CAM, ejecuta `python servidor/IA/capturar_rostros.py`, escribe el nombre de la persona y captura de 25 a 30 fotos (ver `servidor/IA/dataset/Instrucciones.txt`). Los modelos **YuNet** y **SFace** se descargan automáticamente al iniciar el servidor.
+- **Acceso a Firebase (GPS):** Las reglas reales de Cloud Firestore en [`firebase/firestore.rules`](firebase/firestore.rules) restringen la lectura y escritura de `estado_actual` (donde se almacena la ubicación GPS) y el registro en `eventos` exclusivamente al usuario dueño autenticado mediante su identificador único (`request.auth != null && request.auth.uid == "UID_DEL_DUEÑO"`).
   ![Reglas publicadas en Cloud Firestore](firebase/Vista_Firestore_Reglas.png)
 - **Credenciales de red y MQTT:** Las contraseñas reales de Wi-Fi y del bróker MQTT se guardan en archivos locales `config.py` excluidos en `.gitignore`; el repositorio solo incluye las plantillas `config_ejemplo.py` con valores genéricos (`TU_RED` / `TU_CONTRASEÑA`). Además, la conexión MQTT soporta usuario y contraseña para proteger la telemetría frente a brókeres públicos anónimos.
 
@@ -173,8 +172,8 @@ En el diseño inicial se contempló un tercer actuador (motor de vibración háp
 2. **Configurar el bróker Mosquitto con autenticación:**
    Crea el archivo de contraseñas local con `mosquitto_passwd.exe -c "C:\Program Files\mosquitto\passwd.txt" TU_USUARIO` y levanta el bróker desde `servidor/` usando `mosquitto.exe -c mosquitto.conf -v` (`allow_anonymous false`).
 
-3. **Configurar Firebase Authentication y reglas de Firestore:**
-   En la Consola de Firebase, publica las reglas de `firebase/firestore.rules` en **Firestore Database → Reglas**. Después, entra a **Authentication → Sign-in method**, activa **Correo electrónico y contraseña**, y en la pestaña **Users** crea el usuario del dueño (correo y contraseña propios; no se guardan en el código).
+3. **Configurar Firebase (reglas, autenticación y `apiKey` web):**
+   En la Consola de Firebase, publica las reglas de `firebase/firestore.rules` en **Firestore Database → Reglas** (reemplazando el UID por el de tu usuario dueño). Después, entra a **Authentication → Sign-in method**, activa **Correo electrónico y contraseña**, y en la pestaña **Users** crea el usuario del dueño. Finalmente, ve a **Configuración del proyecto → General → Tus apps**, registra una app **Web (`</>`)** y copia tu `apiKey` (y demás campos de `firebaseConfig`) dentro del bloque `<script type="module">` de `interfaz/index.html`.
 
 4. **Configurar credenciales e IPs del servidor Python:**
    Copia `servidor/config_ejemplo.py` como `servidor/config.py` y coloca `MQTT_BROKER`, `MQTT_PORT`, `MQTT_USER`, `MQTT_PASSWORD`, `IP_CAMARA` e `IP_PRINCIPAL` (verifica también `ESP32_MAIN_IP` en `interfaz/index.html`).
@@ -183,15 +182,19 @@ En el diseño inicial se contempló un tercer actuador (motor de vibración háp
    ```bash
    cd servidor
    pip install -r requirements.txt
+   ```
 
 6. **Generar el dataset de rostros (para primera vez):**
-   Ejecuta python IA/capturar_rostros.py siguiendo servidor/IA/dataset/instrucciones.txt .
+   Ejecuta `python IA/capturar_rostros.py` siguiendo `servidor/IA/dataset/Instrucciones.txt`.
 
 7. **Ejecutar el servidor de visión artificial y puente MQTT:**
+   ```bash
    python mqtt_bridge.py
+   ```
 
 8. **Encender el prototipo y abrir la interfaz:**
 Alimenta la ESP32 Principal y la ESP32-CAM con la Power Bank de 5V/2A, abre http://localhost:5000 e inicia sesión con tu usuario de Firebase Authentication para ver el video con IA, la telemetría, el mapa GPS y el registro en Firestore.
+
 ---
 
 ## 📸 Evidencia del Prototipo Final
@@ -234,4 +237,8 @@ Aquí podemos ver el historial de las pulsaciones que registra por minuto
 ### Validación de Arranque y Conexión MQTT Local
 ![Arranque del servidor desde entorno virtual](media/evidencia-servidor-arranque.png)
 ![Estado conectado en Mosquitto local](media/evidencia-mqtt-conectado.png)
+
+## ⚠️ Limitaciones Conocidas
+- **Inicio de sesión con `prompt()`:** La autenticación con Firebase en `interfaz/index.html` utiliza cuadros `prompt()` del navegador como solución funcional para el prototipo; en una versión de producción se sustituiría por un formulario de inicio de sesión dedicado.
+- **Comandos HTTP sin autenticación:** El canal de respaldo por HTTP directo hacia la ESP32 principal (`controlador_arnes.py` e `interfaz/index.html`) no cuenta con autenticación y está pensado únicamente para operar dentro de la red local privada; la comunicación remota principal se realiza mediante el bróker MQTT con usuario y contraseña.
 ---

@@ -13,8 +13,11 @@ import time
 import camera
 from machine import Pin
 
-SSID = "TU_RED"
-PASSWORD = "TU_CONTRASEÑA_RED"
+try:
+    from config import SSID, PASSWORD
+except ImportError:
+    SSID = "TU_RED"
+    PASSWORD = "TU_CONTRASEÑA_RED"
 
 flash = Pin(4, Pin.OUT)
 flash.value(0)
