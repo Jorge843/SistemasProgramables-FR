@@ -47,7 +47,7 @@ No se usa el indicador azul en el Sprint 3. Los parámetros de control y conexio
 - [Sprint 2: integración de placas](docs/SPRINT_2.md).
 - [Sprint 3: integración funcional](docs/SPRINT_3.md).
 
-Firmware Sprint 3 entregado por el equipo: [ESP32 DevKit](firmware/sprint_3/esp32_control.py) y [ESP32-CAM](firmware/sprint_3/esp32_cam.py). Se conservaron sus instrucciones y parámetros; únicamente se agregaron encabezados y se sustituyeron credenciales de Wi-Fi de la copia pública. El servidor Python y la interfaz web se incorporarán desde la copia funcional del equipo. No sustituir los programas probados por versiones previas. Configurar localmente las credenciales y los puertos, sin publicarlas.
+Firmware Sprint 3 entregado por el equipo: [ESP32 DevKit](firmware/sprint_3/esp32_control.py) y [ESP32-CAM](firmware/sprint_3/esp32_cam.py). Se conservaron sus instrucciones y parámetros; únicamente se agregaron encabezados y se sustituyeron credenciales de Wi-Fi de la copia pública. La [interfaz web](interfaz/index.html) entregada por el equipo también está incorporada; se actualizó solo el nombre visible del proyecto. El servidor Python se incorporará desde la copia funcional del equipo. No sustituir los programas probados por versiones previas. Configurar localmente las credenciales y los puertos, sin publicarlas.
 
 ### Puesta en marcha
 
@@ -82,7 +82,8 @@ El equipo reportó pruebas funcionales de estabilización, cámara, inteligencia
 - [x] Sprint 2: integración de placas y comunicación UART.
 - [x] Sprint 3: funcionamiento de IA y Firebase reportado por el equipo, con estabilización y tablero web.
 - [x] Incorporar los dos firmwares del Sprint 3 entregados por el equipo.
-- [ ] Incorporar el servidor Python y la interfaz web exactos del Sprint 3.
+- [x] Incorporar la interfaz web del Sprint 3.
+- [ ] Incorporar el servidor Python exacto del Sprint 3.
 - [ ] Sprint 4: evidencias, esquemático exportado, reporte PDF y video final.
 
 *Sistemas Programables · ISC TecNM León · ago-dic-2026*
