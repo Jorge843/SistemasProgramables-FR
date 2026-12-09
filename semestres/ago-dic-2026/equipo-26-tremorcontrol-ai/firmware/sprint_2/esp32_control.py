@@ -1,5 +1,5 @@
 # ============================================
-# Proyecto:  TremorControl AI
+# Proyecto:  Cuchara estabilizadora
 # Archivo:   esp32_control.py
 # Objetivo:  Recibir datos del MPU y controlar servos, sensores, LED RGB y buzzer.
 # Equipo:    Jorge Juan Antonio Flores Rodríguez (23241113)
@@ -207,7 +207,7 @@ ultima_impresion = inicio
 # PRUEBA INICIAL DEL SISTEMA
 # ==========================================
 
-print("TremorControl AI")
+print("Cuchara estabilizadora")
 print("Iniciando sistema...")
 
 color(1, 0, 0)

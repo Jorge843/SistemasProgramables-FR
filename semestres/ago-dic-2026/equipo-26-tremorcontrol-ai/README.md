@@ -26,6 +26,8 @@ No se utiliza MQTT Dash ni Mosquitto en la implementación reportada. La ruta cr
 
 ## Hardware y HAL
 
+El [índice de la HAL](HAL/README.md) enlaza las implementaciones por sprint en `firmware/`. La jerarquía funcional se completa con `servidor/` e `interfaz/`.
+
 | Componente | Placa | GPIO / interfaz | Cantidad |
 |---|---|---|---|
 | ESP32 DevKit V1 | Control | USB / UART2 | 1 |

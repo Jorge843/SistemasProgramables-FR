@@ -1,6 +1,6 @@
 # Sprint 3 — Integración de IA, interfaz web y Firebase
 
-**Proyecto:** Cuchara estabilizadora (antes Cuchara estabilizadora)  
+**Proyecto:** Cuchara estabilizadora  
 **Equipo 26:** Jorge Juan Antonio Flores Rodríguez (23241113) y Brandon Imanol Ramírez López (23241111).  
 **Fecha:** 9 de diciembre de 2026.
 
@@ -22,7 +22,7 @@ Integrar reconocimiento facial, cámara en vivo, autorización y persistencia de
 | Firebase Realtime Database | Guardado confirmado por el equipo |
 | Historial personalizado | Registro durante sesiones con consentimiento |
 
-Los resultados son reportes de prueba física del equipo, no mediciones independientes de precisión clínica o latencia. Se incorporaron los dos firmwares proporcionados por el equipo, sin cambios de lógica: [ESP32 DevKit](../firmware/sprint_3/esp32_control.py) y [ESP32-CAM](../firmware/sprint_3/esp32_cam.py). Se ocultaron las claves Wi-Fi y el token de cámara en la copia pública. Se incorporó también el [tablero web](../interfaz/index.html), con el nombre visible actualizado. Falta incorporar los archivos del servidor.
+Los resultados son reportes de prueba física del equipo, no mediciones independientes de precisión clínica o latencia. Se incorporaron los dos firmwares proporcionados por el equipo, sin cambios de lógica: [ESP32 DevKit](../firmware/sprint_3/esp32_control.py) y [ESP32-CAM](../firmware/sprint_3/esp32_cam.py). Se ocultaron las claves Wi-Fi y el token de cámara en la copia pública. Se incorporó también el [tablero web](../interfaz/index.html), con el nombre visible actualizado. Se incorporó el [servidor Python](../servidor/README.md), con IA y telemetría; queda cotejarlo con la copia instalada.
 
 ## Integración y protocolo
 
@@ -48,10 +48,12 @@ No se configura MQTT Dash ni un broker Mosquitto; consultar [justificación téc
 
 - Firmware de ambas placas: incorporado con encabezados de autoría y configuración privada sustituida por marcadores.
 - Tablero web: incorporado a partir del archivo proporcionado.
-- Incorporar la copia fuente probada del servidor.
-- Añadir esquemático exportado, fotos autorizadas del prototipo, reporte PDF y video en el Sprint 4.
+- Servidor Python: incorporado; comprobar coincidencia con la copia instalada.
+- Esquemático exportado, fotografías autorizadas y capturas protegidas: incorporados en hardware/ y media/.
+- Reporte PDF: consta una versión previa; se reemplazará cuando el equipo entregue su versión definitiva.
+- Video de demostración: pendiente del enlace.
 - Documentar pruebas de pérdida de comunicación, alimentación y límites mecánicos; no afirmar certificación médica.
 
 ## Cambios de cableado y revisión final
 
-El Sprint 1 fue una prueba histórica SDA32/SCL33. Desde la incorporación de la ESP32-CAM, MPU SDA13/SCL14 en CAM; los servos permanecen en la DevKit GPIO14/13. UART físico confirmado: U0T (GPIO1) de la CAM hacia GPIO16 de la DevKit, GND común. La docente aceptó UART en lugar de MQTT. El equipo confirma MDF y tapa; faltan fotografías nuevas y video.
+El Sprint 1 fue una prueba histórica SDA32/SCL33. Desde la incorporación de la ESP32-CAM, MPU SDA13/SCL14 en CAM; los servos permanecen en la DevKit GPIO14/13. UART físico confirmado: U0T (GPIO1) de la CAM hacia GPIO16 de la DevKit, GND común. La docente aceptó UART en lugar de MQTT. El equipo reporta incorporación de MDF y tapa; las fotografías existentes aún muestran cartón en parte del mecanismo. Falta evidencia actualizada de la sustitución completa y el enlace del video.

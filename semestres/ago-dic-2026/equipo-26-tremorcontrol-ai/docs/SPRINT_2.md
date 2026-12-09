@@ -2,7 +2,7 @@
 
 **Equipo 26 · Cuchara estabilizadora · ago-dic-2026**
 
-**Estado:** integración funcional reportada por el equipo; quedan ajustes y evidencias finales. Las pruebas físicas corresponden al equipo de trabajo.
+**Estado:** versión histórica del Sprint 2; los avances posteriores y pendientes actuales se documentan en [Sprint 3](SPRINT_3.md) y [ENTREGA_FINAL](ENTREGA_FINAL.md). Las pruebas físicas corresponden al equipo de trabajo.
 
 ## Objetivo
 
@@ -82,7 +82,7 @@ Campos: inclinación X (grados), inclinación Y (grados), magnitud de velocidad 
 
 El firmware inhibe nuevas correcciones en REPOSO, pero no desactiva explícitamente los pulsos PWM ya activos al entrar en dicho estado. Queda como punto de revisión si se requiere apagar los servos en reposo. El PIR detecta movimiento en su zona; no identifica personas ni diagnostica temblores.
 
-## Avances y verificación
+## Avances y verificación al cierre del Sprint 2 (histórico)
 
 - [x] Adquisición, calibración y filtrado del MPU-6050 en ESP32-CAM.
 - [x] Comunicación serial entre las placas.

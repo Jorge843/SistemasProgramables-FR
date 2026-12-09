@@ -1,5 +1,5 @@
 # ============================================
-# Proyecto:  TremorControl AI
+# Proyecto:  Cuchara estabilizadora
 # Archivo:   esp32_cam.py
 # Objetivo:  Leer el MPU6050 y transmitir inclinación y movimiento por UART.
 # Equipo:    Jorge Juan Antonio Flores Rodríguez (23241113)
@@ -98,7 +98,7 @@ def leer_mpu():
 # INICIAR Y CALIBRAR MPU
 # ==========================================
 
-print("TremorControl AI - ESP32 CAM")
+print("Cuchara estabilizadora - ESP32 CAM")
 
 while True:
 
