@@ -1,0 +1,51 @@
+# Sprint 3 — Integración de IA, interfaz web y Firebase
+
+**Proyecto:** Cuchara estabilizadora (antes TremorControl AI)  
+**Equipo 26:** Jorge Juan Antonio Flores Rodríguez (23241113) y Brandon Imanol Ramírez López (23241111).  
+**Fecha:** 9 de diciembre de 2026.
+
+## Objetivo
+
+Integrar reconocimiento facial, cámara en vivo, autorización y persistencia de datos con el sistema de estabilización desarrollado en los Sprints 1 y 2, evitando que la comunicación con la nube interfiera con el control físico.
+
+## Resultados reportados por el equipo
+
+| Función | Resultado |
+|---|---|
+| Estabilización X/Y | Funcionamiento confirmado por el equipo |
+| MPU6050 y enlace UART | Lecturas y comunicación funcionales |
+| HC-SR04, PIR, LED rojo/verde y buzzer | Integrados |
+| Cámara ESP32-CAM | Vista previa Wi-Fi antes de autorizar |
+| IA | Registro facial y reconocimiento en el servidor |
+| Autorización | Manual y mediante reconocimiento facial |
+| Interfaz web | Telemetría, estados y gráfica de movimiento |
+| Firebase Realtime Database | Guardado confirmado por el equipo |
+| Historial personalizado | Registro durante sesiones con consentimiento |
+
+Los resultados son reportes de prueba física del equipo, no mediciones independientes de precisión clínica o latencia. La versión exacta del código que se ejecuta en las placas y PC se incorporará a continuación, sin reemplazarla por versiones anteriores.
+
+## Integración y protocolo
+
+- ESP32-CAM → ESP32 DevKit: tramas `MPU,x,y,movimiento`, UART a 115200 baudios.
+- DevKit → servidor: telemetría `TC_DATA,{...}` por USB serial.
+- Servidor → DevKit: comandos `TC,ARM` y `TC,END`.
+- ESP32-CAM → servidor: imágenes JPEG por HTTP/Wi-Fi.
+- Servidor → Firebase: registros y estado actual mediante SDK Admin.
+- Navegador → servidor: tablero web local.
+
+No se configura MQTT Dash ni un broker Mosquitto; consultar [justificación técnica](JUSTIFICACION_UART.md).
+
+## Flujo de operación
+
+1. Calibrar el mango y esperar comunicación válida.
+2. Abrir la cámara para registrar o reconocer un usuario con consentimiento, o elegir autorización manual.
+3. Cerrar la cámara antes de iniciar la estabilización.
+4. Confirmar activación de PWM y visualizar el estado.
+5. Registrar datos de sensores y eventos en Firebase; guardar fotografías únicamente con consentimiento.
+6. Finalizar la sesión y desactivar los servos.
+
+## Pruebas y entregables pendientes
+
+- Incorporar la copia fuente probada del firmware y servidor, con encabezados de autoría.
+- Añadir esquemático exportado, fotos autorizadas del prototipo, reporte PDF y video en el Sprint 4.
+- Documentar pruebas de pérdida de comunicación, alimentación y límites mecánicos; no afirmar certificación médica.

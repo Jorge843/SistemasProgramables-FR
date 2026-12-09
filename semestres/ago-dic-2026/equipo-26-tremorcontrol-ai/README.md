@@ -1,151 +1,87 @@
-# TremorControl AI — Cubierto estabilizador para Parkinson
+# Cuchara estabilizadora — Equipo 26 (antes TremorControl AI)
 
-![Estado](https://img.shields.io/badge/estado-en--desarrollo-yellow)
+![Estado](https://img.shields.io/badge/estado-Sprint%203-blue)
 ![Semestre](https://img.shields.io/badge/semestre-ago--dic--2026-blue)
-![Materia](https://img.shields.io/badge/materia-Sistemas%20Programables-orange)
 
-> **Semestre:** ago-dic-2026  
-> **Materia:** Sistemas Programables — ISC TecNM León
+**Materia:** Sistemas Programables — ISC TecNM León
 
 | Nombre | Matrícula | Rol | GitHub |
-|--------|-----------|-----|--------|
-| Jorge Juan Antonio Flores Rodríguez | 23241113 | Firmware, integración y hardware | @Jorge843 |
-| Brandon Imanol Ramírez López | 23241111 | Desarrollo e integración del proyecto | Pendiente |
-
----
-
-## 📌 Descripción General
-
-TremorControl AI es un cubierto mecatrónico asistivo orientado a personas con Parkinson o temblor esencial. El prototipo detecta la inclinación y el movimiento de la cuchara mediante un MPU-6050 y utiliza servomotores SG90 para generar una compensación mecánica que ayude a mantener el utensilio estable durante la alimentación.
-
----
-
-## 🏗️ Arquitectura del Sistema
-
-- **Sprint 1:** prueba básica del MPU-6050 y compensación X/Y con una placa.
-- **Sprint 2:** adquisición del MPU-6050 en la ESP32-CAM y control de actuadores y sensores en una ESP32 normal, comunicadas mediante UART a 115200 baudios.
-
-El prototipo distribuye la lectura inercial y el control de la cuchara entre dos microcontroladores. La ESP32-CAM funciona como nodo de adquisición; la captura de imágenes no está habilitada en este firmware.
-
-### Tópicos MQTT
-
-MQTT no está implementado en el firmware integrado de este sprint. La comunicación actual entre placas usa UART.
-
----
-
-## 🛠️ Hardware
-
-| # | Componente | Tipo | Cantidad | Estado |
-|---|------------|------|----------|--------|
-| 1 | ESP32 normal | Microcontrolador de control | 1 | Integrado |
-| 2 | ESP32-CAM | Nodo de adquisición | 1 | Integrado (MPU, sin captura) |
-| 3 | MPU-6050 | Sensor inercial | 1 | Integrado |
-| 4 | Servo SG90 Eje X | Actuador | 1 | Integrado |
-| 5 | Servo SG90 Eje Y | Actuador | 1 | Integrado |
-| 6 | HC-SR04 | Sensor ultrasónico | 1 | Integrado |
-| 7 | PIR | Sensor de movimiento | 1 | Integrado |
-| 8 | Buzzer | Alerta sonora | 1 | Integrado |
-| 9 | LED RGB | Indicador visual | 1 | Integrado |
-
-No se utiliza motor vibrador. El esquemático y la imagen de arquitectura definitiva están pendientes en `hardware/`.
-
----
-
-## 💻 Software y Firmware
-
-### Sprint 2 — Firmware integrado
-
-| Archivo | Función |
-|---|---|
-| [esp32_cam.py](firmware/sprint_2/esp32_cam.py) | Lectura, calibración y filtrado del MPU-6050; emisión serial de datos |
-| [esp32_control.py](firmware/sprint_2/esp32_control.py) | Recepción UART; estabilización X/Y; HC-SR04, PIR, RGB y buzzer |
-
-[Documentación del Sprint 2](docs/SPRINT_2.md): HAL, protocolo UART, parámetros, estados, procedimiento de arranque y pendientes.
-
-Los dos programas corresponden a la versión funcional reportada por el equipo. Se conservan los pines, signos, ganancias y tiempos del código entregado. Para ejecutar, guardar cada archivo como `main.py` en la placa correspondiente desde Thonny con MicroPython.
-
-### Sprint 1 — Firmware histórico
-
-[prueba_estabilizacion_xy.py](firmware/prueba_estabilizacion_xy.py)
-
-Se conserva como evidencia de la prueba inicial de detección del sensor, cálculo de roll/pitch, calibración, filtrado y compensación X/Y. El eje X presentaba un desplazamiento inicial en esta etapa; el nuevo firmware incorpora la configuración integrada y progresiva de los dos ejes.
-
-### Dependencias
-
-El firmware emplea módulos de MicroPython: `machine`, `time`, `math` y `struct`. Los archivos de este sprint no requieren un servidor Python externo.
-
----
-
-## 🧠 Inteligencia Artificial
-
-El sistema actual usa cálculos geométricos, un filtro de lectura, umbrales y reglas de control. No es un modelo entrenado de IA. La integración de un modelo y el procesamiento de imágenes se documentarán cuando estén verificados dentro del sistema final.
-
----
-
-## 🎥 Demostración
-
-Video de YouTube y fotografías finales del prototipo: pendientes de incorporar en `media/` y en este README.
-
----
-
-## 📋 HAL — Hardware Abstraction Layer (Sprint 2)
-
-| Componente | Placa | Señal | GPIO |
 |---|---|---|---|
-| MPU-6050 | ESP32-CAM | SDA / SCL | 13 / 14 |
-| UART | ESP32-CAM | TX de consola | Según placa y firmware de consola |
-| UART2 | ESP32 normal | RX / TX | 16 / 17 |
-| Servo X | ESP32 normal | PWM | 14 |
-| Servo Y | ESP32 normal | PWM | 13 |
-| HC-SR04 | ESP32 normal | TRIG / ECHO | 27 / 26 |
-| PIR | ESP32 normal | OUT | 25 |
-| Buzzer | ESP32 normal | PWM | 23 |
-| LED RGB | ESP32 normal | R / G / B | 18 / 19 / 21 |
+| Jorge Juan Antonio Flores Rodríguez | 23241113 | Firmware, integración y hardware | @Jorge843 |
+| Brandon Imanol Ramírez López | 23241111 | Desarrollo e integración | Pendiente |
 
-Los pines pertenecen a placas distintas. Consultar la [documentación del Sprint 2](docs/SPRINT_2.md) para parámetros, conexión serial y consideraciones de prueba.
+## Descripción general
 
----
+Cuchara estabilizadora es un prototipo mecatrónico asistivo orientado a personas con Parkinson o temblor esencial. Detecta la inclinación del mango mediante un MPU-6050 y controla dos servomotores para compensar movimientos en X/Y. Integra identificación facial, autorización manual, monitoreo web y registro de datos en Firebase. No es un dispositivo médico validado clínicamente.
 
-## 🔥 Esquema Firebase
+## Arquitectura del sistema
 
-No está integrado en los dos programas de este sprint; pendiente de verificación en el prototipo final.
+![Arquitectura del Sprint 3](hardware/arquitectura_sprint3.svg)
 
----
+La ESP32-CAM adquiere las lecturas del MPU y las transmite a la ESP32 DevKit por UART a 115200 baudios. La DevKit ejecuta el control local y comunica la telemetría al servidor Python por USB serial. La cámara entrega imágenes RGB565 convertidas a JPEG por HTTP sobre Wi-Fi; se cierra antes de habilitar la estabilización. El servidor ejecuta OpenCV, sirve el tablero web y guarda datos en Firebase Realtime Database.
 
-## ⚠️ Retos técnicos encontrados
+### MQTT y Mosquitto
 
-1. Ajuste de orientación y compensación de ejes X/Y para el montaje físico.
-2. Separación de adquisición y control en dos ESP32 para integrar los periféricos.
-3. Ajuste de tiempos de lectura y pasos de corrección para mejorar la respuesta de los servos.
-4. Validación de paquetes UART, recuperación del MPU-6050 tras error y corte de PWM al perder datos.
-5. Diferenciación de agarre, alerta, espera y reposo mediante sensor ultrasónico, PIR y movimiento inercial.
+No se utiliza MQTT Dash ni Mosquitto en la implementación reportada. La ruta crítica de estabilización usa UART y no requiere un broker. El monitoreo, la cámara y el histórico se atienden mediante USB serial, HTTP y Firebase. Véase la [justificación técnica](docs/JUSTIFICACION_UART.md). Esta decisión se documenta como desviación del stack general del curso; no se presenta MQTT como implementado.
 
----
+## Hardware y HAL
 
-## ✅ Sprint 1 — HAL + firmware básico
+| Componente | Placa | GPIO / interfaz | Cantidad |
+|---|---|---|---|
+| ESP32 DevKit V1 | Control | USB / UART2 | 1 |
+| ESP32-CAM | Adquisición y cámara | Wi-Fi / UART | 1 |
+| MPU-6050 | ESP32-CAM | SDA 13 / SCL 14; I2C 0x68 | 1 |
+| UART2 | ESP32 DevKit | RX 16 / TX 17, 115200 baudios | 1 |
+| SG90 X | ESP32 DevKit | PWM GPIO14 | 1 |
+| SG90 Y | ESP32 DevKit | PWM GPIO13 | 1 |
+| HC-SR04 | ESP32 DevKit | TRIG 27 / ECHO 26 | 1 |
+| PIR | ESP32 DevKit | GPIO25 | 1 |
+| Buzzer | ESP32 DevKit | PWM GPIO23 | 1 |
+| LED rojo / verde | ESP32 DevKit | GPIO18 / GPIO19 | 2 señales |
 
-- [x] Tabla HAL inicial.
-- [x] Lectura del MPU-6050 y cálculo de ángulos.
-- [x] Calibración, filtrado y prueba básica de ambos servos.
-- [x] Firmware de prueba conjunta X/Y conservado.
-- [x] Ajustes de ambos ejes incorporados en el firmware del Sprint 2 (funcionamiento reportado por el equipo).
+No se usa el indicador azul en el Sprint 3. Los parámetros de control y conexiones corresponden a la configuración reportada; mantener la alimentación y límites mecánicos probados. El esquema eléctrico exportado y el costo final están pendientes de incorporar.
 
-## ✅ Sprint 2 — Integración de hardware y comunicación
+## Software y firmware
 
-- [x] ESP32-CAM incorporada como nodo del MPU-6050.
-- [x] Comunicación UART entre dos placas.
-- [x] Compensación progresiva X/Y, con mejora de respuesta reportada.
-- [x] HC-SR04, PIR, LED RGB y buzzer integrados.
-- [x] Estados de operación, validación de tramas y recuperación de I2C implementados.
-- [x] Código y HAL actualizados en el repositorio.
-- [ ] Captura de imágenes e IA integradas y verificadas en esta arquitectura.
+- [Sprint 1: prueba X/Y](firmware/prueba_estabilizacion_xy.py).
+- [Sprint 2: integración de placas](docs/SPRINT_2.md).
+- [Sprint 3: integración funcional](docs/SPRINT_3.md).
 
-## Próximos pasos
+Los archivos de Sprint 3 se incorporarán a partir de la copia funcional del equipo: firmware de ambas placas, servidor Python (IA y Firebase) e interfaz web. No sustituir los programas probados por versiones previas. Configurar localmente las credenciales y los puertos, sin publicarlas.
 
-- [ ] Verificar integración definitiva de IA y servicios de comunicación.
-- [ ] Registrar pruebas de funcionamiento y situaciones de falla.
-- [ ] Completar esquemático exportado, carcasa, reporte PDF y video final.
+### Puesta en marcha
 
----
+1. Instalar las dependencias de `servidor/requirements.txt` en un entorno virtual de Python.
+2. Cargar el firmware correspondiente en cada placa como `main.py` y calibrar el mango nivelado.
+3. Crear `servidor/config.json` a partir del ejemplo; configurar URL y token de cámara, contraseña de administrador y credenciales mediante `GOOGLE_APPLICATION_CREDENTIALS`.
+4. Ejecutar el servidor desde `servidor/` con `python -u main.py` (o `python -u firebase_tiempo_real.py` si se usa el lanzador de registro de un segundo).
+5. Abrir `http://127.0.0.1:8000`. No mantener otro programa abierto sobre COM6. Probar en banco, sin alimentos ni personas cerca de los servos.
+
+## Inteligencia artificial
+
+OpenCV con YuNet para detectar rostros y SFace para generar y comparar representaciones faciales. La aplicación solicita consentimiento antes del registro y guardado de fotografías en Firebase. La coincidencia facial permite autorizar una sesión; el usuario también puede autorizar manualmente desde el tablero. El umbral de similitud se configura en el servidor; no equivale a un porcentaje de certeza ni garantiza seguridad biométrica frente a suplantaciones.
+
+## Firebase Realtime Database
+
+Bajo `tremorcontrol/equipo26/` se organizan `estado_actual`, `lecturas`, `usuarios`, `capturas`, `eventos` e `historial_usuarios`. Se registra telemetría, autorización, estados y, con consentimiento, fotografías JPEG codificadas en Base64 e historial por persona. Los datos biométricos, fotografías de usuarios y claves privadas no se distribuyen con el repositorio.
+
+## Demostración
+
+El equipo reportó pruebas funcionales de estabilización, cámara, inteligencia artificial y Firebase el 9 de diciembre de 2026. El enlace de video y evidencias propias del prototipo se agregarán en el Sprint 4.
+
+## Retos técnicos
+
+- Interferencia temporal de captura de imágenes con la lectura inercial: se limita la cámara a la identificación previa a la sesión.
+- Saturación y respuesta de los servos: se conservan los parámetros que el equipo validó.
+- Puerto COM ocupado y telemetría ausente: conexión exclusiva del servidor y validación de mensajes seriales.
+- Persistencia remota: separación de la escritura en nube del bucle de control; no se garantiza escritura en tiempo real sin conexión.
+
+## Avance por sprints
+
+- [x] Sprint 1: HAL y firmware básico.
+- [x] Sprint 2: integración de placas y comunicación UART.
+- [x] Sprint 3: funcionamiento de IA y Firebase reportado por el equipo, con estabilización y tablero web.
+- [ ] Incorporar al repositorio los archivos exactos del Sprint 3 probados en el dispositivo.
+- [ ] Sprint 4: evidencias, esquemático exportado, reporte PDF y video final.
 
 *Sistemas Programables · ISC TecNM León · ago-dic-2026*
