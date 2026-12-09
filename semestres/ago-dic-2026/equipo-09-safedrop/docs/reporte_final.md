@@ -263,9 +263,15 @@ Uno de los retos más importantes fue resolver los problemas de conexión Wi-Fi 
 
 Finalmente, considero que el proyecto me permitió aplicar lo aprendido en Sistemas Programables a una necesidad real. El trabajo de mi compañero en la idea, los materiales, la soldadura y la puesta en marcha de los circuitos fue fundamental para que mi parte de programación pudiera integrarse correctamente. Me quedo con una experiencia valiosa de trabajo en equipo, resolución de problemas y desarrollo de un sistema que reúne hardware, software e inteligencia artificial.
 
-### Conclusión individual — Víctor Hugo Ojeda Cabrera (pendiente de redacción personal)
+### Conclusión individual — Víctor Hugo Ojeda Cabrera
 
-La propuesta original, la selección y obtención de los materiales, la soldadura de los circuitos, la integración del HX711 y la puesta en funcionamiento de la cámara y la iluminación constituyeron la base electrónica del proyecto. Su participación permitió transformar el diseño de SafeDrop en un prototipo físico integrado con el software. Esta síntesis recoge los aportes confirmados por el equipo, sin atribuirle una reflexión personal que no ha proporcionado. Este apartado queda reservado para que Víctor redacte sus problemas individuales, soluciones y conclusión personal.
+En este proyecto participé desde la propuesta inicial de SafeDrop hasta la construcción e integración del prototipo. Me encargué principalmente de la selección de materiales, la elaboración de la carcasa, la soldadura y conexión de los componentes, así como de la integración de la cámara, la iluminación y el módulo HX711 con la celda de carga.
+
+Uno de los mayores retos que enfrenté fue la seguridad del compartimento, especialmente el diseño y funcionamiento del mecanismo de bloqueo mediante el servomotor. Fue necesario realizar diferentes ajustes y pruebas físicas hasta conseguir que la apertura y el cierre funcionaran correctamente. Otro problema importante fueron las lecturas del HX711, ya que lograr mediciones estables y confiables requirió realizar pruebas y ajustes en la calibración. Resolver estas dificultades me permitió comprender la importancia de la integración entre los componentes físicos y la lógica de programación.
+
+Este proyecto me permitió mejorar mis habilidades en electrónica, soldadura e integración de hardware y software, además de reconocer la importancia del trabajo en equipo y las pruebas constantes. Como mejora a futuro, propondría reforzar la seguridad del compartimento, utilizar materiales más resistentes y perfeccionar el mecanismo de bloqueo. Me resultó satisfactorio ver cómo conseguimos transformar nuestra idea inicial en un prototipo funcional que integra sensores, actuadores, inteligencia artificial y servicios en la nube para resolver una problemática cotidiana.
+
+### Síntesis técnica final
 
 La integración final permitió automatizar el reconocimiento QR sin captura manual, conservar evidencias de las visitas, relacionar depósitos con autorizaciones y accionar el SG90 con los pulsos calibrados para el mecanismo instalado. Se incorporaron filtros, exportación CSV, diagnóstico y arranque unificado. Las 66 pruebas automatizadas y los diez ciclos de recepción reportados respaldan el funcionamiento del prototipo académico. La colaboración entre el desarrollo de software, la electrónica y el montaje permitió completar la secuencia de recepción de paquetes.
 

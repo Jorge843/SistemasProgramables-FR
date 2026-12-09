@@ -2,7 +2,8 @@
 
 | Documento | Contenido |
 |---|---|
-| [Reporte final](reporte_final.md) | Objetivos, materiales, marco teórico, diseño, roles, desarrollo, resultados, conclusiones y referencias |
+| [Reporte final](reporte_final.md) | Objetivos, materiales, marco teórico, diseño, roles, desarrollo, resultados, conclusiones grupal e individuales de ambos integrantes y referencias |
+| [Video demostrativo E8](https://youtu.be/F2PtX9Z8NW0) | Demostración final del prototipo |
 | [Manual de instalación](manual_instalacion.md) | Configuración, carga de firmware y arranque |
 | [Manual de usuario](manual_usuario.md) | Dashboard y operación |
 | [Arquitectura y resultados](resultados.md) | Integración, flujo y pruebas |

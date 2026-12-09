@@ -291,7 +291,7 @@ Las fotografías de visitas se almacenan como JPEG acotado; la evidencia de un Q
 |---------|-----------|
 | [Manual de instalación](docs/manual_instalacion.md) | Configuración y puesta en marcha |
 | [Manual de usuario](docs/manual_usuario.md) | Operación del dashboard y recepción |
-| [Reporte final](docs/reporte_final.md) | Desarrollo, responsabilidades, resultados y conclusiones |
+| [Reporte final](docs/reporte_final.md) | Desarrollo, responsabilidades, resultados y conclusiones grupal e individuales de ambos integrantes |
 | [Resultados](docs/resultados.md) | Validaciones, evidencias y limitaciones |
 | [Pruebas automatizadas](servidor/pruebas/README.md) | Ejecución de la batería |
 | [Guion del video](docs/guion_video.md) | Demostración del prototipo |
