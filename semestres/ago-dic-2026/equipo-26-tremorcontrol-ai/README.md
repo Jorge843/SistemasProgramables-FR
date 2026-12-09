@@ -7,8 +7,8 @@
 
 | Nombre | Matrícula | Rol | GitHub |
 |---|---|---|---|
-| Jorge Juan Antonio Flores Rodríguez | 23241113 | Firmware, integración y hardware | @Jorge843 |
-| Brandon Imanol Ramírez López | 23241111 | Desarrollo e integración | Pendiente |
+| Jorge Juan Antonio Flores Rodríguez | 23241113 | IA, servidor, firmware e integración | @Jorge843 |
+| Brandon Imanol Ramírez López | 23241111 | Conexiones, implementación de hardware e integración | Pendiente |
 
 ## Descripción general
 
@@ -40,7 +40,7 @@ No se utiliza MQTT Dash ni Mosquitto en la implementación reportada. La ruta cr
 | Buzzer | ESP32 DevKit | PWM GPIO23 | 1 |
 | LED rojo / verde | ESP32 DevKit | GPIO18 / GPIO19 | 2 señales |
 
-No se usa el indicador azul en el Sprint 3. Los parámetros de control y conexiones corresponden a la configuración reportada; mantener la alimentación y límites mecánicos probados. El equipo confirmó que sustituyó el cartón por MDF y agregó una tapa. Véase el [mapa de conexiones de señal](hardware/conexiones_sprint3.svg); verificar alimentación y protección de niveles en el esquema eléctrico definitivo.
+No se usa el indicador azul en el Sprint 3. Los parámetros de control y conexiones corresponden a la configuración reportada; mantener la alimentación y límites mecánicos probados. El equipo informó la incorporación de MDF y una tapa; en las fotografías de prueba también se observa cartón corrugado en el mecanismo, por lo que no se acredita una sustitución total. Ambas placas reciben alimentación USB y los servos se alimentan desde la red de alimentación de las placas, según el equipo. El pin y voltaje de alimentación de los servos y los valores de las resistencias requieren verificación física. No alimentar los servos desde un GPIO. Véanse el [mapa de conexiones de señal](hardware/conexiones_sprint3.svg) y el [esquemático de alimentación y protecciones](hardware/esquematico_final.svg).
 
 ## Evolución de los pines
 
@@ -74,7 +74,7 @@ Las fotografías JPEG se codifican como Base64 (no es cifrado). Se incluye una [
 
 ## Demostración
 
-El equipo reportó pruebas funcionales de estabilización, cámara, inteligencia artificial y Firebase el 9 de diciembre de 2026. El enlace de video y evidencias propias del prototipo se agregarán en el Sprint 4.
+El equipo reportó pruebas funcionales de estabilización, cámara, inteligencia artificial y Firebase el 9 de diciembre de 2026. Las [fotografías del prototipo](media/) documentan el montaje, la electrónica y los ensayos. El [reporte técnico final (PDF)](docs/Reporte_Cuchara_Estabilizadora.pdf) incluye el desarrollo, los problemas, las evidencias y las conclusiones grupal e individuales. El enlace al video horizontal de hasta seis minutos está pendiente de proporcionarse.
 
 ## Retos técnicos
 
@@ -91,6 +91,7 @@ El equipo reportó pruebas funcionales de estabilización, cámara, inteligencia
 - [x] Incorporar los dos firmwares del Sprint 3 entregados por el equipo.
 - [x] Incorporar la interfaz web del Sprint 3.
 - [x] Incorporar servidor Python recuperado, módulos de IA e historial y configuración de ejemplo; cotejar con la copia instalada y comprobar en hardware.
-- [ ] Sprint 4: evidencias, esquemático exportado, reporte PDF y video final.
+- [x] Evidencias fotográficas, esquemático exportado y reporte final PDF.
+- [ ] Enlace al video demostrativo y verificación física final de la alimentación, resistencias y material del soporte.
 
 *Sistemas Programables · ISC TecNM León · ago-dic-2026*
