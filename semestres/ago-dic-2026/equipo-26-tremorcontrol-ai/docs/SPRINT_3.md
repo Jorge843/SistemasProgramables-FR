@@ -1,6 +1,6 @@
 # Sprint 3 — Integración de IA, interfaz web y Firebase
 
-**Proyecto:** Cuchara estabilizadora (antes TremorControl AI)  
+**Proyecto:** Cuchara estabilizadora (antes Cuchara estabilizadora)  
 **Equipo 26:** Jorge Juan Antonio Flores Rodríguez (23241113) y Brandon Imanol Ramírez López (23241111).  
 **Fecha:** 9 de diciembre de 2026.
 
@@ -51,3 +51,7 @@ No se configura MQTT Dash ni un broker Mosquitto; consultar [justificación téc
 - Incorporar la copia fuente probada del servidor.
 - Añadir esquemático exportado, fotos autorizadas del prototipo, reporte PDF y video en el Sprint 4.
 - Documentar pruebas de pérdida de comunicación, alimentación y límites mecánicos; no afirmar certificación médica.
+
+## Cambios de cableado y revisión final
+
+El Sprint 1 fue una prueba histórica SDA32/SCL33. Desde la incorporación de la ESP32-CAM, MPU SDA13/SCL14 en CAM; los servos permanecen en la DevKit GPIO14/13. UART físico confirmado: U0T (GPIO1) de la CAM hacia GPIO16 de la DevKit, GND común. La docente aceptó UART en lugar de MQTT. El equipo confirma MDF y tapa; faltan fotografías nuevas y video.

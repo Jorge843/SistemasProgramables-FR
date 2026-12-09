@@ -9,3 +9,5 @@ MQTT y UART cumplen funciones diferentes: MQTT es un protocolo de mensajería qu
 La estabilización se ejecuta en la ESP32 tras la autorización y con lecturas válidas del MPU, sin requerir una consulta a Firebase en cada corrección. La identificación facial, cámara y tablero sí dependen del servidor y, según la función, de la red. La escritura en Firebase requiere conexión a internet.
 
 En conclusión, esta arquitectura mantiene la separación entre el control físico y las funciones de monitoreo. MQTT permanece como una posible extensión futura, no como una funcionalidad implementada. Se registra esta decisión para su revisión por la docente conforme a los requisitos del curso.
+
+**Revisión docente:** La justificación de UART en lugar de MQTT fue aceptada como excepción de diseño.

@@ -9,7 +9,7 @@
 # ============================================
 
 # ======================================================
-# TREMORCONTROL AI - ESP32 NORMAL
+# Cuchara estabilizadora - ESP32 NORMAL
 # ESTABILIZACION + AUTORIZACION + TELEMETRIA
 # ======================================================
 
@@ -255,7 +255,7 @@ sonido(0)
 detener_servos()
 
 print("==============================")
-print("TREMORCONTROL AI")
+print("Cuchara estabilizadora")
 print("ESTABILIZACION PWM DIRECTA")
 print("==============================")
 print("SERVO X GPIO 14")

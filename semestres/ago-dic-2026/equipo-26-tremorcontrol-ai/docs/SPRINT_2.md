@@ -1,6 +1,6 @@
 # Sprint 2 — Integración de ESP32-CAM y ESP32 de control
 
-**Equipo 26 · TremorControl AI · ago-dic-2026**
+**Equipo 26 · Cuchara estabilizadora · ago-dic-2026**
 
 **Estado:** integración funcional reportada por el equipo; quedan ajustes y evidencias finales. Las pruebas físicas corresponden al equipo de trabajo.
 
@@ -22,7 +22,7 @@ La ESP32-CAM se utiliza en este sprint como nodo de adquisición inercial. No se
 |---|---|---|---|
 | ESP32-CAM | MPU-6050 | SDA | 13 |
 | ESP32-CAM | MPU-6050 | SCL | 14 |
-| ESP32-CAM | Enlace serial | TX de consola | UART de consola; confirmar pin físico según placa y firmware |
+| ESP32-CAM | Enlace serial | U0T (GPIO1) | UART0 TX confirmado hacia GPIO16 de la DevKit |
 | ESP32 normal | Enlace serial UART2 | RX | 16 |
 | ESP32 normal | Enlace serial UART2 | TX | 17 (configurado; no se envían comandos en este firmware) |
 | ESP32 normal | Servo X | PWM | 14 |
@@ -99,3 +99,7 @@ El firmware inhibe nuevas correcciones en REPOSO, pero no desactiva explícitame
 En Thonny, guardar el firmware de cada placa como `main.py` **en su dispositivo correspondiente**, no ambos en una misma placa. Mantener el mango quieto y nivelado durante la calibración inicial. Verificar el estado de comunicación y las lecturas en la ESP32 normal. Realizar primero pruebas en banco, sin alimentos ni personas cerca del mecanismo.
 
 Se sube el código que el equipo proporcionó como funcional, conservando la configuración; solamente se agrega el encabezado obligatorio de la materia.
+
+## Evolución respecto al Sprint 1
+
+La prueba histórica de una sola ESP32 utiliza SDA32 y SCL33. Con la segunda ESP32, el MPU migró a la CAM con SDA13 y SCL14; la DevKit quedó a cargo del PWM. Los GPIO que coinciden pertenecen a dos placas diferentes.

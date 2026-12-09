@@ -12,7 +12,7 @@
 
 ## Descripción general
 
-Cuchara estabilizadora es un prototipo mecatrónico asistivo orientado a personas con Parkinson o temblor esencial. Detecta la inclinación del mango mediante un MPU-6050 y controla dos servomotores para compensar movimientos en X/Y. Integra identificación facial, autorización manual, monitoreo web y registro de datos en Firebase. No es un dispositivo médico validado clínicamente.
+Cuchara estabilizadora es un prototipo académico de estabilización de cuchara. Detecta la inclinación del mango mediante un MPU-6050 y controla dos servomotores para compensar movimientos en X/Y. Integra identificación facial, autorización manual, monitoreo web y registro de datos en Firebase. No es un dispositivo médico; cualquier aplicación clínica constituye trabajo futuro.
 
 ## Arquitectura del sistema
 
@@ -22,7 +22,7 @@ La ESP32-CAM adquiere las lecturas del MPU y las transmite a la ESP32 DevKit por
 
 ### MQTT y Mosquitto
 
-No se utiliza MQTT Dash ni Mosquitto en la implementación reportada. La ruta crítica de estabilización usa UART y no requiere un broker. El monitoreo, la cámara y el histórico se atienden mediante USB serial, HTTP y Firebase. Véase la [justificación técnica](docs/JUSTIFICACION_UART.md). Esta decisión se documenta como desviación del stack general del curso; no se presenta MQTT como implementado.
+No se utiliza MQTT Dash ni Mosquitto en la implementación reportada. La ruta crítica de estabilización usa UART y no requiere un broker. El monitoreo, la cámara y el histórico se atienden mediante USB serial, HTTP y Firebase. Véase la [justificación técnica](docs/JUSTIFICACION_UART.md). La docente aceptó UART como excepción de diseño; no se presenta MQTT como implementado.
 
 ## Hardware y HAL
 
@@ -31,7 +31,8 @@ No se utiliza MQTT Dash ni Mosquitto en la implementación reportada. La ruta cr
 | ESP32 DevKit V1 | Control | USB / UART2 | 1 |
 | ESP32-CAM | Adquisición y cámara | Wi-Fi / UART | 1 |
 | MPU-6050 | ESP32-CAM | SDA 13 / SCL 14; I2C 0x68 | 1 |
-| UART2 | ESP32 DevKit | RX 16 / TX 17, 115200 baudios | 1 |
+| UART | ESP32-CAM → ESP32 DevKit | U0T (GPIO1) → RX2 (GPIO16), 115200 baudios; GND común | 1 |
+| UART2 TX | ESP32 DevKit | GPIO17 configurado; retorno no requerido para lecturas | 1 |
 | SG90 X | ESP32 DevKit | PWM GPIO14 | 1 |
 | SG90 Y | ESP32 DevKit | PWM GPIO13 | 1 |
 | HC-SR04 | ESP32 DevKit | TRIG 27 / ECHO 26 | 1 |
@@ -39,7 +40,11 @@ No se utiliza MQTT Dash ni Mosquitto en la implementación reportada. La ruta cr
 | Buzzer | ESP32 DevKit | PWM GPIO23 | 1 |
 | LED rojo / verde | ESP32 DevKit | GPIO18 / GPIO19 | 2 señales |
 
-No se usa el indicador azul en el Sprint 3. Los parámetros de control y conexiones corresponden a la configuración reportada; mantener la alimentación y límites mecánicos probados. El esquema eléctrico exportado y el costo final están pendientes de incorporar.
+No se usa el indicador azul en el Sprint 3. Los parámetros de control y conexiones corresponden a la configuración reportada; mantener la alimentación y límites mecánicos probados. El equipo confirmó que sustituyó el cartón por MDF y agregó una tapa. Véase el [mapa de conexiones de señal](hardware/conexiones_sprint3.svg); verificar alimentación y protección de niveles en el esquema eléctrico definitivo.
+
+## Evolución de los pines
+
+El Sprint 1 es una prueba histórica de una sola ESP32: SDA GPIO32 y SCL GPIO33. Cuando se incorporó la segunda placa, el MPU-6050 pasó a la ESP32-CAM con SDA GPIO13 y SCL GPIO14. La ESP32 DevKit usa sus propios GPIO14 y GPIO13 para los servos X e Y, respectivamente. Los pines se repiten en placas distintas, no en un mismo microcontrolador. El TX físico confirmado de la CAM es U0T (GPIO1) hacia GPIO16 de la DevKit; ambos comparten GND.
 
 ## Software y firmware
 
@@ -51,10 +56,10 @@ Firmware Sprint 3 entregado por el equipo: [ESP32 DevKit](firmware/sprint_3/esp3
 
 ### Puesta en marcha
 
-1. Instalar las dependencias de `servidor/requirements.txt` en un entorno virtual de Python.
+1. Instalar dependencias desde `servidor/`: `pip install -r requirements.txt`. `mpremote` es una herramienta opcional de desarrollo para cargar firmware; no se usa para enviar `TC,ARM` y `TC,END`, que viajan mediante pyserial.
 2. Cargar el firmware correspondiente en cada placa como `main.py` y calibrar el mango nivelado.
 3. Crear `servidor/config.json` a partir del ejemplo; configurar URL y token de cámara, contraseña de administrador y credenciales mediante `GOOGLE_APPLICATION_CREDENTIALS`.
-4. Ejecutar el servidor desde `servidor/` con `python -u main.py` (o `python -u firebase_tiempo_real.py` si se usa el lanzador de registro de un segundo).
+4. Ejecutar el servidor desde `servidor/` con `python -u main.py` (tras incorporar la copia funcional definitiva).
 5. Abrir `http://127.0.0.1:8000`. No mantener otro programa abierto sobre COM6. Probar en banco, sin alimentos ni personas cerca de los servos.
 
 ## Inteligencia artificial
@@ -64,6 +69,8 @@ OpenCV con YuNet para detectar rostros y SFace para generar y comparar represent
 ## Firebase Realtime Database
 
 Bajo `tremorcontrol/equipo26/` se organizan `estado_actual`, `lecturas`, `usuarios`, `capturas`, `eventos` e `historial_usuarios`. Se registra telemetría, autorización, estados y, con consentimiento, fotografías JPEG codificadas en Base64 e historial por persona. Los datos biométricos, fotografías de usuarios y claves privadas no se distribuyen con el repositorio.
+
+Las fotografías JPEG se codifican como Base64 (no es cifrado). Se incluye una [política de denegación por defecto](servidor/database.rules.json) para los clientes directos: el servidor Admin SDK conserva sus permisos de cuenta de servicio. El tablero exige autorización de administrador; el reconocimiento facial no equivale a Firebase Authentication. No se declara un control por usuario individual sin implementar y verificar esa función.
 
 ## Demostración
 

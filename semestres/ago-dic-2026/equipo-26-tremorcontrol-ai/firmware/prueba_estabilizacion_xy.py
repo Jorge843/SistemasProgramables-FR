@@ -1,6 +1,8 @@
 # ============================================
-# Proyecto:  TremorControl AI
+# Proyecto:  Cuchara estabilizadora
 # Archivo:   prueba_estabilizacion_xy.py
+# HISTORICO SPRINT 1: MPU en GPIO32/33 de una sola ESP32.
+# Sprint 2/3: MPU en GPIO13/14 de ESP32-CAM; no cargar esta prueba como versión final.
 # Objetivo:  Probar la lectura del MPU-6050 y la compensación básica con servos en los ejes X y Y.
 # Equipo:    Jorge Juan Antonio Flores Rodríguez - 23241113
 #            Brandon Imanol Ramírez López - 23241111
@@ -14,7 +16,7 @@ import math
 
 
 # ============================================================
-# TREMORCONTROL AI
+# Cuchara estabilizadora
 # MPU-6050 + SERVO X + SERVO Y
 #
 # MPU:
@@ -110,7 +112,7 @@ i2c = I2C(
 
 print()
 print("================================")
-print("       TREMORCONTROL AI")
+print("       Cuchara estabilizadora")
 print("================================")
 print()
 print("MPU-6050 + SERVO X + SERVO Y")
