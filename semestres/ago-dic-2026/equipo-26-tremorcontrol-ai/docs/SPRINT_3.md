@@ -22,7 +22,7 @@ Integrar reconocimiento facial, cámara en vivo, autorización y persistencia de
 | Firebase Realtime Database | Guardado confirmado por el equipo |
 | Historial personalizado | Registro durante sesiones con consentimiento |
 
-Los resultados son reportes de prueba física del equipo, no mediciones independientes de precisión clínica o latencia. La versión exacta del código que se ejecuta en las placas y PC se incorporará a continuación, sin reemplazarla por versiones anteriores.
+Los resultados son reportes de prueba física del equipo, no mediciones independientes de precisión clínica o latencia. Se incorporaron los dos firmwares proporcionados por el equipo, sin cambios de lógica: [ESP32 DevKit](../firmware/sprint_3/esp32_control.py) y [ESP32-CAM](../firmware/sprint_3/esp32_cam.py). Se ocultaron las claves Wi-Fi y el token de cámara en la copia pública. Falta incorporar los archivos del servidor y del tablero web.
 
 ## Integración y protocolo
 
@@ -46,6 +46,7 @@ No se configura MQTT Dash ni un broker Mosquitto; consultar [justificación téc
 
 ## Pruebas y entregables pendientes
 
-- Incorporar la copia fuente probada del firmware y servidor, con encabezados de autoría.
+- Firmware de ambas placas: incorporado con encabezados de autoría y configuración privada sustituida por marcadores.
+- Incorporar la copia fuente probada del servidor y del tablero web.
 - Añadir esquemático exportado, fotos autorizadas del prototipo, reporte PDF y video en el Sprint 4.
 - Documentar pruebas de pérdida de comunicación, alimentación y límites mecánicos; no afirmar certificación médica.
