@@ -17,3 +17,5 @@
 - Capturar fotografías finales, screenshot de dashboard, colecciones de Firestore, resultado YOLO y log de la prueba sensor → IA → actuador.
 
 No se ha grabado ni subido el video. Este guion no constituye evidencia de ejecución.
+
+**Video grabado (E8):** https://youtu.be/F2PtX9Z8NW0

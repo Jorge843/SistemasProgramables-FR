@@ -11,7 +11,7 @@
 
 | Nombre | Matrícula | Rol | GitHub |
 |--------|-----------|-----|--------|
-| Alan Medina Rivas | 23240436 | 🔧 Firmware ESP32, 🧠 servidor Python/IA, ☁️ Firebase, interfaz e integración IoT | [@Medrivs](https://github.com/Medrivs) |
+| Alan Medina Rivas | 23240426 | 🔧 Firmware ESP32, 🧠 servidor Python/IA, ☁️ Firebase, interfaz e integración IoT | [@Medrivs](https://github.com/Medrivs) |
 | Víctor Hugo Ojeda Cabrera | 23240390 | 🔩 Propuesta, hardware, carcasa, montaje electrónico y pruebas físicas | [@Voguh23](https://github.com/Voguh23) |
 
 Ambos integrantes colaboraron en la integración, las pruebas y la resolución de problemas. Véase la distribución detallada de responsabilidades en el [reporte final](docs/reporte_final.md).
@@ -187,7 +187,7 @@ Las versiones corresponden a [requirements.txt](servidor/requirements.txt); las 
 
 ## 🎥 Demostración
 
-**Video demostrativo (YouTube):** pendiente de incorporar el enlace confirmado.
+**Video demostrativo (YouTube):** [Ver video demostrativo](https://youtu.be/F2PtX9Z8NW0).
 
 ### Fotos del prototipo final
 
@@ -197,7 +197,7 @@ Las versiones corresponden a [requirements.txt](servidor/requirements.txt); las 
 
 [Galería completa de evidencias](media/evidencias_finales/README.md) · [Fotografías del montaje](media/evidencias_montaje/README.md)
 
-**Resultados reportados el 3 de diciembre de 2026:** 66 pruebas automatizadas aprobadas (2.863 s, salida 0), diez ciclos consecutivos de recepción, rechazo de pases reutilizados y caducados, registro en Firebase y arranque de las placas sin Thonny. La batería debe repetirse tras la reorganización de archivos; la cancelación física al retirar el paquete sigue pendiente de confirmación inequívoca.
+**Resultados reportados el 3 de diciembre de 2026:** 66 pruebas automatizadas aprobadas (2.863 s, salida 0), diez ciclos consecutivos de recepción, rechazo de pases reutilizados y caducados, registro en Firebase y arranque de las placas sin Thonny. La batería debe repetirse tras la reorganización de archivos; la cancelación física del bloqueo al retirar el paquete fue confirmada por el equipo el 8 de diciembre de 2026.
 
 [Consultar resultados y alcance](docs/resultados.md) · [Captura de las pruebas](media/evidencias_finales/pruebas/13-pruebas-66.jpg)
 

@@ -1,3 +1,8 @@
+# Proyecto: SafeDrop IA | Equipo 09
+# Objetivo: Gestionar la autorización y consumo de pases QR.
+# Integrantes: Alan Medina Rivas (23240426); Victor Hugo Ojeda Cabrera (23240390)
+# Materia: Sistemas Programables | ISC TecNM Leon | ago-dic-2026
+
 """Autorizaciones V5.0: vigencia y consumo atomico, autorizacion separada de actuacion.
 Base privada separada; solo demostraciones supervisadas.
 No contiene MQTT. Solo se persiste el hash de cada codigo."""

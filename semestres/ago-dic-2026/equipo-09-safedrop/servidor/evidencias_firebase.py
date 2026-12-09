@@ -1,8 +1,13 @@
+# Proyecto: SafeDrop IA | Equipo 09
+# Objetivo: Sincronizar visitas y evidencias con Firestore.
+# Integrantes: Alan Medina Rivas (23240426); Victor Hugo Ojeda Cabrera (23240390)
+# Materia: Sistemas Programables | ISC TecNM Leon | ago-dic-2026
+
 # ============================================
 # Proyecto: SafeDrop IA V4
 # Archivo: evidencias_firebase.py
 # Objetivo: Sincronizar evidencias de ensayo y consultar galeria privada.
-# Equipo: 09 - Alan Medina Rivas (23240436); Victor Hugo Ojeda Cabrera (23240390)
+# Equipo: 09 - Alan Medina Rivas (23240426); Victor Hugo Ojeda Cabrera (23240390)
 # Materia: Sistemas Programables - ISC TecNM Leon
 # Semestre: ago-dic-2026
 # ============================================

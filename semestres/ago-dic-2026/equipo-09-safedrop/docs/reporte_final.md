@@ -5,7 +5,7 @@
 **Materia:** Sistemas Programables
 **Docente:** Mtra. María Verónica Tapia Ibarra
 **Equipo 09**
-**Alan Medina Rivas — 23240436**
+**Alan Medina Rivas — 23240426**
 **Víctor Hugo Ojeda Cabrera — 23240390**
 **Semestre:** agosto–diciembre 2026
 **Fecha de corte:** 3 de diciembre de 2026
@@ -245,6 +245,10 @@ La galería conserva fotografías del proceso de construcción y del montaje fun
 
 Se observaron retrasos de red y errores de captura ocasionales, deriva de peso, ausencia de sensor de posición y dependencia de la PC y la red local. MQTT QoS 0 y la cola de eventos volátil no garantizan la conservación de todos los eventos. No hay autenticación fuerte en la LAN de pruebas. La confianza de YOLO corresponde a cada inferencia y no a una métrica global de precisión.
 
+**Video demostrativo E8:** https://youtu.be/F2PtX9Z8NW0
+
+**Confirmación del equipo (8 de diciembre de 2026):** la cancelación del bloqueo al retirar el paquete antes de los diez segundos funciona físicamente.
+
 ## 9. Conclusiones
 
 ### Conclusión grupal
@@ -259,9 +263,9 @@ Uno de los retos más importantes fue resolver los problemas de conexión Wi-Fi 
 
 Finalmente, considero que el proyecto me permitió aplicar lo aprendido en Sistemas Programables a una necesidad real. El trabajo de mi compañero en la idea, los materiales, la soldadura y la puesta en marcha de los circuitos fue fundamental para que mi parte de programación pudiera integrarse correctamente. Me quedo con una experiencia valiosa de trabajo en equipo, resolución de problemas y desarrollo de un sistema que reúne hardware, software e inteligencia artificial.
 
-### Síntesis de la contribución — Víctor Hugo Ojeda Cabrera
+### Conclusión individual — Víctor Hugo Ojeda Cabrera (pendiente de redacción personal)
 
-La propuesta original, la selección y obtención de los materiales, la soldadura de los circuitos, la integración del HX711 y la puesta en funcionamiento de la cámara y la iluminación constituyeron la base electrónica del proyecto. Su participación permitió transformar el diseño de SafeDrop en un prototipo físico integrado con el software. Esta síntesis recoge los aportes confirmados por el equipo, sin atribuirle una reflexión personal que no ha proporcionado.
+La propuesta original, la selección y obtención de los materiales, la soldadura de los circuitos, la integración del HX711 y la puesta en funcionamiento de la cámara y la iluminación constituyeron la base electrónica del proyecto. Su participación permitió transformar el diseño de SafeDrop en un prototipo físico integrado con el software. Esta síntesis recoge los aportes confirmados por el equipo, sin atribuirle una reflexión personal que no ha proporcionado. Este apartado queda reservado para que Víctor redacte sus problemas individuales, soluciones y conclusión personal.
 
 La integración final permitió automatizar el reconocimiento QR sin captura manual, conservar evidencias de las visitas, relacionar depósitos con autorizaciones y accionar el SG90 con los pulsos calibrados para el mecanismo instalado. Se incorporaron filtros, exportación CSV, diagnóstico y arranque unificado. Las 66 pruebas automatizadas y los diez ciclos de recepción reportados respaldan el funcionamiento del prototipo académico. La colaboración entre el desarrollo de software, la electrónica y el montaje permitió completar la secuencia de recepción de paquetes.
 

@@ -4,7 +4,7 @@
 # Objetivo:  Medir distancia con HC-SR04 y publicar centimetros por MQTT.
 # Equipo:    09
 # Integrantes:
-#   Alan Medina Rivas - 23240436
+#   Alan Medina Rivas - 23240426
 #   Victor Hugo Ojeda Cabrera - 23240390
 # Materia:   Sistemas Programables - ISC TecNM Leon
 # Semestre:  ago-dic-2026

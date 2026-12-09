@@ -37,13 +37,13 @@ El PIR inicia la visita y la cámara toma hasta cinco fotografías. Python detec
 | SG90, retención sin PWM y cierre | Funcionamiento comprobado | Reporte del equipo y montaje fotografiado |
 | Firebase, galería y respaldo local | Comprobados | Reporte y capturas |
 | Arranque sin Thonny | Comprobado | Reporte del equipo |
-| Cancelación al retirar el paquete | Pruebas automatizadas aprobadas | Confirmación física del equipo escrita de forma ambigua; no se contabiliza como prueba física inequívoca |
+| Cancelación al retirar el paquete | Pruebas automatizadas aprobadas | Funcionamiento físico confirmado por el equipo el 8 de diciembre de 2026 |
 | V4.4 rendimiento | 4.86–5.88 s por captura, media 5.37 s | Nueve mediciones de consola, sin pausa entre solicitudes |
 
 La captura Inicio muestra 10 visitas, 50 imágenes, 0 visitas autorizadas y 9 depósitos en ventanas recientes diferentes; estos contadores no son totales históricos ni contradicen por sí solos las pruebas de autorización reportadas. La captura de Firestore muestra evidencia de almacenamiento JPEG en la colección existente de ensayo, no demuestra por sí sola un depósito V5. Las puntuaciones YOLO son confianza de inferencia, no exactitud estadística.
 
 ## Guía de entrega
-El código final y las instrucciones están organizados por función; las revisiones anteriores permanecen en Git. Usar [manual de instalación](manual_instalacion.md), [esquema de control](../hardware/diagrama_electrico.md) y [reporte](reporte_final.md). El presupuesto de referencia se conserva en $1,183 MXN. Las imágenes de documentación están incorporadas en media/evidencias_finales, con datos privados ocultos. El video de una entrega completa no se recibió en el conjunto de fotografías finales.
+El código final y las instrucciones están organizados por función; las revisiones anteriores permanecen en Git. Usar [manual de instalación](manual_instalacion.md), [esquema de control](../hardware/diagrama_electrico.md) y [reporte](reporte_final.md). El presupuesto de referencia se conserva en $1,183 MXN. Las imágenes de documentación están incorporadas en media/evidencias_finales, con datos privados ocultos. Video demostrativo E8: https://youtu.be/F2PtX9Z8NW0 (enlace proporcionado por el equipo).
 
 ## Conclusión
 El equipo integró sensores, actuadores, dos microcontroladores, visión artificial, autorización temporal, comunicación MQTT y almacenamiento documental en un prototipo académico de recepción de paquetes. La solución final superó los problemas de captura, conectividad, control del servo y organización de registros mediante pruebas incrementales. Se alcanzó el objetivo funcional reportado sin introducir más componentes ni modificar el software validado durante el cierre documental.

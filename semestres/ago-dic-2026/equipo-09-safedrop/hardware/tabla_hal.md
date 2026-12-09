@@ -1,6 +1,6 @@
 # SafeDrop — Tabla HAL (equipo 09)
 
-**Integrantes:** Alan Medina Rivas (23240436) · Victor Hugo Ojeda Cabrera (23240390)
+**Integrantes:** Alan Medina Rivas (23240426) · Victor Hugo Ojeda Cabrera (23240390)
 
 **Semestre:** ago-dic-2026 · **Estado:** pines del montaje integrado
 definidos. El equipo reportó 6/6 pruebas IA, 11/11 de entrega con IA y 7/7 de bloqueo automático aprobadas; umbral 17 cm comprobado.

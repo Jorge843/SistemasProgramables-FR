@@ -1,3 +1,8 @@
+# Proyecto: SafeDrop IA | Equipo 09
+# Objetivo: Verificar la vista previa de QR.
+# Integrantes: Alan Medina Rivas (23240426); Víctor Hugo Ojeda Cabrera (23240390)
+# Materia: Sistemas Programables | ISC TecNM León | ago-dic-2026
+
 """Pruebas de la vista efimera sin ESP32 ni Firebase."""
 import unittest
 from vista_qr import Vista, DEMANDA, VIGENCIA

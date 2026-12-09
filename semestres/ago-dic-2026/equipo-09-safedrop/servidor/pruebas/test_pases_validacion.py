@@ -1,3 +1,8 @@
+# Proyecto: SafeDrop IA | Equipo 09
+# Objetivo: Verificar la validación de pases.
+# Integrantes: Alan Medina Rivas (23240426); Víctor Hugo Ojeda Cabrera (23240390)
+# Materia: Sistemas Programables | ISC TecNM León | ago-dic-2026
+
 """Pruebas V4.2 sin hardware ni servicios externos."""
 import tempfile
 import unittest

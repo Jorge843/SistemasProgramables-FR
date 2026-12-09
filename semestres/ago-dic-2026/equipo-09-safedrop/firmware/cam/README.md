@@ -1,6 +1,6 @@
 # SafeDrop — ESP32-S3 OV3660 V3.7
 
-Objetivo: proporcionar vista previa, capturas QR e IA independientes. Integrantes: Alan Medina Rivas (23240436), Victor Hugo Ojeda Cabrera (23240390), equipo 09.
+Objetivo: proporcionar vista previa, capturas QR e IA independientes. Integrantes: Alan Medina Rivas (23240426), Victor Hugo Ojeda Cabrera (23240390), equipo 09.
 
 1. Mantener MicroPython compatible con camera (Camera, PixelFormat, FrameSize).
 2. Copiar config.example.py como config.py privado con Wi-Fi, IP del broker y MQTT_USER/MQTT_PASS.

@@ -1,3 +1,8 @@
+# Proyecto: SafeDrop IA | Equipo 09
+# Objetivo: Verificar el protocolo y la lógica del seguro.
+# Integrantes: Alan Medina Rivas (23240426); Víctor Hugo Ojeda Cabrera (23240390)
+# Materia: Sistemas Programables | ISC TecNM León | ago-dic-2026
+
 import importlib.util
 import tempfile
 import unittest

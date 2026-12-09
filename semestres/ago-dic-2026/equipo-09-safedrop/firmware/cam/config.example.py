@@ -1,8 +1,13 @@
+# Proyecto: SafeDrop IA | Equipo 09
+# Objetivo: Configurar la cámara con parámetros de ejemplo sin credenciales reales.
+# Integrantes: Alan Medina Rivas (23240426); Víctor Hugo Ojeda Cabrera (23240390)
+# Materia: Sistemas Programables | ISC TecNM León | ago-dic-2026
+
 # ============================================
 # Proyecto: SafeDrop IA
 # Archivo: config.example.py
 # Objetivo: Plantilla de red y MQTT de la ESP32-S3.
-# Equipo: 09 - Alan Medina Rivas (23240436); Victor Hugo Ojeda Cabrera (23240390)
+# Equipo: 09 - Alan Medina Rivas (23240426); Victor Hugo Ojeda Cabrera (23240390)
 # Materia: Sistemas Programables - ISC TecNM Leon
 # Semestre: ago-dic-2026
 # ============================================

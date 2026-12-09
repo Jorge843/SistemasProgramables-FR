@@ -1,7 +1,12 @@
+# Proyecto: SafeDrop IA | Equipo 09
+# Objetivo: Comprobar el relé por MQTT.
+# Integrantes: Alan Medina Rivas (23240426); Víctor Hugo Ojeda Cabrera (23240390)
+# Materia: Sistemas Programables | ISC TecNM León | ago-dic-2026
+
 # Proyecto: SafeDrop
 # Archivo: rele_mqtt.py
 # Objetivo: Prueba del canal 1 de un modulo rele de 5V via MQTT, sin carga.
-# Equipo: 09 Alan Medina Rivas 23240436
+# Equipo: 09 Alan Medina Rivas 23240426
 # Victor Hugo Ojeda Cabrera 23240390
 # Materia: Sistemas Programables - ISC TecNM Leon
 # Semestre: ago-dic-2026

@@ -1,3 +1,8 @@
+# Proyecto: SafeDrop IA | Equipo 09
+# Objetivo: Organizar y filtrar eventos de actividad.
+# Integrantes: Alan Medina Rivas (23240426); Víctor Hugo Ojeda Cabrera (23240390)
+# Materia: Sistemas Programables | ISC TecNM León | ago-dic-2026
+
 """Resumen V4.5 derivado exclusivamente de las consultas recientes existentes."""
 from datetime import datetime, timezone
 import math

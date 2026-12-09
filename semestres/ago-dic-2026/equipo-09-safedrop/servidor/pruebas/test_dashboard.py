@@ -1,3 +1,8 @@
+# Proyecto: SafeDrop IA | Equipo 09
+# Objetivo: Verificar las funciones del dashboard.
+# Integrantes: Alan Medina Rivas (23240426); Víctor Hugo Ojeda Cabrera (23240390)
+# Materia: Sistemas Programables | ISC TecNM León | ago-dic-2026
+
 # Proyecto: SafeDrop IA V4.1 | Equipo 09
 # Objetivo: Pruebas sin hardware ni Firebase de los nuevos cambios.
 # Alan Medina Rivas; Victor Hugo Ojeda Cabrera

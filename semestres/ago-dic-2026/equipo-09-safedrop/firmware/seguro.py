@@ -1,3 +1,8 @@
+# Proyecto: SafeDrop IA | Equipo 09
+# Objetivo: Autenticar órdenes del seguro y verificar la vigencia del depósito.
+# Integrantes: Alan Medina Rivas (23240426); Víctor Hugo Ojeda Cabrera (23240390)
+# Materia: Sistemas Programables | ISC TecNM León | ago-dic-2026
+
 """Protocolo de actuacion local V5.0, compatible con MicroPython y CPython."""
 import hashlib
 import os

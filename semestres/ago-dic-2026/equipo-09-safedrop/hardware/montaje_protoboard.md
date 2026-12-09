@@ -3,7 +3,7 @@
 > Documento de una etapa anterior; no representa el montaje final. Para el cableado y firmware actuales consultar [diagrama eléctrico](diagrama_electrico.md) y [firmware](../firmware/README.md).
 
 **Equipo 09 · Sistemas Programables · ago-dic-2026**  
-**Integrantes:** Alan Medina Rivas (23240436) y Victor Hugo Ojeda Cabrera (23240390)
+**Integrantes:** Alan Medina Rivas (23240426) y Victor Hugo Ojeda Cabrera (23240390)
 
 ## Alcance
 

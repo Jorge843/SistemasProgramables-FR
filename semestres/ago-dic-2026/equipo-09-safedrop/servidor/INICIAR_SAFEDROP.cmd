@@ -1,4 +1,8 @@
 @echo off
+REM Proyecto: SafeDrop IA | Equipo 09
+REM Objetivo: Iniciar SafeDrop desde Windows.
+REM Integrantes: Alan Medina Rivas (23240426); Victor Hugo Ojeda Cabrera (23240390)
+REM Materia: Sistemas Programables | ISC TecNM Leon | ago-dic-2026
 setlocal
 cd /d "%~dp0"
 if not "%~1"=="" goto directo

@@ -2,14 +2,14 @@
 # Proyecto: SafeDrop IA
 # Archivo: hx711_mqtt_prueba.py
 # Objetivo: Probar el sensor HX711 mediante MQTT.
-# Equipo: 09 - Alan Medina Rivas (23240436); Victor Hugo Ojeda Cabrera (23240390)
+# Equipo: 09 - Alan Medina Rivas (23240426); Victor Hugo Ojeda Cabrera (23240390)
 # Materia: Sistemas Programables - ISC TecNM Leon
 # Semestre: ago-dic-2026
 # ============================================
 
 # Proyecto: SafeDrop | Equipo 09
 # Objetivo: Prueba unitaria de peso HX711 por MQTT.
-# Integrantes: Alan Medina Rivas - 23240436; Victor Hugo Ojeda Cabrera - 23240390
+# Integrantes: Alan Medina Rivas - 23240426; Victor Hugo Ojeda Cabrera - 23240390
 # Sistemas Programables - ISC TecNM Leon | ago-dic-2026
 """SafeDrop - prueba individual HX711 por MQTT (ESP32 MicroPython).
 

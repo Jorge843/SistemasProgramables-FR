@@ -1,8 +1,13 @@
+# Proyecto: SafeDrop IA | Equipo 09
+# Objetivo: Leer la celda de carga HX711.
+# Integrantes: Alan Medina Rivas (23240426); Víctor Hugo Ojeda Cabrera (23240390)
+# Materia: Sistemas Programables | ISC TecNM León | ago-dic-2026
+
 # ============================================
 # Proyecto: SafeDrop IA
 # Archivo: hx711.py
 # Objetivo: Leer la celda de carga HX711 con timeout.
-# Equipo: 09 - Alan Medina Rivas (23240436); Victor Hugo Ojeda Cabrera (23240390)
+# Equipo: 09 - Alan Medina Rivas (23240426); Victor Hugo Ojeda Cabrera (23240390)
 # Materia: Sistemas Programables - ISC TecNM Leon
 # Semestre: ago-dic-2026
 # ============================================

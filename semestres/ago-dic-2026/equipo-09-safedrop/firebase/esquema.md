@@ -30,3 +30,7 @@ Los campos pueden ser nulos cuando falta una lectura vigente. `fecha_pc` es fech
 La subida requiere consentimiento y seleccion explicita de sesion. No se guardan imagenes con QR reconocido. Galeria local en puerto 8082. Ver `docs/evidencias_firebase_v4.md`. No se desplegaron reglas ni se escribieron datos reales.
 
 El ensayo de QR agrega `resultado_qr_ensayo` por foto y `qr_autorizado_ensayo` por visita. No almacena el valor del QR ni afecta autorizaciones V3. Dashboard V3 en puerto local 8083.
+
+## Identificación de los archivos de configuración
+
+`reglas.json` — Proyecto: SafeDrop IA, equipo 09. Objetivo: documentar la política restrictiva de referencia de Firestore. Integrantes: Alan Medina Rivas (23240426) y Víctor Hugo Ojeda Cabrera (23240390). Se conserva como JSON válido, sin comentarios ni cambios de esquema.

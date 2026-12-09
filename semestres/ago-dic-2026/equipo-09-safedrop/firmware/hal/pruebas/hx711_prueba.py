@@ -4,7 +4,7 @@
 # Objetivo:  Verificar la celda de carga de 5 kg antes de calibrar.
 # Equipo:    09
 # Integrantes:
-#   Alan Medina Rivas - 23240436
+#   Alan Medina Rivas - 23240426
 #   Victor Hugo Ojeda Cabrera - 23240390
 # Materia:   Sistemas Programables - ISC TecNM Leon
 # Semestre:  ago-dic-2026

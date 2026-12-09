@@ -1,8 +1,13 @@
+# Proyecto: SafeDrop IA | Equipo 09
+# Objetivo: Capturar visitas, detectar personas y validar pases QR.
+# Integrantes: Alan Medina Rivas (23240426); Víctor Hugo Ojeda Cabrera (23240390)
+# Materia: Sistemas Programables | ISC TecNM León | ago-dic-2026
+
 # ============================================
 # Proyecto: SafeDrop IA
 # Archivo: captura_visitas.py
 # Objetivo: Capturar visitas, detectar personas y validar pases QR.
-# Equipo: 09 - Alan Medina Rivas (23240436); Victor Hugo Ojeda Cabrera (23240390)
+# Equipo: 09 - Alan Medina Rivas (23240426); Victor Hugo Ojeda Cabrera (23240390)
 # Materia: Sistemas Programables - ISC TecNM Leon
 # Semestre: ago-dic-2026
 # ============================================

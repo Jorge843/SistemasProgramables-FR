@@ -1,3 +1,8 @@
+# Proyecto: SafeDrop IA | Equipo 09
+# Objetivo: Gestionar la vista previa de cámara.
+# Integrantes: Alan Medina Rivas (23240426); Víctor Hugo Ojeda Cabrera (23240390)
+# Materia: Sistemas Programables | ISC TecNM León | ago-dic-2026
+
 """Vista previa efimera, solo en la PC del prototipo.
 El capturador es el unico proceso que consulta la ESP32-S3.
 La imagen se mantiene en RAM; no se guarda ni se sube a Firestore."""

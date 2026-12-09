@@ -2,7 +2,7 @@
 # Proyecto: SafeDrop IA
 # Archivo: monitor_firebase.py
 # Objetivo: Registrar sensores, estados, decisiones IA y entregas en Firestore.
-# Equipo: 09 - Alan Medina Rivas (23240436); Victor Hugo Ojeda Cabrera (23240390)
+# Equipo: 09 - Alan Medina Rivas (23240426); Victor Hugo Ojeda Cabrera (23240390)
 # Materia: Sistemas Programables - ISC TecNM Leon
 # Semestre: ago-dic-2026
 # ============================================

@@ -2,14 +2,14 @@
 # Proyecto: SafeDrop IA
 # Archivo: servo_mqtt.py
 # Objetivo: Probar movimiento del servo SG90 por MQTT.
-# Equipo: 09 - Alan Medina Rivas (23240436); Victor Hugo Ojeda Cabrera (23240390)
+# Equipo: 09 - Alan Medina Rivas (23240426); Victor Hugo Ojeda Cabrera (23240390)
 # Materia: Sistemas Programables - ISC TecNM Leon
 # Semestre: ago-dic-2026
 # ============================================
 
 # Proyecto: SafeDrop | Equipo 09
 # Objetivo: Prueba unitaria SG90 por MQTT con reconexion y pulsos calibrados.
-# Integrantes: Alan Medina Rivas - 23240436; Victor Hugo Ojeda Cabrera - 23240390
+# Integrantes: Alan Medina Rivas - 23240426; Victor Hugo Ojeda Cabrera - 23240390
 # Sistemas Programables - ISC TecNM Leon | ago-dic-2026
 # SafeDrop - Equipo 09 | Prueba unitaria SG90 por MQTT
 # GPIO23, PWM 50 Hz. Alimentacion externa regulada 5 V y GND comun.

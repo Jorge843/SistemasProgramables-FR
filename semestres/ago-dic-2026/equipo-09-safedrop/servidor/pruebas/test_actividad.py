@@ -1,3 +1,8 @@
+# Proyecto: SafeDrop IA | Equipo 09
+# Objetivo: Verificar el historial de actividad.
+# Integrantes: Alan Medina Rivas (23240426); Víctor Hugo Ojeda Cabrera (23240390)
+# Materia: Sistemas Programables | ISC TecNM León | ago-dic-2026
+
 """Pruebas V4.5 de indicadores y actividad, sin Firebase ni hardware."""
 import unittest
 from actividad import resumen_actividad

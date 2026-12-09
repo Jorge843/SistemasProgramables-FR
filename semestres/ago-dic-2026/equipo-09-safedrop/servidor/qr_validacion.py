@@ -1,3 +1,8 @@
+# Proyecto: SafeDrop IA | Equipo 09
+# Objetivo: Validar pases QR.
+# Integrantes: Alan Medina Rivas (23240426); Víctor Hugo Ojeda Cabrera (23240390)
+# Materia: Sistemas Programables | ISC TecNM León | ago-dic-2026
+
 """Autorizaciones V4.2: vigencia y consumo atomico, sin actuacion.
 Base separada de V3 y V4.1; nunca usar estos pases para una entrega real.
 No contiene MQTT. Solo se persiste el hash de cada codigo."""

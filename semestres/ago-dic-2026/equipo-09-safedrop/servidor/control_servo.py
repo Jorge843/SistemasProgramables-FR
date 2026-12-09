@@ -1,3 +1,8 @@
+# Proyecto: SafeDrop IA | Equipo 09
+# Objetivo: Enviar órdenes autenticadas al servomotor.
+# Integrantes: Alan Medina Rivas (23240426); Victor Hugo Ojeda Cabrera (23240390)
+# Materia: Sistemas Programables | ISC TecNM Leon | ago-dic-2026
+
 """PC: una orden autenticada por autorizacion. No reintentar aperturas."""
 import hashlib
 import hmac

@@ -18,4 +18,4 @@ Conjunto entregado por el equipo el 3 de diciembre de 2026. Las imágenes se org
 | dashboard/12-diagnostico.jpg | Lecturas y prueba de buzzer |
 | pruebas/13-pruebas-66.jpg | 66 pruebas aprobadas, 2.863 s |
 
-No incluir imágenes originales que contengan credenciales, rostros o códigos de acceso. El video integral se incorpora aparte si está disponible.
+No incluir imágenes originales que contengan credenciales, rostros o códigos de acceso. Video demostrativo E8: https://youtu.be/F2PtX9Z8NW0.

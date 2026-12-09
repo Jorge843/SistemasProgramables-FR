@@ -2,7 +2,7 @@
 # Proyecto: SafeDrop IA
 # Archivo: main.py
 # Objetivo: Capturar imagenes QR e IA y servirlas mediante HTTP (V3.7).
-# Equipo: 09 - Alan Medina Rivas (23240436); Victor Hugo Ojeda Cabrera (23240390)
+# Equipo: 09 - Alan Medina Rivas (23240426); Victor Hugo Ojeda Cabrera (23240390)
 # Materia: Sistemas Programables - ISC TecNM Leon
 # Semestre: ago-dic-2026
 # ============================================
@@ -10,7 +10,7 @@
 # Proyecto: SafeDrop | Equipo 09
 # Archivo: main.py (ESP32-S3 CAM)
 # Objetivo: Capturas QR e IA independientes por MQTT/HTTP; vista previa para encuadre.
-# Integrantes: Alan Medina Rivas - 23240436; Victor Hugo Ojeda Cabrera - 23240390
+# Integrantes: Alan Medina Rivas - 23240426; Victor Hugo Ojeda Cabrera - 23240390
 # Sistemas Programables - ISC TecNM Leon | ago-dic-2026
 
 import network

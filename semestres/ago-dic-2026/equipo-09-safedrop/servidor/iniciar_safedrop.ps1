@@ -1,3 +1,8 @@
+# Proyecto: SafeDrop IA | Equipo 09
+# Objetivo: Coordinar los procesos del servidor y la interfaz.
+# Integrantes: Alan Medina Rivas (23240426); Victor Hugo Ojeda Cabrera (23240390)
+# Materia: Sistemas Programables | ISC TecNM Leon | ago-dic-2026
+
 # SafeDrop IA | Windows PowerShell 5.1
 [CmdletBinding()]
 param(

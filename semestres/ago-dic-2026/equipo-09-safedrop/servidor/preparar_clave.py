@@ -1,3 +1,8 @@
+# Proyecto: SafeDrop IA | Equipo 09
+# Objetivo: Preparar la clave local del seguro.
+# Integrantes: Alan Medina Rivas (23240426); Victor Hugo Ojeda Cabrera (23240390)
+# Materia: Sistemas Programables | ISC TecNM Leon | ago-dic-2026
+
 """Genera clave de prueba una vez. Nunca subir ni enviar el valor."""
 import secrets
 from control_servo import CLAVE, cargar_clave
