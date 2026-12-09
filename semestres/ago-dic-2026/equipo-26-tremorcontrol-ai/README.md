@@ -52,14 +52,14 @@ El Sprint 1 es una prueba histórica de una sola ESP32: SDA GPIO32 y SCL GPIO33.
 - [Sprint 2: integración de placas](docs/SPRINT_2.md).
 - [Sprint 3: integración funcional](docs/SPRINT_3.md).
 
-Firmware Sprint 3 entregado por el equipo: [ESP32 DevKit](firmware/sprint_3/esp32_control.py) y [ESP32-CAM](firmware/sprint_3/esp32_cam.py). Se conservaron sus instrucciones y parámetros; únicamente se agregaron encabezados y se sustituyeron credenciales de Wi-Fi de la copia pública. La [interfaz web](interfaz/index.html) entregada por el equipo también está incorporada; se actualizó solo el nombre visible del proyecto. El servidor Python se incorporará desde la copia funcional del equipo. No sustituir los programas probados por versiones previas. Configurar localmente las credenciales y los puertos, sin publicarlas.
+Firmware Sprint 3 entregado por el equipo: [ESP32 DevKit](firmware/sprint_3/esp32_control.py) y [ESP32-CAM](firmware/sprint_3/esp32_cam.py). Se conservaron sus instrucciones y parámetros; únicamente se agregaron encabezados y se sustituyeron credenciales de Wi-Fi de la copia pública. La [interfaz web](interfaz/index.html) entregada por el equipo también está incorporada; se actualizó solo el nombre visible del proyecto. El [servidor Python](servidor/main.py) se incorpora a partir de la última copia completa compartida del servidor, con el módulo de historial y los campos de telemetría PWM del Sprint 3. Se verificaron sintaxis, rutas HTTP en modo demo, autorización manual y procesamiento de historial con datos simulados. La copia instalada en la PC del equipo debe cotejarse antes de reemplazarla. Configurar localmente las credenciales y los puertos, sin publicarlas.
 
 ### Puesta en marcha
 
 1. Instalar dependencias desde `servidor/`: `pip install -r requirements.txt`. `mpremote` es una herramienta opcional de desarrollo para cargar firmware; no se usa para enviar `TC,ARM` y `TC,END`, que viajan mediante pyserial.
 2. Cargar el firmware correspondiente en cada placa como `main.py` y calibrar el mango nivelado.
 3. Crear `servidor/config.json` a partir del ejemplo; configurar URL y token de cámara, contraseña de administrador y credenciales mediante `GOOGLE_APPLICATION_CREDENTIALS`.
-4. Ejecutar el servidor desde `servidor/` con `python -u main.py` (tras incorporar la copia funcional definitiva).
+4. Desde `servidor/`, descargar los modelos con `python configurar_modelos.py` y ejecutar `python -u main.py`.
 5. Abrir `http://127.0.0.1:8000`. No mantener otro programa abierto sobre COM6. Probar en banco, sin alimentos ni personas cerca de los servos.
 
 ## Inteligencia artificial
@@ -90,7 +90,7 @@ El equipo reportó pruebas funcionales de estabilización, cámara, inteligencia
 - [x] Sprint 3: funcionamiento de IA y Firebase reportado por el equipo, con estabilización y tablero web.
 - [x] Incorporar los dos firmwares del Sprint 3 entregados por el equipo.
 - [x] Incorporar la interfaz web del Sprint 3.
-- [ ] Incorporar el servidor Python exacto del Sprint 3.
+- [x] Incorporar servidor Python recuperado, módulos de IA e historial y configuración de ejemplo; cotejar con la copia instalada y comprobar en hardware.
 - [ ] Sprint 4: evidencias, esquemático exportado, reporte PDF y video final.
 
 *Sistemas Programables · ISC TecNM León · ago-dic-2026*
