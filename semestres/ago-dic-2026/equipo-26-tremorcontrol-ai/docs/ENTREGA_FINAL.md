@@ -11,15 +11,16 @@ Jorge Juan Antonio Flores Rodríguez (23241113) · Brandon Imanol Ramírez Lópe
 - Servidor Python, IA facial YuNet/SFace, puente USB serial, tablero web y Firebase; configuración de ejemplo sin credenciales.
 - Justificación de UART como excepción de diseño aceptada por la docente.
 - Alcance académico, sin afirmaciones clínicas. Protección de datos, consentimiento, explicación Base64 y archivo de reglas de seguridad de cliente.
-- [Esquemas](../hardware/), [reporte final PDF](Reporte_Cuchara_Estabilizadora.pdf), conclusiones individuales, [fotografías del prototipo](../media/README.md).
+- [Esquemas](../hardware/), [reporte PDF (versión previa)](Reporte_Cuchara_Estabilizadora.pdf), conclusiones individuales, [fotografías del prototipo](../media/README.md).
 - El equipo confirmó la verificación física de resistencias y reportó MDF y tapa; las fotos aún muestran cartón en parte del mecanismo. Los valores nominales de resistencias y pin V+ de servos no quedaron registrados.
 
 ## Evidencia de funcionamiento
 
-El 9 de diciembre de 2026 se documentó ESP32 conectada, gráfica X/Y, detección facial, acceso permitido, PWM activo a 50 Hz, registro de estado, histórico y almacenamiento de fotografías en Firebase. Las capturas adicionales se prepararon con datos personales ocultos; su publicación y la actualización del PDF que las incluye están pendientes de autorización. No prueban una medición de estabilización clínica, latencia, recorrido mecánico ni sonido de buzzer.
+El 9 de diciembre de 2026 se documentó ESP32 conectada, gráfica X/Y, detección facial, acceso permitido, PWM activo a 50 Hz, registro de estado, histórico y almacenamiento de fotografías en Firebase. Se incorporaron nueve [capturas protegidas](../media/README.md) con datos personales ocultos. El equipo está revisando su versión definitiva del reporte. No prueban una medición de estabilización clínica, latencia, recorrido mecánico ni sonido de buzzer.
 
 ## Pendientes para cerrar la entrega
 
+- Sustituir el PDF por la versión definitiva que entregue el equipo.
 - Enlace al video horizontal (máximo seis minutos).
 - Cotejar los archivos instalados en las placas y servidor con los que se publicaron.
 - Confirmar las reglas de Firebase realmente desplegadas y su acceso restringido; la política incluida deniega acceso directo a clientes, sin afirmar autorización individual no verificada.

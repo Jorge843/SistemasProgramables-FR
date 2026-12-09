@@ -74,7 +74,7 @@ Las fotografías JPEG se codifican como Base64 (no es cifrado). Se incluye una [
 
 ## Demostración
 
-El equipo reportó pruebas funcionales de estabilización, cámara, inteligencia artificial y Firebase el 9 de diciembre de 2026. Las [fotografías del prototipo](media/) documentan el montaje, la electrónica y los ensayos. El [reporte técnico final (PDF)](docs/Reporte_Cuchara_Estabilizadora.pdf) incluye el desarrollo, los problemas, las evidencias y las conclusiones grupal e individuales. El enlace al video horizontal de hasta seis minutos está pendiente de proporcionarse.
+El equipo reportó pruebas funcionales de estabilización, cámara, inteligencia artificial y Firebase el 9 de diciembre de 2026. Las [fotografías del prototipo](media/) y las [capturas protegidas de las pruebas](media/README.md) documentan el montaje, la electrónica y los ensayos. El [reporte técnico (PDF, versión previa)](docs/Reporte_Cuchara_Estabilizadora.pdf) incluye el desarrollo, los problemas, las evidencias y las conclusiones grupal e individuales; el equipo entregará su versión definitiva para reemplazarlo. El enlace al video horizontal de hasta seis minutos está pendiente de proporcionarse.
 
 ## Retos técnicos
 
@@ -93,7 +93,8 @@ Véase el [estado de entrega de los tres sprints](docs/ENTREGA_FINAL.md).
 - [x] Incorporar los dos firmwares del Sprint 3 entregados por el equipo.
 - [x] Incorporar la interfaz web del Sprint 3.
 - [x] Incorporar servidor Python recuperado, módulos de IA e historial y configuración de ejemplo; cotejar con la copia instalada y comprobar en hardware.
-- [x] Evidencias fotográficas, esquemático exportado y reporte final PDF.
+- [x] Evidencias fotográficas y capturas protegidas, esquemático exportado y reporte PDF (versión previa).
+- [ ] Reemplazar el PDF cuando el equipo entregue su versión definitiva.
 - [x] Verificación física de resistencias, confirmada por el equipo; valores nominales no registrados.
 - [ ] Enlace al video demostrativo, cotejo de archivos instalados, reglas desplegadas y documentación de valores eléctricos.
 
