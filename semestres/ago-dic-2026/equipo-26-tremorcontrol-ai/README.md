@@ -40,7 +40,7 @@ No se utiliza MQTT Dash ni Mosquitto en la implementación reportada. La ruta cr
 | Buzzer | ESP32 DevKit | PWM GPIO23 | 1 |
 | LED rojo / verde | ESP32 DevKit | GPIO18 / GPIO19 | 2 señales |
 
-No se usa el indicador azul en el Sprint 3. Los parámetros de control y conexiones corresponden a la configuración reportada; mantener la alimentación y límites mecánicos probados. El equipo informó la incorporación de MDF y una tapa; en las fotografías de prueba también se observa cartón corrugado en el mecanismo, por lo que no se acredita una sustitución total. Ambas placas reciben alimentación USB y los servos se alimentan desde la red de alimentación de las placas, según el equipo. El pin y voltaje de alimentación de los servos y los valores de las resistencias requieren verificación física. No alimentar los servos desde un GPIO. Véanse el [mapa de conexiones de señal](hardware/conexiones_sprint3.svg) y el [esquemático de alimentación y protecciones](hardware/esquematico_final.svg).
+No se usa el indicador azul en el Sprint 3. Los parámetros de control y conexiones corresponden a la configuración reportada; mantener la alimentación y límites mecánicos probados. El equipo informó la incorporación de MDF y una tapa; en las fotografías de prueba también se observa cartón corrugado en el mecanismo, por lo que no se acredita una sustitución total. Ambas placas reciben alimentación USB y los servos se alimentan desde la red de alimentación de las placas, según el equipo. El equipo confirmó la verificación física de las resistencias. Sus valores nominales y el pin y voltaje de alimentación de los servos no quedaron registrados; se requieren para reproducir el montaje. No alimentar los servos desde un GPIO. Véanse el [mapa de conexiones de señal](hardware/conexiones_sprint3.svg) y el [esquemático de alimentación y protecciones](hardware/esquematico_final.svg).
 
 ## Evolución de los pines
 
@@ -85,6 +85,8 @@ El equipo reportó pruebas funcionales de estabilización, cámara, inteligencia
 
 ## Avance por sprints
 
+Véase el [estado de entrega de los tres sprints](docs/ENTREGA_FINAL.md).
+
 - [x] Sprint 1: HAL y firmware básico.
 - [x] Sprint 2: integración de placas y comunicación UART.
 - [x] Sprint 3: funcionamiento de IA y Firebase reportado por el equipo, con estabilización y tablero web.
@@ -92,6 +94,7 @@ El equipo reportó pruebas funcionales de estabilización, cámara, inteligencia
 - [x] Incorporar la interfaz web del Sprint 3.
 - [x] Incorporar servidor Python recuperado, módulos de IA e historial y configuración de ejemplo; cotejar con la copia instalada y comprobar en hardware.
 - [x] Evidencias fotográficas, esquemático exportado y reporte final PDF.
-- [ ] Enlace al video demostrativo y verificación física final de la alimentación, resistencias y material del soporte.
+- [x] Verificación física de resistencias, confirmada por el equipo; valores nominales no registrados.
+- [ ] Enlace al video demostrativo, cotejo de archivos instalados, reglas desplegadas y documentación de valores eléctricos.
 
 *Sistemas Programables · ISC TecNM León · ago-dic-2026*
