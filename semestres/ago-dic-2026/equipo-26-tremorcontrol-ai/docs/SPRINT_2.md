@@ -2,7 +2,7 @@
 
 **Equipo 26 · Cuchara estabilizadora · ago-dic-2026**
 
-**Estado:** versión histórica del Sprint 2; los avances posteriores y pendientes actuales se documentan en [Sprint 3](SPRINT_3.md) y [ENTREGA_FINAL](ENTREGA_FINAL.md). Las pruebas físicas corresponden al equipo de trabajo.
+**Estado:** versión histórica del Sprint 2; el cierre y los avances posteriores se documentan en [Sprint 3](SPRINT_3.md) y [ENTREGA_FINAL](ENTREGA_FINAL.md). Las pruebas físicas corresponden al equipo de trabajo.
 
 ## Objetivo
 
@@ -90,9 +90,12 @@ El firmware inhibe nuevas correcciones en REPOSO, pero no desactiva explícitame
 - [x] Integración ultrasónica, PIR, LED RGB y buzzer.
 - [x] Estados de operación y validación de tramas implementados.
 - [x] Recuperación de I2C y corte de PWM ante pérdida de datos implementados.
-- [ ] Registrar evidencias de pruebas físicas, incluyendo pérdida de comunicación y reposo.
-- [ ] Integrar y verificar captura de imágenes, IA, servicios web/MQTT/Firebase según el alcance final.
-- [ ] Completar esquemático, fotografías con carcasa, reporte PDF y video.
+
+### Continuidad y cierre del proyecto
+
+- Se incorporaron evidencias de pruebas funcionales en [media/](../media/README.md); no constituyen una verificación independiente de todos los estados históricos.
+- La cámara, IA, servicios web y Firebase se integraron en el [Sprint 3](SPRINT_3.md). UART sustituyó a MQTT conforme a la excepción aceptada por la docente.
+- El esquemático, fotografías, reporte PDF definitivo y video se encuentran en la [entrega final](ENTREGA_FINAL.md).
 
 ## Puesta en marcha
 
