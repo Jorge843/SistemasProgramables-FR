@@ -42,7 +42,7 @@ El [índice de la HAL](HAL/README.md) enlaza las implementaciones por sprint en 
 | Buzzer | ESP32 DevKit | PWM GPIO23 | 1 |
 | LED rojo / verde | ESP32 DevKit | GPIO18 / GPIO19 | 2 señales |
 
-No se usa el indicador azul en el Sprint 3. Los parámetros de control y conexiones corresponden a la configuración reportada; mantener la alimentación y límites mecánicos probados. El equipo informó la incorporación de MDF y una tapa; en las fotografías de prueba también se observa cartón corrugado en el mecanismo, por lo que no se acredita una sustitución total. Ambas placas reciben alimentación USB y los servos se alimentan desde la red de alimentación de las placas, según el equipo. El equipo confirmó la verificación física de las resistencias. Sus valores nominales y el pin y voltaje de alimentación de los servos no quedaron registrados; se requieren para reproducir el montaje. No alimentar los servos desde un GPIO. Véanse el [mapa de conexiones de señal](hardware/conexiones_sprint3.svg) y el [esquemático de alimentación y protecciones](hardware/esquematico_final.svg).
+No se usa el indicador azul en el Sprint 3. Los parámetros de control y conexiones corresponden a la configuración reportada; mantener la alimentación y límites mecánicos probados. El equipo confirma que concluyó la sustitución del soporte de cartón por MDF, instaló una tapa para ocultar la electrónica y cuenta con evidencia del montaje final. Las fotografías de pruebas previas se conservan como registro histórico. Ambas placas reciben alimentación USB y los servos se alimentan desde la red de alimentación de las placas, según el equipo. El equipo confirmó la verificación física de las resistencias. Sus valores nominales y el pin y voltaje de alimentación de los servos no quedaron registrados; se requieren para reproducir el montaje. No alimentar los servos desde un GPIO. Véanse el [mapa de conexiones de señal](hardware/conexiones_sprint3.svg) y el [esquemático de alimentación y protecciones](hardware/esquematico_final.svg).
 
 ## Evolución de los pines
 
@@ -72,7 +72,7 @@ OpenCV con YuNet para detectar rostros y SFace para generar y comparar represent
 
 Bajo `tremorcontrol/equipo26/` se organizan `estado_actual`, `lecturas`, `usuarios`, `capturas`, `eventos` e `historial_usuarios`. Se registra telemetría, autorización, estados y, con consentimiento, fotografías JPEG codificadas en Base64 e historial por persona. Los datos biométricos, fotografías de usuarios y claves privadas no se distribuyen con el repositorio.
 
-Las fotografías JPEG se codifican como Base64 (no es cifrado). Se incluye una [política de denegación por defecto](servidor/database.rules.json) para los clientes directos: el servidor Admin SDK conserva sus permisos de cuenta de servicio. El tablero exige autorización de administrador; el reconocimiento facial no equivale a Firebase Authentication. No se declara un control por usuario individual sin implementar y verificar esa función.
+Las fotografías JPEG se codifican como Base64 (no es cifrado). Se incluye una [política de denegación por defecto](servidor/database.rules.json) para los clientes directos: el servidor Admin SDK conserva sus permisos de cuenta de servicio. El equipo confirma que las reglas de seguridad de Firebase están activas. El tablero exige autorización de administrador; el reconocimiento facial no equivale a Firebase Authentication. No se declara un control por usuario individual sin implementar y verificar esa función.
 
 ## Demostración
 
@@ -98,6 +98,8 @@ Véase el [estado de entrega de los tres sprints](docs/ENTREGA_FINAL.md).
 - [x] Evidencias fotográficas y capturas protegidas, esquemático exportado y reporte PDF (versión previa).
 - [ ] Reemplazar el PDF cuando el equipo entregue su versión definitiva.
 - [x] Verificación física de resistencias, confirmada por el equipo; valores nominales no registrados.
-- [ ] Enlace al video demostrativo, validación con hardware de la copia publicada, reglas desplegadas y documentación de valores eléctricos.
+- [x] Reglas de Firebase activas, según confirmación del equipo.
+- [x] Montaje final en MDF con tapa y evidencia final, según confirmación del equipo.
+- [ ] Enlace al video demostrativo, validación con hardware de la copia publicada y documentación de valores eléctricos.
 
 *Sistemas Programables · ISC TecNM León · ago-dic-2026*

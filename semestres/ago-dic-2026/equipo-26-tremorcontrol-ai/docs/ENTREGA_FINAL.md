@@ -12,7 +12,8 @@ Jorge Juan Antonio Flores Rodríguez (23241113) · Brandon Imanol Ramírez Lópe
 - Justificación de UART como excepción de diseño aceptada por la docente.
 - Alcance académico, sin afirmaciones clínicas. Protección de datos, consentimiento, explicación Base64 y archivo de reglas de seguridad de cliente.
 - [Esquemas](../hardware/), [reporte PDF (versión previa)](Reporte_Cuchara_Estabilizadora.pdf), conclusiones individuales, [fotografías del prototipo](../media/README.md).
-- El equipo confirmó la verificación física de resistencias y reportó MDF y tapa; las fotos aún muestran cartón en parte del mecanismo. Los valores nominales de resistencias y pin V+ de servos no quedaron registrados.
+- El equipo confirmó la verificación física de resistencias, la sustitución del soporte por MDF, la colocación de una tapa y que cuenta con evidencia del montaje final. Las fotos anteriores se conservan como evidencia histórica. Los valores nominales de resistencias y pin V+ de servos no quedaron registrados.
+- El equipo confirma que las reglas de seguridad de Firebase se encuentran activas. La política publicada restringe el acceso directo de clientes; la identidad facial y la autenticación de Firebase son mecanismos distintos.
 
 ## Evidencia de funcionamiento
 
@@ -23,7 +24,6 @@ El 9 de diciembre de 2026 se documentó ESP32 conectada, gráfica X/Y, detecció
 - Sustituir el PDF por la versión definitiva que entregue el equipo.
 - Enlace al video horizontal (máximo seis minutos).
 - Se cotejó el ZIP entregado: firmware e interfaz coinciden salvo documentación, nombre y credenciales; servidor actualizado con los archivos fuente de ese ZIP. Falta comprobar nuevamente en hardware la copia publicada.
-- Confirmar las reglas de Firebase realmente desplegadas y su acceso restringido; la política incluida deniega acceso directo a clientes, sin afirmar autorización individual no verificada.
-- Registrar valores nominales de las resistencias y pin de alimentación, y aportar evidencia actualizada del MDF y tapa si difiere de las fotos entregadas.
+- Registrar valores nominales de las resistencias y pin de alimentación para la reproducibilidad del montaje.
 
 PR: https://github.com/vetapia/SistemasProgramables/pull/19

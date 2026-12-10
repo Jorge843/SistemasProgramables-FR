@@ -1,6 +1,6 @@
 # Evidencias del prototipo — Equipo 26
 
-Fotografías propias durante las pruebas de la cuchara estabilizadora. Se conserva el estado visible del montaje, incluyendo piezas de cartón corrugado. No se presentan como evidencia de sustitución total por MDF.
+Fotografías propias durante las pruebas de la cuchara estabilizadora. Las imágenes de etapas previas, con piezas de cartón corrugado, se conservan como registro histórico. El equipo confirma que concluyó el montaje final con MDF y tapa y que cuenta con evidencia de esa versión.
 
 | Archivo | Evidencia |
 |---|---|
