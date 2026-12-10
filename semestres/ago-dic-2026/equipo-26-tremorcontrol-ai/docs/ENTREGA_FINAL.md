@@ -23,10 +23,10 @@ El 9 de diciembre de 2026 se documentó ESP32 conectada, gráfica X/Y, detecció
 
 [Ver video del Equipo 26 en YouTube](https://www.youtube.com/watch?v=PGnnj_3bqhI).
 
-## Pendientes para cerrar la entrega
+## Estado de la entrega: lista para revisión docente
 
+Los tres sprints y los entregables documentales E7 y E8 están incorporados al PR #19. Se cotejó el ZIP entregado: firmware e interfaz coinciden salvo documentación, nombre y marcadores privados; el servidor se actualizó con los archivos fuente del ZIP. El equipo reportó las pruebas funcionales y se verificaron la sintaxis y el HTTP local de la copia publicada.
 
-- Se cotejó el ZIP entregado: firmware e interfaz coinciden salvo documentación, nombre y credenciales; servidor actualizado con los archivos fuente de ese ZIP. Falta comprobar nuevamente en hardware la copia publicada.
-- Registrar valores nominales de las resistencias y pin de alimentación para la reproducibilidad del montaje.
+**Nota de reproducibilidad:** una nueva instalación requiere la configuración privada y el prototipo físico. Los valores nominales de las resistencias y el pin V+ de los servos deberán consultarse en el montaje antes de reproducirlo; no se registraron en el material recibido. No se realizó una repetición independiente de las pruebas físicas con la copia publicada.
 
 PR: https://github.com/vetapia/SistemasProgramables/pull/19
