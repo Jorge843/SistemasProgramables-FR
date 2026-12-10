@@ -1,6 +1,6 @@
 # Cuchara estabilizadora — Equipo 26 (antes TremorControl AI)
 
-![Estado](https://img.shields.io/badge/estado-Sprint%203-blue)
+![Estado](https://img.shields.io/badge/estado-Entrega%20final-green)
 ![Semestre](https://img.shields.io/badge/semestre-ago--dic--2026-blue)
 
 **Materia:** Sistemas Programables — ISC TecNM León
@@ -8,7 +8,7 @@
 | Nombre | Matrícula | Rol | GitHub |
 |---|---|---|---|
 | Jorge Juan Antonio Flores Rodríguez | 23241113 | IA, servidor, firmware e integración | @Jorge843 |
-| Brandon Imanol Ramírez López | 23241111 | Conexiones, implementación de hardware e integración | Pendiente |
+| Brandon Imanol Ramírez López | 23241111 | Conexiones, implementación de hardware e integración | — |
 
 ## Descripción general
 
@@ -101,6 +101,7 @@ Véase el [estado de entrega de los tres sprints](docs/ENTREGA_FINAL.md).
 - [x] Reglas de Firebase activas, según confirmación del equipo.
 - [x] Montaje final en MDF con tapa y evidencia final, según confirmación del equipo.
 - [x] [Enlace al video demostrativo (E8)](https://www.youtube.com/watch?v=PGnnj_3bqhI).
-- [ ] Validación con hardware de la copia publicada y documentación de valores eléctricos.
+
+**Estado: entrega documental lista para revisión docente.** La comprobación de sintaxis y HTTP local corresponde a la copia publicada; las pruebas físicas corresponden al equipo. Para reproducir el montaje deben consultarse los valores eléctricos no registrados y utilizar la configuración privada.
 
 *Sistemas Programables · ISC TecNM León · ago-dic-2026*
