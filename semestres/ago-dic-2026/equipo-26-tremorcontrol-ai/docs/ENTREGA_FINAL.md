@@ -19,10 +19,13 @@ Jorge Juan Antonio Flores Rodríguez (23241113) · Brandon Imanol Ramírez Lópe
 
 El 9 de diciembre de 2026 se documentó ESP32 conectada, gráfica X/Y, detección facial, acceso permitido, PWM activo a 50 Hz, registro de estado, histórico y almacenamiento de fotografías en Firebase. Se incorporaron nueve [capturas protegidas](../media/README.md) con datos personales ocultos. El equipo está revisando su versión definitiva del reporte. No prueban una medición de estabilización clínica, latencia, recorrido mecánico ni sonido de buzzer.
 
+## Video demostrativo
+
+[Ver video del Equipo 26 en YouTube](https://www.youtube.com/watch?v=PGnnj_3bqhI).
+
 ## Pendientes para cerrar la entrega
 
 - Sustituir el PDF por la versión definitiva que entregue el equipo.
-- Enlace al video horizontal (máximo seis minutos).
 - Se cotejó el ZIP entregado: firmware e interfaz coinciden salvo documentación, nombre y credenciales; servidor actualizado con los archivos fuente de ese ZIP. Falta comprobar nuevamente en hardware la copia publicada.
 - Registrar valores nominales de las resistencias y pin de alimentación para la reproducibilidad del montaje.
 
