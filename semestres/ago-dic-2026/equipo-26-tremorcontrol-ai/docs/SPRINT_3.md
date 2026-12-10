@@ -44,16 +44,16 @@ No se configura MQTT Dash ni un broker Mosquitto; consultar [justificación téc
 5. Registrar datos de sensores y eventos en Firebase; guardar fotografías únicamente con consentimiento.
 6. Finalizar la sesión y desactivar los servos.
 
-## Pruebas y entregables pendientes
+## Pruebas y entregables al cierre
 
 - Firmware de ambas placas: incorporado con encabezados de autoría y configuración privada sustituida por marcadores.
 - Tablero web: incorporado a partir del archivo proporcionado.
-- Servidor Python: archivos fuente del ZIP entregado incorporados; sintaxis y HTTP local verificados, queda comprobar en hardware.
+- Servidor Python: archivos fuente del ZIP entregado incorporados; sintaxis y HTTP local verificados; las pruebas en el prototipo fueron reportadas por el equipo.
 - Esquemático exportado, fotografías autorizadas y capturas protegidas: incorporados en hardware/ y media/.
-- Reporte PDF: consta una versión previa; se reemplazará cuando el equipo entregue su versión definitiva.
-- Video de demostración: pendiente del enlace.
-- Documentar pruebas de pérdida de comunicación, alimentación y límites mecánicos; no afirmar certificación médica.
+- Reporte PDF: [versión definitiva autorizada](Reporte_Cuchara_Estabilizadora.pdf), incorporada con conclusiones individuales y enlace E8.
+- Video de demostración: [E8 en YouTube](https://www.youtube.com/watch?v=PGnnj_3bqhI).
+- El corte ante pérdida de comunicación y los límites PWM se documentan en el firmware y esquemático. Las pruebas físicas corresponden al equipo; no se afirma certificación médica ni una validación independiente del montaje.
 
 ## Cambios de cableado y revisión final
 
-El Sprint 1 fue una prueba histórica SDA32/SCL33. Desde la incorporación de la ESP32-CAM, MPU SDA13/SCL14 en CAM; los servos permanecen en la DevKit GPIO14/13. UART físico confirmado: U0T (GPIO1) de la CAM hacia GPIO16 de la DevKit, GND común. La docente aceptó UART en lugar de MQTT. El equipo confirma la sustitución del soporte por MDF, la colocación de una tapa para ocultar la electrónica y la disponibilidad de evidencia del montaje final. También confirma que las reglas de seguridad de Firebase están activas. Las fotografías de pruebas previas permanecen como registro histórico. Queda pendiente el enlace del video y el PDF definitivo.
+El Sprint 1 fue una prueba histórica SDA32/SCL33. Desde la incorporación de la ESP32-CAM, MPU SDA13/SCL14 en CAM; los servos permanecen en la DevKit GPIO14/13. UART físico confirmado: U0T (GPIO1) de la CAM hacia GPIO16 de la DevKit, GND común. La docente aceptó UART en lugar de MQTT. El equipo confirma la sustitución del soporte por MDF, la colocación de una tapa para ocultar la electrónica y la disponibilidad de evidencia del montaje final. También confirma que las reglas de seguridad de Firebase están activas. Las fotografías de pruebas previas permanecen como registro histórico. El PDF definitivo y el enlace del video ya están incorporados; véase [el estado de entrega](ENTREGA_FINAL.md).
