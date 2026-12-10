@@ -76,7 +76,7 @@ Las fotografías JPEG se codifican como Base64 (no es cifrado). Se incluye una [
 
 ## Demostración
 
-El equipo reportó pruebas funcionales de estabilización, cámara, inteligencia artificial y Firebase el 9 de diciembre de 2026. Las [fotografías del prototipo](media/) y las [capturas protegidas de las pruebas](media/README.md) documentan el montaje, la electrónica y los ensayos. El [reporte técnico (PDF, versión previa)](docs/Reporte_Cuchara_Estabilizadora.pdf) incluye el desarrollo, los problemas, las evidencias y las conclusiones grupal e individuales; el equipo entregará su versión definitiva para reemplazarlo. El enlace al video horizontal de hasta seis minutos está pendiente de proporcionarse.
+El equipo reportó pruebas funcionales de estabilización, cámara, inteligencia artificial y Firebase el 9 de diciembre de 2026. Las [fotografías del prototipo](media/) y las [capturas protegidas de las pruebas](media/README.md) documentan el montaje, la electrónica y los ensayos. El [reporte técnico (PDF, versión previa)](docs/Reporte_Cuchara_Estabilizadora.pdf) incluye el desarrollo, los problemas, las evidencias y las conclusiones grupal e individuales; el equipo entregará su versión definitiva para reemplazarlo. El [video demostrativo (E8)](https://www.youtube.com/watch?v=PGnnj_3bqhI) fue proporcionado por el equipo.
 
 ## Retos técnicos
 
@@ -100,6 +100,7 @@ Véase el [estado de entrega de los tres sprints](docs/ENTREGA_FINAL.md).
 - [x] Verificación física de resistencias, confirmada por el equipo; valores nominales no registrados.
 - [x] Reglas de Firebase activas, según confirmación del equipo.
 - [x] Montaje final en MDF con tapa y evidencia final, según confirmación del equipo.
-- [ ] Enlace al video demostrativo, validación con hardware de la copia publicada y documentación de valores eléctricos.
+- [x] [Enlace al video demostrativo (E8)](https://www.youtube.com/watch?v=PGnnj_3bqhI).
+- [ ] Validación con hardware de la copia publicada y documentación de valores eléctricos.
 
 *Sistemas Programables · ISC TecNM León · ago-dic-2026*
