@@ -22,7 +22,7 @@ El 9 de diciembre de 2026 se documentó ESP32 conectada, gráfica X/Y, detecció
 
 - Sustituir el PDF por la versión definitiva que entregue el equipo.
 - Enlace al video horizontal (máximo seis minutos).
-- Cotejar los archivos instalados en las placas y servidor con los que se publicaron.
+- Se cotejó el ZIP entregado: firmware e interfaz coinciden salvo documentación, nombre y credenciales; servidor actualizado con los archivos fuente de ese ZIP. Falta comprobar nuevamente en hardware la copia publicada.
 - Confirmar las reglas de Firebase realmente desplegadas y su acceso restringido; la política incluida deniega acceso directo a clientes, sin afirmar autorización individual no verificada.
 - Registrar valores nominales de las resistencias y pin de alimentación, y aportar evidencia actualizada del MDF y tapa si difiere de las fotos entregadas.
 

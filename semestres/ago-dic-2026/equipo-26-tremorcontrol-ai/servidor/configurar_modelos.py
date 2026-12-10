@@ -2,6 +2,8 @@
 # Integrantes: Jorge Juan Antonio Flores Rodríguez (23241113); Brandon Imanol Ramírez López (23241111)
 # Objetivo: Descargar modelos oficiales de detección y reconocimiento.
 
+# Proyecto: Cuchara estabilizadora | Equipo 26 | Sistemas Programables
+# Objetivo: descargar los modelos oficiales de deteccion y reconocimiento.
 from pathlib import Path
 from urllib.request import urlretrieve
 
@@ -22,3 +24,4 @@ for folder, name, minimum in files:
             raise RuntimeError("Descarga incompleta: " + name)
         tmp.replace(path)
     print("Listo:", path.name)
+

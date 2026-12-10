@@ -54,7 +54,7 @@ El Sprint 1 es una prueba histórica de una sola ESP32: SDA GPIO32 y SCL GPIO33.
 - [Sprint 2: integración de placas](docs/SPRINT_2.md).
 - [Sprint 3: integración funcional](docs/SPRINT_3.md).
 
-Firmware Sprint 3 entregado por el equipo: [ESP32 DevKit](firmware/sprint_3/esp32_control.py) y [ESP32-CAM](firmware/sprint_3/esp32_cam.py). Se conservaron sus instrucciones y parámetros; únicamente se agregaron encabezados y se sustituyeron credenciales de Wi-Fi de la copia pública. La [interfaz web](interfaz/index.html) entregada por el equipo también está incorporada; se actualizó solo el nombre visible del proyecto. El [servidor Python](servidor/main.py) se incorpora a partir de la última copia completa compartida del servidor, con el módulo de historial y los campos de telemetría PWM del Sprint 3. Se verificaron sintaxis, rutas HTTP en modo demo, autorización manual y procesamiento de historial con datos simulados. La copia instalada en la PC del equipo debe cotejarse antes de reemplazarla. Configurar localmente las credenciales y los puertos, sin publicarlas.
+Firmware Sprint 3 entregado por el equipo: [ESP32 DevKit](firmware/sprint_3/esp32_control.py) y [ESP32-CAM](firmware/sprint_3/esp32_cam.py). Se conservaron sus instrucciones y parámetros; únicamente se agregaron encabezados y se sustituyeron credenciales de Wi-Fi de la copia pública. La [interfaz web](interfaz/index.html) entregada por el equipo también está incorporada; se actualizó solo el nombre visible del proyecto. El [servidor Python](servidor/main.py) y sus módulos corresponden al ZIP del Sprint 3 proporcionado por el equipo. Los dos firmwares y la interfaz coinciden con esa entrega salvo encabezados, nombre y marcadores privados. Se comprobó sintaxis y HTTP local: 401 sin autorización y 200 para la interfaz y `/api/estado` con autorización. Las pruebas con hardware y Firebase requieren la configuración privada y los dispositivos. Configurar localmente las credenciales y los puertos, sin publicarlas.
 
 ### Puesta en marcha
 
@@ -94,10 +94,10 @@ Véase el [estado de entrega de los tres sprints](docs/ENTREGA_FINAL.md).
 - [x] Sprint 3: funcionamiento de IA y Firebase reportado por el equipo, con estabilización y tablero web.
 - [x] Incorporar los dos firmwares del Sprint 3 entregados por el equipo.
 - [x] Incorporar la interfaz web del Sprint 3.
-- [x] Incorporar servidor Python recuperado, módulos de IA e historial y configuración de ejemplo; cotejar con la copia instalada y comprobar en hardware.
+- [x] Incorporar servidor Python del ZIP entregado, módulos de IA e historial y configuración de ejemplo; comprobación de sintaxis y HTTP local.
 - [x] Evidencias fotográficas y capturas protegidas, esquemático exportado y reporte PDF (versión previa).
 - [ ] Reemplazar el PDF cuando el equipo entregue su versión definitiva.
 - [x] Verificación física de resistencias, confirmada por el equipo; valores nominales no registrados.
-- [ ] Enlace al video demostrativo, cotejo de archivos instalados, reglas desplegadas y documentación de valores eléctricos.
+- [ ] Enlace al video demostrativo, validación con hardware de la copia publicada, reglas desplegadas y documentación de valores eléctricos.
 
 *Sistemas Programables · ISC TecNM León · ago-dic-2026*

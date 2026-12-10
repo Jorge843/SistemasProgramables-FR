@@ -1,6 +1,11 @@
 # Proyecto: Cuchara estabilizadora | Equipo 26
 # Integrantes: Jorge Juan Antonio Flores Rodríguez (23241113); Brandon Imanol Ramírez López (23241111)
-# Objetivo: Servidor web, puente serial, autorización facial y registro Firebase.
+# Objetivo: Servidor web, puente USB serial, autorización facial y registro Firebase.
+
+# ======================================================
+# CUCHARA ESTABILIZADORA - SERVIDOR PRINCIPAL
+# EQUIPO 26 - SISTEMAS PROGRAMABLES
+# ======================================================
 
 import base64
 import hmac
@@ -11,144 +16,212 @@ import threading
 import time
 import uuid
 import urllib.request
-import urllib.error
 
 from pathlib import Path
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+from http.server import (
+    BaseHTTPRequestHandler,
+    ThreadingHTTPServer
+)
+
 from rostros import Rostros
+from historial import HistorialMovimientos
+
+# ======================================================
+# RUTAS
+# ======================================================
 
 BASE = Path(__file__).resolve().parent
 
-CONFIG = BASE / "config.json"
-
 PRIVADO = BASE / "privado"
+
+PRIVADO.mkdir(
+    parents=True,
+    exist_ok=True
+)
 
 WEB = BASE.parent / "interfaz" / "index.html"
 
+CONFIG = json.loads(
+    (BASE / "config.json").read_text(
+        encoding="utf-8-sig"
+    )
+)
 
-class Bridge:
+# ======================================================
+# CONVERSION JSON
+# ======================================================
 
-    def __init__(self, config):
+def json_default(valor):
 
-        self.c = config
+    if hasattr(valor, "item"):
+
+        return valor.item()
+
+    raise TypeError(
+        "Tipo no serializable: "
+        + type(valor).__name__
+    )
+
+
+def convertir_json(datos):
+
+    return json.loads(
+        json.dumps(
+            datos,
+            default=json_default,
+            allow_nan=False
+        )
+    )
+
+# ======================================================
+# SISTEMA PRINCIPAL
+# ======================================================
+
+class TremorControl:
+
+    def __init__(self):
 
         self.lock = threading.RLock()
 
         self.operation_lock = threading.Lock()
 
-        self.capture_lock = threading.Lock()
-
-        self.log_lock = threading.Lock()
-
         self.serial = None
 
         self.serial_ok = False
-
-        self.latest = {}
-
-        self.last = 0
-
-        self.events = []
 
         self.firebase = None
 
         self.firebase_ok = False
 
-        self.demo = bool(config["demo"])
+        self.latest = {}
 
-        self.pending = None
-
-        self.camera_touched = False
-
-        self.camera_http = urllib.request.build_opener(
-            urllib.request.ProxyHandler({})
-        )
-
-        self.cloud_queue = queue.Queue(maxsize=300)
+        self.last = 0
 
         self.last_cloud = 0
 
+        self.eventos = []
+
+        self.camera_touched = False
+
+        self.cloud_queue = queue.Queue(
+            maxsize=500
+        )
+
+        self.opener = urllib.request.build_opener(
+            urllib.request.ProxyHandler({})
+        )
+
         self.face = Rostros(
+
             BASE,
-            config["camera"],
-            float(config["face_threshold"]),
+
+            "esp32_cam",
+
+            float(
+                CONFIG.get(
+                    "face_threshold",
+                    0.50
+                )
+            ),
+
             self.request_image
         )
 
-    # ==========================================
-    # ESTADO DEL SISTEMA
-    # ==========================================
+        self.historial = HistorialMovimientos(
+
+            PRIVADO / "historial",
+
+            self.enqueue
+        )
+
+    # ==================================================
+    # COLA FIREBASE
+    # ==================================================
+
+    def enqueue(self, ruta, datos):
+
+        try:
+
+            self.cloud_queue.put_nowait(
+                (
+                    ruta,
+                    convertir_json(datos)
+                )
+            )
+
+        except queue.Full:
+
+            print("COLA_FIREBASE_LLENA")
+
+        except Exception as error:
+
+            print("ERROR_JSON:", error)
+
+    # ==================================================
+    # EVENTOS
+    # ==================================================
+
+    def evento(self, tipo, **datos):
+
+        evento = {
+
+            "id": uuid.uuid4().hex,
+
+            "tipo": tipo,
+
+            "timestamp": int(
+                time.time() * 1000
+            ),
+
+            **datos
+        }
+
+        with self.lock:
+
+            self.eventos.append(evento)
+
+            self.eventos = self.eventos[-100:]
+
+        self.enqueue(
+            "eventos/" + evento["id"],
+            evento
+        )
+
+    # ==================================================
+    # ESTADO
+    # ==================================================
 
     def snapshot(self):
 
         with self.lock:
 
             return {
+
                 "telemetria": self.latest.copy(),
+
                 "en_linea": (
-                    time.monotonic() - self.last < 3
+                    self.serial_ok
+                    and time.monotonic() - self.last < 3
                 ),
+
                 "serial": self.serial_ok,
+
                 "firebase": self.firebase_ok,
-                "demo": self.demo,
-                "eventos": list(self.events[-20:])
+
+                "demo": False,
+
+                "eventos": self.eventos[-20:]
             }
 
-    def enqueue(self, path, value):
-
-        try:
-
-            self.cloud_queue.put_nowait(
-                (path, value)
-            )
-
-        except queue.Full:
-
-            pass
-
-    def event(self, event, **values):
-
-        doc = {
-            "id": uuid.uuid4().hex,
-            "tipo": event,
-            "timestamp": int(time.time() * 1000),
-            **values
-        }
-
-        with self.lock:
-
-            self.events.append(doc)
-
-            self.events = self.events[-100:]
-
-        with self.log_lock:
-
-            with (PRIVADO / "eventos.jsonl").open(
-                "a",
-                encoding="utf-8"
-            ) as f:
-
-                f.write(
-                    json.dumps(
-                        doc,
-                        ensure_ascii=False, default=lambda v: v.item() if isinstance(v, __import__('numpy').generic) else json.JSONEncoder().default(v)
-                    ) + "\n"
-                )
-
-        if not self.demo:
-
-            self.enqueue(
-                "eventos/" + doc["id"],
-                doc
-            )
-
-    # ==========================================
+    # ==================================================
     # TELEMETRIA
-    # ==========================================
+    # ==================================================
 
-    def telemetry(self, t):
+    def telemetria(self, datos):
 
-        required = [
+        requeridos = [
+
             "x",
             "y",
             "movimiento",
@@ -163,377 +236,88 @@ class Bridge:
             "mano"
         ]
 
-        if not all(k in t for k in required):
+        if not all(
+            k in datos
+            for k in requeridos
+        ):
 
             return
 
-        for k in [
+        for k in (
             "x",
             "y",
             "movimiento",
             "servo_x",
             "servo_y",
             "distancia"
-        ]:
+        ):
 
-            if not isinstance(t[k], (int, float)):
+            if not isinstance(
+                datos[k],
+                (int, float)
+            ):
 
                 return
 
-            if not math.isfinite(t[k]):
+            if not math.isfinite(datos[k]):
 
                 return
 
-        t = {
-            k: t[k]
-            for k in required + ["alarma", "pulso_x", "pulso_y", "servos_activos", "duty_x", "duty_y", "frecuencia_x", "frecuencia_y"]
-            if k in t
-        }
-
-        t["timestamp"] = int(time.time() * 1000)
+        datos["timestamp"] = int(
+            time.time() * 1000
+        )
 
         with self.lock:
 
-            old = self.latest
+            anterior = self.latest
 
-            self.latest = t
+            self.latest = datos
 
             self.last = time.monotonic()
 
-            due = (
-                self.last - self.last_cloud >= 5
-                or old.get("estado") != t["estado"]
+            enviar = (
+                self.last - self.last_cloud >= 1
+
+                or anterior.get("estado")
+                != datos["estado"]
             )
 
-            if due:
+            if enviar:
 
                 self.last_cloud = self.last
 
-        if not self.demo and due:
+            try:
 
-            self.enqueue("estado_actual", t)
+                self.historial.sample(datos.copy())
+
+            except Exception as error:
+
+                print("ERROR_HISTORIAL:", error)
+
+        if enviar:
+
+            self.enqueue(
+                "estado_actual",
+                datos
+            )
 
             self.enqueue(
                 "lecturas/" + uuid.uuid4().hex,
-                t
+                datos
             )
 
-        if (
-            old.get("estado") != t["estado"]
-            or old.get("sesion") != t["sesion"]
-        ):
+        if anterior.get("estado") != datos["estado"]:
 
-            self.event(
+            self.evento(
                 "estado",
-                estado=t["estado"],
-                sesion=t["sesion"],
-                autorizado=t["autorizado"]
+                estado=datos["estado"],
+                autorizado=datos["autorizado"],
+                sesion=datos["sesion"]
             )
 
-    # ==========================================
-    # COMANDOS ESP32
-    # ==========================================
-
-    def command(self, cmd, uid=None):
-
-        if cmd not in ("ARM", "END"):
-
-            raise ValueError("Comando invalido")
-
-        if cmd == "ARM" and not self.demo:
-
-            self.close_camera()
-
-            deadline = time.monotonic() + 4
-
-            while time.monotonic() < deadline:
-
-                with self.lock:
-
-                    if (
-                        self.latest.get("comunicacion")
-                        and time.monotonic() - self.last < 1
-                    ):
-
-                        break
-
-                time.sleep(0.05)
-
-        with self.lock:
-
-            if self.demo:
-
-                self.pending = cmd
-
-            else:
-
-                if self.capture_lock.locked():
-
-                    raise RuntimeError("Captura en curso")
-
-                if (
-                    not self.serial_ok
-                    or not self.serial
-                    or time.monotonic() - self.last >= 3
-                ):
-
-                    raise RuntimeError(
-                        "ESP32 sin telemetria reciente"
-                    )
-
-                if (
-                    cmd == "ARM"
-                    and not self.latest.get("comunicacion")
-                ):
-
-                    raise RuntimeError(
-                        "MPU sin comunicacion"
-                    )
-
-                self.serial.write(
-                    ("TC," + cmd + "\n").encode()
-                )
-
-                print("Comando enviado:", cmd)
-
-        self.event(
-            "solicitud_" + cmd.lower(),
-            usuario_id=uid
-        )
-
-        return {
-            "mensaje": (
-                "Solicitud enviada. "
-                "Verifica el estado de la ESP32."
-            )
-        }
-
-    # ==========================================
-    # VERIFICAR ESTADO ANTES DE USAR CAMARA
-    # ==========================================
-
-    def require_idle(self):
-
-        with self.lock:
-
-            if self.demo:
-
-                raise RuntimeError(
-                    "Desactiva el modo DEMO"
-                )
-
-            if (
-                not self.serial_ok
-                or not self.latest
-                or time.monotonic() - self.last >= 3
-            ):
-
-                raise RuntimeError(
-                    "ESP32 sin telemetria reciente"
-                )
-
-            if (
-                self.latest.get("autorizado")
-                or self.latest.get("sesion")
-            ):
-
-                raise RuntimeError(
-                    "Finaliza la sesion antes de abrir camara"
-                )
-
-    # ==========================================
-    # COMUNICACION WIFI CON CAMARA
-    # ==========================================
-
-    def camera_get(self, route, timeout=25):
-
-        url = str(
-            self.c.get("camera_url", "")
-        ).rstrip("/")
-
-        token = str(
-            self.c.get("camera_token", "")
-        )
-
-        if not url.startswith("http://") or not token:
-
-            raise RuntimeError(
-                "Configura camera_url y camera_token"
-            )
-
-        req = urllib.request.Request(
-            url + route,
-            headers={
-                "X-TC-Camera": token
-            }
-        )
-
-        try:
-
-            with self.camera_http.open(
-                req,
-                timeout=timeout
-            ) as rsp:
-
-                data = rsp.read(120001)
-
-                if len(data) > 120000:
-
-                    raise RuntimeError(
-                        "Imagen demasiado grande"
-                    )
-
-                return data
-
-        except urllib.error.HTTPError as e:
-
-            message = e.read(300).decode(
-                "utf-8",
-                errors="replace"
-            )
-
-            raise RuntimeError(
-                "ESP32-CAM: "
-                + str(e.code)
-                + " "
-                + message
-            )
-
-        except (OSError, urllib.error.URLError) as e:
-
-            raise RuntimeError(
-                "Error de conexion WiFi con CAM: "
-                + str(e)
-            )
-
-    def close_camera(self):
-
-        if not self.camera_touched:
-
-            return
-
-        try:
-
-            self.camera_get(
-                "/close",
-                timeout=3
-            )
-
-        except Exception as e:
-
-            print("Cierre de camara:", e)
-
-            time.sleep(2.2)
-
-        finally:
-
-            self.camera_touched = False
-
-    def request_image(self):
-
-        with self.capture_lock:
-
-            self.require_idle()
-
-            deadline = time.monotonic() + 2
-
-            while (
-                not self.latest.get("comunicacion")
-                and time.monotonic() < deadline
-            ):
-
-                time.sleep(0.05)
-
-            if not self.latest.get("comunicacion"):
-
-                raise RuntimeError(
-                    "MPU sin comunicacion"
-                )
-
-            self.camera_touched = True
-
-            # TC_CAPTURA_UNICA
-            try:
-                data = self.camera_get("/frame")
-            finally:
-                self.close_camera()
-
-            if (
-                not data.startswith(b"\xff\xd8")
-                or not data.endswith(b"\xff\xd9")
-            ):
-
-                raise RuntimeError(
-                    "JPEG incompleto"
-                )
-
-            return data
-
-    # ==========================================
-    # GUARDAR FOTOGRAFIA EN FIREBASE
-    # ==========================================
-
-    def save_photo_cloud(
-        self,
-        uid,
-        name,
-        photo_id,
-        kind
-    ):
-
-        if self.firebase is None or self.demo:
-
-            return False
-
-        if kind == "registro":
-
-            path = (
-                PRIVADO / "rostros" / uid / "rostro.jpg"
-            )
-
-            remote = "usuarios/" + uid
-
-        else:
-
-            path = (
-                PRIVADO / "capturas" / (photo_id + ".jpg")
-            )
-
-            remote = "capturas/" + photo_id
-
-        try:
-
-            doc = {
-                "usuario_id": uid,
-                "nombre": name,
-                "tipo": kind,
-                "timestamp": int(time.time() * 1000),
-                "mime": "image/jpeg",
-                "foto_base64": base64.b64encode(
-                    path.read_bytes()
-                ).decode("ascii")
-            }
-
-            self.firebase.child(remote).set(doc)
-
-            self.firebase_ok = True
-
-            print("Fotografia guardada en Firebase")
-
-            return True
-
-        except Exception as e:
-
-            self.firebase_ok = False
-
-            print("Error Firebase:", e)
-
-            return False
-
-    # ==========================================
-    # SERIAL COM6
-    # ==========================================
-
+    # ==================================================
+    # COMUNICACION SERIAL
+    # ==================================================
 
     def run_serial(self):
 
@@ -541,758 +325,1065 @@ class Bridge:
 
         while True:
 
+            port = None
+
             try:
 
                 port = serial.Serial(
+
                     port=None,
-                    baudrate=int(self.c["serial_baud"]),
-                    timeout=0.25,
-                    write_timeout=0.4,
+
+                    baudrate=int(
+                        CONFIG.get(
+                            "serial_baud",
+                            115200
+                        )
+                    ),
+
+                    timeout=0.2,
+
+                    write_timeout=1,
+
                     dsrdtr=False,
+
                     rtscts=False
+                )
+
+                port.port = CONFIG.get(
+                    "serial_port",
+                    "COM6"
                 )
 
                 port.dtr = False
                 port.rts = False
-                port.port = self.c["serial_port"]
 
                 port.open()
 
-                with port:
+                with self.lock:
 
-                    with self.lock:
-                        self.serial = port
-                        self.serial_ok = True
+                    self.serial = port
 
-                    print("==============================")
-                    print("ESP32 CONECTADA")
-                    print("Puerto:", port.port)
-                    print("Baudios:", port.baudrate)
-                    print("==============================")
+                    self.serial_ok = True
 
-                    buffer = b""
-                    bytes_total = 0
-                    validas = 0
-                    invalidas = 0
+                print("==============================")
+                print("ESP32 CONECTADA:", port.port)
+                print("==============================")
 
-                    informe = time.monotonic()
+                buffer = b""
 
-                    while True:
+                while True:
 
-                        chunk = port.read(
-                            max(1, min(port.in_waiting, 8192))
+                    fragmento = port.read(
+                        max(
+                            1,
+                            min(
+                                port.in_waiting,
+                                4096
+                            )
+                        )
+                    )
+
+                    buffer += fragmento
+
+                    while b"\n" in buffer:
+
+                        linea, buffer = buffer.split(
+                            b"\n",
+                            1
                         )
 
-                        if chunk:
+                        indice = linea.find(
+                            b"TC_DATA,"
+                        )
 
-                            if bytes_total == 0:
-                                print(
-                                    "Primeros bytes:",
-                                    repr(chunk[:100]),
-                                    flush=True
-                                )
+                        if indice < 0:
 
-                            bytes_total += len(chunk)
+                            continue
 
-                            buffer += chunk
+                        try:
 
-                            while b"\n" in buffer:
-
-                                raw, buffer = buffer.split(
-                                    b"\n", 1
-                                )
-
-                                indice = raw.find(b"TC_DATA,")
-
-                                if indice < 0:
-                                    continue
-
-                                try:
-
-                                    datos = json.loads(
-                                        raw[indice + 8:]
-                                    )
-
-                                    if not isinstance(datos, dict):
-                                        raise ValueError(
-                                            "JSON invalido"
-                                        )
-
-                                    anterior = self.last
-
-                                    self.telemetry(datos)
-
-                                    if self.last == anterior:
-                                        raise ValueError(
-                                            "Telemetria rechazada"
-                                        )
-
-                                    validas += 1
-
-                                    if validas == 1:
-                                        print(
-                                            "PRIMERA TELEMETRIA VALIDA:",
-                                            datos,
-                                            flush=True
-                                        )
-
-                                except Exception as e:
-
-                                    invalidas += 1
-
-                                    if invalidas <= 3:
-                                        print(
-                                            "ERROR TC_DATA:",
-                                            repr(e),
-                                            flush=True
-                                        )
-
-                            if len(buffer) > 16384:
-                                buffer = b""
-
-                        ahora = time.monotonic()
-
-                        if ahora - informe >= 5:
-
-                            print(
-                                "SERIAL:",
-                                port.port,
-                                "bytes=", bytes_total,
-                                "validas=", validas,
-                                "rechazadas=", invalidas,
-                                flush=True
+                            datos = json.loads(
+                                linea[indice + 8:]
                             )
 
-                            informe = ahora
+                            self.telemetria(datos)
 
-            except Exception as e:
+                        except Exception as error:
 
-                print(
-                    "ERROR SERIAL:",
-                    repr(e),
-                    flush=True
-                )
+                            print(
+                                "ERROR_TELEMETRIA:",
+                                error
+                            )
+
+                    if len(buffer) > 16000:
+
+                        buffer = b""
+
+                    with self.lock:
+
+                        if (
+                            self.latest
+                            and time.monotonic() - self.last > 3
+                        ):
+
+                            t = self.latest.copy()
+
+                            t["comunicacion"] = False
+
+                            self.historial.sample(t)
+
+            except Exception as error:
+
+                print("ERROR_SERIAL:", error)
+
+            finally:
 
                 with self.lock:
-                    self.serial_ok = False
+
                     self.serial = None
 
-                time.sleep(2)
+                    self.serial_ok = False
 
+                    if self.latest:
 
-    # ==========================================
-    # FIREBASE
-    # ==========================================
+                        t = self.latest.copy()
 
-    def run_firebase(self):
+                        t["comunicacion"] = False
 
-        if not self.c.get("firebase_url"):
+                        self.historial.sample(t)
+
+                if port is not None:
+
+                    try:
+
+                        port.close()
+
+                    except Exception:
+
+                        pass
+
+            time.sleep(2)
+
+    # ==================================================
+    # CAMARA WIFI
+    # ==================================================
+
+    def camera_get(
+        self,
+        ruta,
+        timeout=20
+    ):
+
+        url = CONFIG["camera_url"].rstrip("/")
+
+        req = urllib.request.Request(
+
+            url + ruta,
+
+            headers={
+
+                "X-TC-Camera":
+                    CONFIG["camera_token"]
+
+            }
+        )
+
+        with self.opener.open(
+
+            req,
+
+            timeout=timeout
+
+        ) as respuesta:
+
+            datos = respuesta.read(120001)
+
+            if len(datos) > 120000:
+
+                raise RuntimeError(
+                    "Imagen demasiado grande"
+                )
+
+            return datos
+
+    def require_idle(self):
+
+        estado = self.snapshot()
+
+        t = estado["telemetria"]
+
+        if not estado["en_linea"]:
+
+            raise RuntimeError(
+                "ESP32 sin conexion"
+            )
+
+        if (
+            t.get("autorizado")
+            or t.get("sesion")
+        ):
+
+            raise RuntimeError(
+                "Finaliza la sesion para usar la camara"
+            )
+
+    def request_image(self):
+
+        self.require_idle()
+
+        self.camera_touched = True
+
+        imagen = self.camera_get(
+            "/frame"
+        )
+
+        if not imagen.startswith(b"\xff\xd8"):
+
+            raise RuntimeError(
+                "JPEG incorrecto"
+            )
+
+        if not imagen.endswith(b"\xff\xd9"):
+
+            raise RuntimeError(
+                "JPEG incompleto"
+            )
+
+        return imagen
+
+    def close_camera(self):
+
+        if not self.camera_touched:
 
             return
 
-        try:
+        self.camera_get(
+            "/close",
+            timeout=6
+        )
 
-            import firebase_admin
+        self.camera_touched = False
 
-            from firebase_admin import db
+        # Esperar telemetria nueva del MPU
+        # despues de cerrar la camara.
 
-            firebase_admin.initialize_app(
-                options={
-                    "databaseURL": self.c["firebase_url"],
-                    "httpTimeout": 10
-                }
-            )
+        cierre = time.monotonic()
 
-            self.firebase = db.reference(
-                "tremorcontrol/equipo26"
-            )
+        limite = cierre + 5
 
-            print("Firebase configurado")
-
-        except Exception as e:
-
-            print("Firebase no configurado:", e)
-
-            return
-
-        while True:
-
-            path, value = self.cloud_queue.get()
-
-            try:
-
-                self.firebase.child(path).set(value)
-
-                self.firebase_ok = True
-
-            except Exception as e:
-
-                self.firebase_ok = False
-
-                print("Firebase:", e)
-
-                time.sleep(2)
-
-    # ==========================================
-    # DEMOSTRACION
-    # ==========================================
-
-    def run_demo(self):
-
-        t = 0
-
-        armed = False
-
-        while True:
+        while time.monotonic() < limite:
 
             with self.lock:
 
-                cmd = self.pending
+                if (
+                    self.last > cierre
 
-                self.pending = None
+                    and self.latest.get(
+                        "comunicacion"
+                    )
+                ):
 
-            if cmd == "ARM":
+                    return
 
-                armed = True
+            time.sleep(0.05)
 
-            elif cmd == "END":
-
-                armed = False
-
-            t += 0.5
-
-            x = round(12 * math.sin(t), 2)
-
-            y = round(7 * math.cos(t), 2)
-
-            self.telemetry({
-                "x": x,
-                "y": y,
-                "movimiento": abs(x) * 2,
-                "servo_x": 90-y,
-                "servo_y": 90+x,
-                "distancia": 5 if armed else 20,
-                "estado": "ACTIVO" if armed else "ESPERA",
-                "comunicacion": True,
-                "autorizado": armed,
-                "sesion": armed,
-                "pir": int(armed),
-                "mano": armed
-            })
-
-            time.sleep(0.5)
-
-    def start(self):
-
-        PRIVADO.mkdir(exist_ok=True)
-
-        target = (
-            self.run_demo
-            if self.demo
-            else self.run_serial
+        raise RuntimeError(
+            "El MPU no se recupero despues de cerrar la camara"
         )
 
-        threading.Thread(
-            target=target,
-            daemon=True
-        ).start()
-
-        if not self.demo:
-
-            threading.Thread(
-                target=self.run_firebase,
-                daemon=True
-            ).start()
-
-
-# ======================================================
-# TC_HISTORIAL_V2
-# HISTORIAL PERSONALIZADO DE MOVIMIENTOS
-# ======================================================
-
-from historial import HistorialMovimientos
-
-
-class BridgeHistorial(Bridge):
-
-    def __init__(self, *args, **kwargs):
-
-        super().__init__(*args, **kwargs)
-
-        self.historial_movimientos = HistorialMovimientos(
-            BASE / "privado" / "historial",
-            self.enqueue
-        )
-
-        print("HISTORIAL PERSONALIZADO DISPONIBLE")
-
+    # ==================================================
+    # AUTORIZACION
+    # ==================================================
 
     def command(
         self,
         cmd,
         uid=None,
-        guardar_movimiento=False
+        consentimiento=False
     ):
 
-        preparada = False
+        if cmd == "ARM":
 
-        with self.lock:
+            self.require_idle()
 
-            if cmd == "ARM":
-
-                if not self.latest.get("sesion"):
-
-                    if not self.latest.get("autorizado"):
-
-                        self.historial_movimientos.arm(
-                            uid,
-                            guardar_movimiento
-                        )
-
-                        preparada = True
-
-                    elif uid is None:
-
-                        self.historial_movimientos.cancelar_pendiente()
-
-            elif cmd == "END":
-
-                self.historial_movimientos.cancelar_pendiente()
-
-        try:
-
-            return super().command(cmd, uid)
-
-        except Exception:
-
-            if preparada:
-
-                with self.lock:
-
-                    self.historial_movimientos.cancelar_pendiente()
-
-            raise
-
-
-    def telemetry(self, t):
-
-        with self.lock:
-
-            anterior = self.last
-
-        respuesta = super().telemetry(t)
+            self.close_camera()
 
         with self.lock:
 
             if (
-                not self.demo
-                and self.last != anterior
-                and self.latest
+                not self.serial_ok
+
+                or self.serial is None
             ):
 
-                self.historial_movimientos.sample(
-                    dict(self.latest)
+                raise RuntimeError(
+                    "Puerto serial desconectado"
                 )
 
-        return respuesta
+            if cmd == "ARM":
 
+                if (
+                    not self.latest.get(
+                        "comunicacion"
+                    )
 
-Bridge = BridgeHistorial
+                    or time.monotonic() - self.last > 1
+                ):
 
+                    raise RuntimeError(
+                        "MPU sin comunicacion"
+                    )
 
+                self.historial.arm(
+                    uid,
+                    consentimiento
+                )
 
-# ==========================================
-# SERVIDOR WEB
-# ==========================================
+            elif cmd == "END":
 
-def serve(bridge):
+                self.historial.cancelar_pendiente()
 
-    class Handler(BaseHTTPRequestHandler):
+            else:
 
-        def log_message(self, *args):
+                raise ValueError(
+                    "Comando incorrecto"
+                )
 
-            pass
+            enviado = time.monotonic()
 
-        def authorized(self):
+            try:
 
-            expected = "Basic " + base64.b64encode(
-                (
-                    "admin:"
-                    + bridge.c["admin_password"]
-                ).encode()
-            ).decode()
+                self.serial.write(
+                    (
+                        "TC," + cmd + "\n"
+                    ).encode()
+                )
 
-            if hmac.compare_digest(
-                self.headers.get("Authorization", ""),
-                expected
-            ):
+            except Exception:
 
-                return True
+                self.historial.cancelar_pendiente()
 
-            self.send_response(401)
+                raise
 
-            self.send_header(
-                "WWW-Authenticate",
-                'Basic realm="Cuchara estabilizadora local"'
+        print("COMANDO ENVIADO:", cmd)
+
+        # Verificar confirmacion real de la ESP32.
+        # No basta con mostrar autorizado en la web.
+
+        limite = time.monotonic() + 4
+
+        while time.monotonic() < limite:
+
+            with self.lock:
+
+                t = self.latest
+
+                if self.last > enviado:
+
+                    if (
+
+                        cmd == "ARM"
+
+                        and t.get("autorizado")
+
+                        and t.get("sesion")
+
+                        and t.get("servos_activos")
+
+                    ):
+
+                        self.evento(
+                            "acceso_permitido",
+                            usuario_id=uid
+                        )
+
+                        return {
+
+                            "mensaje":
+                                "Autorizado. Estabilizacion activa."
+
+                        }
+
+                    if (
+
+                        cmd == "END"
+
+                        and not t.get("autorizado")
+
+                        and not t.get("sesion")
+
+                    ):
+
+                        return {
+
+                            "mensaje":
+                                "Sesion finalizada"
+
+                        }
+
+            time.sleep(0.05)
+
+        raise RuntimeError(
+            "La ESP32 no confirmo el comando. Revisa el MPU y el PWM."
+        )
+
+    # ==================================================
+    # GUARDAR FOTO
+    # ==================================================
+
+    def guardar_foto(
+        self,
+        uid,
+        nombre,
+        foto_id,
+        tipo
+    ):
+
+        if tipo == "registro":
+
+            archivo = (
+
+                PRIVADO
+                / "rostros"
+                / uid
+                / "rostro.jpg"
+
             )
 
-            self.end_headers()
+            ruta = "usuarios/" + uid
+
+        else:
+
+            archivo = (
+
+                PRIVADO
+                / "capturas"
+                / (foto_id + ".jpg")
+
+            )
+
+            ruta = "capturas/" + foto_id
+
+        datos = {
+
+            "usuario_id": uid,
+
+            "nombre": nombre,
+
+            "timestamp": int(
+                time.time() * 1000
+            ),
+
+            "tipo": tipo,
+
+            "mime": "image/jpeg",
+
+            "foto_base64": base64.b64encode(
+                archivo.read_bytes()
+            ).decode("ascii")
+        }
+
+        if self.firebase is None:
+
+            self.enqueue(ruta, datos)
 
             return False
 
-        def respond(self, obj, status=200):
+        try:
 
-            data = json.dumps(
-                obj,
-                ensure_ascii=False, default=lambda v: v.item() if isinstance(v, __import__('numpy').generic) else json.JSONEncoder().default(v)
-            ).encode()
+            self.firebase.child(
+                ruta
+            ).set(datos)
 
-            self.send_response(status)
+            return True
 
-            self.send_header(
-                "Content-Type",
-                "application/json; charset=utf-8"
-            )
+        except Exception as error:
 
-            self.send_header(
-                "Cache-Control",
-                "no-store"
-            )
+            print("ERROR_FOTO_FIREBASE:", error)
 
-            self.end_headers()
+            self.enqueue(ruta, datos)
 
-            self.wfile.write(data)
+            return False
 
-        def send_file(self, path, content_type):
+    # ==================================================
+    # FIREBASE
+    # ==================================================
 
-            self.send_response(200)
+    def run_firebase(self):
 
-            self.send_header(
-                "Content-Type",
-                content_type
-            )
+        import firebase_admin
 
-            self.send_header(
-                "Cache-Control",
-                "no-store"
-            )
+        from firebase_admin import db
 
-            self.end_headers()
+        while self.firebase is None:
 
-            self.wfile.write(path.read_bytes())
+            try:
 
-        # ==================================
-        # GET
-        # ==================================
+                if not firebase_admin._apps:
 
-        def do_GET(self):
+                    firebase_admin.initialize_app(
 
-            if not self.authorized():
+                        options={
 
-                return
+                            "databaseURL":
+                                CONFIG["firebase_url"],
+
+                            "httpTimeout": 10
+
+                        }
+                    )
+
+                self.firebase = db.reference(
+                    "tremorcontrol/equipo26"
+                )
+
+                print("FIREBASE CONFIGURADO")
+
+            except Exception as error:
+
+                print("FIREBASE_ERROR:", error)
+
+                time.sleep(10)
+
+        while True:
+
+            ruta, datos = self.cloud_queue.get()
+
+            try:
+
+                self.firebase.child(
+                    ruta
+                ).set(datos)
+
+                self.firebase_ok = True
+
+            except Exception as error:
+
+                self.firebase_ok = False
+
+                print("FIREBASE_ERROR:", error)
+
+                self.enqueue(ruta, datos)
+
+                time.sleep(5)
+
+    # ==================================================
+    # INICIO DE HILOS
+    # ==================================================
+
+    def start(self):
+
+        threading.Thread(
+            target=self.run_serial,
+            daemon=True
+        ).start()
+
+        threading.Thread(
+            target=self.run_firebase,
+            daemon=True
+        ).start()
+
+# ======================================================
+# INSTANCIA
+# ======================================================
+
+sistema = TremorControl()
+
+# ======================================================
+# SERVIDOR HTTP
+# ======================================================
+
+class Handler(BaseHTTPRequestHandler):
+
+    def auth(self):
+
+        clave = (
+
+            "admin:"
+            + CONFIG["admin_password"]
+
+        ).encode()
+
+        esperado = (
+
+            "Basic "
+            + base64.b64encode(
+                clave
+            ).decode()
+
+        )
+
+        recibido = self.headers.get(
+            "Authorization",
+            ""
+        )
+
+        if hmac.compare_digest(
+            esperado,
+            recibido
+        ):
+
+            return True
+
+        self.send_response(401)
+
+        self.send_header(
+            "WWW-Authenticate",
+            'Basic realm="Cuchara estabilizadora local"'
+        )
+
+        self.end_headers()
+
+        return False
+
+    def enviar(
+        self,
+        contenido,
+        tipo,
+        codigo=200
+    ):
+
+        self.send_response(codigo)
+
+        self.send_header(
+            "Content-Type",
+            tipo
+        )
+
+        self.send_header(
+            "Content-Length",
+            str(len(contenido))
+        )
+
+        self.send_header(
+            "Cache-Control",
+            "no-store"
+        )
+
+        self.end_headers()
+
+        self.wfile.write(contenido)
+
+    def responder(
+        self,
+        datos,
+        codigo=200
+    ):
+
+        datos = json.dumps(
+
+            datos,
+
+            ensure_ascii=False,
+
+            default=json_default,
+
+            allow_nan=False
+
+        ).encode("utf-8")
+
+        self.enviar(
+
+            datos,
+
+            "application/json; charset=utf-8",
+
+            codigo
+        )
+
+    # ==================================================
+    # GET
+    # ==================================================
+
+    def do_GET(self):
+
+        if not self.auth():
+
+            return
+
+        try:
 
             if self.path == "/":
 
-                self.send_file(
-                    WEB,
+                self.enviar(
+
+                    WEB.read_bytes(),
+
                     "text/html; charset=utf-8"
                 )
 
             elif self.path == "/api/estado":
 
-                self.respond(
-                    bridge.snapshot()
+                self.responder(
+                    sistema.snapshot()
                 )
 
             elif self.path.startswith("/api/foto/"):
 
-                nid = self.path.split("/")[-1]
+                foto_id = self.path.split("/")[-1]
 
                 if (
-                    len(nid) != 32
+
+                    len(foto_id) != 32
+
                     or any(
                         c not in "0123456789abcdef"
-                        for c in nid
+                        for c in foto_id
                     )
+
                 ):
 
-                    return self.respond(
-                        {"error": "No encontrado"},
-                        404
+                    raise ValueError(
+                        "ID incorrecto"
                     )
 
-                photo = (
-                    PRIVADO / "capturas" / (nid + ".jpg")
+                archivo = (
+
+                    PRIVADO
+                    / "rostros"
+                    / foto_id
+                    / "rostro.jpg"
+
                 )
 
-                if not photo.is_file():
+                if not archivo.exists():
 
-                    photo = (
-                        PRIVADO / "rostros" / nid / "rostro.jpg"
+                    archivo = (
+
+                        PRIVADO
+                        / "capturas"
+                        / (foto_id + ".jpg")
+
                     )
 
-                if not photo.is_file():
-
-                    return self.respond(
-                        {"error": "No encontrado"},
-                        404
-                    )
-
-                self.send_file(
-                    photo,
+                self.enviar(
+                    archivo.read_bytes(),
                     "image/jpeg"
                 )
 
             else:
 
-                self.respond(
+                self.responder(
                     {"error": "No encontrado"},
                     404
                 )
 
-        # ==================================
-        # POST
-        # ==================================
+        except Exception as error:
 
-        def do_POST(self):
+            self.responder(
+                {"error": str(error)},
+                400
+            )
 
-            if not self.authorized():
+    # ==================================================
+    # POST
+    # ==================================================
 
-                return
+    def do_POST(self):
 
-            if (
-                self.headers.get("X-TC") != "local"
-                or self.headers.get(
-                    "Content-Type", ""
-                ).split(";")[0] != "application/json"
-            ):
+        if not self.auth():
 
-                return self.respond(
-                    {"error": "Solicitud invalida"},
-                    403
+            return
+
+        try:
+
+            if not self.headers.get(
+                "Content-Type",
+                ""
+            ).startswith("application/json"):
+
+                raise ValueError("Solicitud invalida")
+
+            longitud = int(
+                self.headers.get(
+                    "Content-Length",
+                    0
+                )
+            )
+
+            if longitud > 65536:
+
+                raise ValueError(
+                    "Solicitud demasiado grande"
                 )
 
-            try:
+            datos = json.loads(
+                self.rfile.read(longitud)
+                or b"{}"
+            )
 
-                n = int(
-                    self.headers.get("Content-Length", "0")
-                )
+            with sistema.operation_lock:
 
-                if n < 0 or n > 4096:
+                # ======================================
+                # CAMARA EN TIEMPO REAL
+                # ======================================
 
-                    raise ValueError(
-                        "Solicitud demasiado grande"
+                if self.path == "/api/camara/preview":
+
+                    sistema.require_idle()
+
+                    resultado = sistema.face.preview()
+
+                    resultado = convertir_json(
+                        resultado
                     )
 
-                data = json.loads(
-                    self.rfile.read(n)
-                )
+                elif self.path == "/api/camara/cerrar":
 
-                with bridge.operation_lock:
+                    sistema.close_camera()
 
-                    # ABRIR CAMARA
+                    sistema.face.clear_preview()
 
-                    if self.path == "/api/camara/preview":
+                    resultado = {
 
-                        bridge.require_idle()
+                        "mensaje": "Camara cerrada"
 
-                        result = bridge.face.preview()
+                    }
 
-                    # CERRAR CAMARA
+                # ======================================
+                # REGISTRAR PERSONA
+                # ======================================
 
-                    elif self.path == "/api/camara/cerrar":
+                elif self.path == "/api/registrar":
 
-                        bridge.close_camera()
+                    sistema.require_idle()
 
-                        bridge.face.clear_preview()
+                    if datos.get(
+                        "consentimiento"
+                    ) is not True:
 
-                        result = {
-                            "mensaje": "Camara cerrada"
-                        }
+                        raise ValueError(
+                            "Se requiere consentimiento"
+                        )
 
-                    # REGISTRAR ROSTRO
+                    nombre = str(
+                        datos.get(
+                            "nombre",
+                            ""
+                        )
+                    ).strip()
 
-                    elif self.path == "/api/registrar":
+                    uid = sistema.face.registrar(
 
-                        if data.get("consentimiento") is not True:
+                        nombre,
 
-                            raise ValueError(
-                                "Se requiere consentimiento"
-                            )
+                        datos.get("frame_id")
+                    )
 
-                        bridge.require_idle()
+                    sistema.close_camera()
 
-                        nombre = str(
-                            data.get("nombre", "")
-                        ).strip()
+                    guardado = False
 
-                        uid = bridge.face.registrar(
+                    if datos.get("firebase") is True:
+
+                        guardado = sistema.guardar_foto(
+
+                            uid,
+
                             nombre,
-                            data.get("frame_id")
+
+                            uid,
+
+                            "registro"
                         )
 
-                        bridge.close_camera()
+                    sistema.evento(
+                        "registro_rostro",
+                        usuario_id=uid
+                    )
 
-                        cloud = data.get("firebase") is True
+                    resultado = {
 
-                        saved = (
-                            bridge.save_photo_cloud(
-                                uid,
-                                nombre,
-                                uid,
-                                "registro"
+                        "id": uid,
+
+                        "foto_id": uid,
+
+                        "firebase_guardado":
+                            guardado,
+
+                        "mensaje":
+                            "Usuario registrado correctamente"
+                    }
+
+                # ======================================
+                # RECONOCIMIENTO FACIAL
+                # ======================================
+
+                elif self.path == "/api/reconocer":
+
+                    sistema.require_idle()
+
+                    if datos.get(
+                        "consentimiento"
+                    ) is not True:
+
+                        raise ValueError(
+                            "Se requiere consentimiento facial"
+                        )
+
+                    resultado = sistema.face.reconocer(
+
+                        guardar=(
+                            datos.get(
+                                "guardar"
+                            ) is True
+                        ),
+
+                        frame_id=datos.get(
+                            "frame_id"
+                        )
+                    )
+
+                    resultado = convertir_json(
+                        resultado
+                    )
+
+                    sistema.close_camera()
+
+                    if resultado.get("match"):
+
+                        confirmacion = sistema.command(
+
+                            "ARM",
+
+                            resultado["id"],
+
+                            datos.get(
+                                "guardar_movimiento"
+                            ) is True
+                        )
+
+                        resultado.update(
+                            confirmacion
+                        )
+
+                        if (
+
+                            resultado.get("foto_id")
+
+                            and datos.get(
+                                "firebase"
+                            ) is True
+
+                        ):
+
+                            resultado[
+                                "firebase_guardado"
+                            ] = sistema.guardar_foto(
+
+                                resultado["id"],
+
+                                resultado["nombre"],
+
+                                resultado["foto_id"],
+
+                                "sesion"
                             )
-                            if cloud
-                            else False
-                        )
-
-                        msg = "Rostro registrado localmente"
-
-                        if saved:
-
-                            msg += " y guardado en Firebase"
-
-                        elif cloud:
-
-                            msg += "; fallo Firebase"
-
-                        result = {
-                            "mensaje": msg,
-                            "id": uid,
-                            "foto_id": uid,
-                            "firebase_guardado": saved
-                        }
-
-                        bridge.event(
-                            "registro_rostro",
-                            usuario_id=uid,
-                            firebase_guardado=saved
-                        )
-
-                    # RECONOCER Y AUTORIZAR
-
-                    elif self.path == "/api/reconocer":
-
-                        if data.get("consentimiento") is not True:
-                            raise ValueError("Se requiere consentimiento")
-                        bridge.require_idle()
-
-                        result = bridge.face.reconocer(
-                            guardar=data.get("guardar") is True,
-                            frame_id=data.get("frame_id")
-                        )
-
-                        bridge.close_camera()
-
-                        if result["match"]:
-
-                            result.update(
-                                bridge.command(
-                                    "ARM",
-                                    result["id"], guardar_movimiento=data.get("guardar_movimiento") is True
-                                )
-                            )
-
-                            if (
-                                result.get("foto_id")
-                                and data.get("firebase") is True
-                            ):
-
-                                result["firebase_guardado"] = (
-                                    bridge.save_photo_cloud(
-                                        result["id"],
-                                        result["nombre"],
-                                        result["foto_id"],
-                                        "sesion"
-                                    )
-                                )
-
-                        bridge.face.clear_preview()
-
-                        bridge.event(
-                            "reconocimiento",
-                            coincidencia=result["match"],
-                            usuario_id=result.get("id"),
-                            foto_id=result.get("foto_id")
-                        )
-
-                    # AUTORIZACION MANUAL
-
-                    elif self.path == "/api/manual":
-
-                        result = bridge.command("ARM")
-
-                        bridge.face.clear_preview()
-
-                    # FINALIZAR SESION
-
-                    elif self.path == "/api/terminar":
-
-                        result = bridge.command("END")
-
-                        bridge.face.clear_preview()
 
                     else:
 
-                        return self.respond(
-                            {"error": "No encontrado"},
-                            404
+                        resultado["mensaje"] = (
+                            "ACCESO DENEGADO"
                         )
 
-                self.respond(result)
+                        sistema.evento(
+                            "acceso_denegado"
+                        )
 
-            except Exception as e:
+                # ======================================
+                # AUTORIZACION MANUAL
+                # ======================================
 
-                self.respond(
-                    {"error": str(e)},
-                    400
-                )
+                elif self.path == "/api/manual":
 
-    httpd = ThreadingHTTPServer(
+                    resultado = sistema.command(
+                        "ARM"
+                    )
+
+                    sistema.face.clear_preview()
+
+                # ======================================
+                # FINALIZAR
+                # ======================================
+
+                elif self.path == "/api/terminar":
+
+                    resultado = sistema.command(
+                        "END"
+                    )
+
+                    sistema.face.clear_preview()
+
+                else:
+
+                    self.responder(
+                        {"error": "Ruta no encontrada"},
+                        404
+                    )
+
+                    return
+
+            self.responder(
+                resultado
+            )
+
+        except Exception as error:
+
+            print("ERROR_WEB:", error)
+
+            self.responder(
+                {"error": str(error)},
+                400
+            )
+
+    def log_message(self, formato, *args):
+
+        pass
+
+# ======================================================
+# ARRANQUE
+# ======================================================
+
+if __name__ == "__main__":
+
+    clave = CONFIG.get("admin_password", "")
+
+    if len(clave) < 10 or clave == "CAMBIAR":
+
+        raise SystemExit(
+            "Configura la contraseña de administrador"
+        )
+
+    servidor = ThreadingHTTPServer(
         ("127.0.0.1", 8000),
         Handler
     )
 
+    sistema.start()
+
     print("==============================")
     print("     CUCHARA ESTABILIZADORA")
-    print("          SPRINT 3")
+    print("     SERVIDOR WEB ACTIVO")
     print("==============================")
-    print("SERVIDOR WEB ACTIVO")
     print("http://127.0.0.1:8000")
     print("==============================")
 
     try:
 
-        httpd.serve_forever()
+        servidor.serve_forever()
 
     except KeyboardInterrupt:
 
-        print("Servidor detenido")
+        print("DETENIENDO SERVIDOR")
 
     finally:
 
-        httpd.server_close()
+        try:
 
+            sistema.command("END")
 
-if __name__ == "__main__":
+        except Exception:
 
-    config = json.loads(
-        CONFIG.read_text(
-            encoding="utf-8-sig"
-        )
-    )
+            pass
 
-    if (
-        config["admin_password"] == "CAMBIAR"
-        or len(config["admin_password"]) < 10
-    ):
-
-        raise SystemExit(
-            "Configura una clave de administrador valida"
-        )
-
-    bridge = Bridge(config)
-
-    bridge.start()
-
-    serve(bridge)
+        servidor.server_close()

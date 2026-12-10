@@ -22,7 +22,7 @@ Integrar reconocimiento facial, cámara en vivo, autorización y persistencia de
 | Firebase Realtime Database | Guardado confirmado por el equipo |
 | Historial personalizado | Registro durante sesiones con consentimiento |
 
-Los resultados son reportes de prueba física del equipo, no mediciones independientes de precisión clínica o latencia. Se incorporaron los dos firmwares proporcionados por el equipo, sin cambios de lógica: [ESP32 DevKit](../firmware/sprint_3/esp32_control.py) y [ESP32-CAM](../firmware/sprint_3/esp32_cam.py). Se ocultaron las claves Wi-Fi y el token de cámara en la copia pública. Se incorporó también el [tablero web](../interfaz/index.html), con el nombre visible actualizado. Se incorporó el [servidor Python](../servidor/README.md), con IA y telemetría; queda cotejarlo con la copia instalada.
+Los resultados son reportes de prueba física del equipo, no mediciones independientes de precisión clínica o latencia. Se incorporaron los dos firmwares proporcionados por el equipo, sin cambios de lógica: [ESP32 DevKit](../firmware/sprint_3/esp32_control.py) y [ESP32-CAM](../firmware/sprint_3/esp32_cam.py). Se ocultaron las claves Wi-Fi y el token de cámara en la copia pública. Se incorporó también el [tablero web](../interfaz/index.html), con el nombre visible actualizado. Se incorporó el [servidor Python](../servidor/README.md), con IA y telemetría, a partir del ZIP entregado por el equipo.
 
 ## Integración y protocolo
 
@@ -48,7 +48,7 @@ No se configura MQTT Dash ni un broker Mosquitto; consultar [justificación téc
 
 - Firmware de ambas placas: incorporado con encabezados de autoría y configuración privada sustituida por marcadores.
 - Tablero web: incorporado a partir del archivo proporcionado.
-- Servidor Python: incorporado; comprobar coincidencia con la copia instalada.
+- Servidor Python: archivos fuente del ZIP entregado incorporados; sintaxis y HTTP local verificados, queda comprobar en hardware.
 - Esquemático exportado, fotografías autorizadas y capturas protegidas: incorporados en hardware/ y media/.
 - Reporte PDF: consta una versión previa; se reemplazará cuando el equipo entregue su versión definitiva.
 - Video de demostración: pendiente del enlace.

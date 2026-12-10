@@ -1,7 +1,7 @@
 # Proyecto: Cuchara estabilizadora | Equipo 26
 # Integrantes: Jorge Juan Antonio Flores Rodríguez (23241113); Brandon Imanol Ramírez López (23241111)
-# Objetivo: dependencias de ejecución del servidor Python
-pyserial>=3.5
-opencv-python>=4.8
-numpy>=1.24
-firebase-admin>=6.0
+# Objetivo: Dependencias del servidor (sin MQTT ni herramientas de carga de firmware).
+opencv-python==4.12.0.88
+numpy>=2,<2.3
+pyserial>=3.5,<4
+firebase-admin>=6.5,<8
